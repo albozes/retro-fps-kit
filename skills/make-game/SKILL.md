@@ -30,7 +30,8 @@ A new effect needs no code. Give the same word to a tool and to an object.
 | Goals, enemies, things in a level | the layout file (`make-level`) |
 | Gravity, jump, run, crouch | `data/movement.json` |
 | How the enemies see, aim and move, and the levels of difficulty | `data/bots.json` |
-| Game modes, health that comes back, checkpoints | `data/modes.json` |
+| Game modes, health that comes back by itself, checkpoints | `data/modes.json` |
+| First aid kits, potions and other things that give health | `data/pickups.json`, `data/view/weaponItems.json` |
 | Multiplayer: maps, points, time | `data/versus.json` |
 | How many tools a player carries, the name of the game | `data/game.json` |
 | The list of missions | `data/view/adventures.json`, `briefings.json`, `targetTimes.json` |
@@ -74,6 +75,28 @@ An object with `needs=<id>` waits for another object, for example a door for a g
 3. Stronger enemies: an entry that extends the normal one, with `spawnEvery: 10` (1 of 10), `botHealthScale: 1.2`, `botAimErrorScale: 0.85`.
 4. People who do not fight are `npc` lines in the layout. They stand calmly (`stand`), talk (`talk`), or loop another move. `say=` gives their words.
 5. The look: `make-character`.
+
+## How a beaten enemy ends
+
+`defeat` of a character in `data/characters.json`. Without it, the enemy falls and stays there.
+
+| `defeat` | Result |
+|---|---|
+| `{ "pose": "death" }` | The clip `death` of the rig, or the name of another clip in `view/rig.json` |
+| `{ "pose": "faint" }` | As in a comic: some sit down with a turning head, some fall flat. Nobody dies |
+| `{ "pose": "stand" }` | It stops where it stands. Only with a fade or an own effect |
+
+Each one can fade: `"fade": { "afterSeconds": 2, "seconds": 0.8 }`. The body then leaves the match. Look at it: `npm run look -- --level <id> --flag beaten=1`.
+
+Ask the person which one fits the mood and the age rating of the game.
+
+## Health
+
+Two ways, alone or together. Ask the person which one they want.
+
+- **By itself:** `regenerate` of a mode in `data/modes.json`. `afterSeconds` and `healthPerSecond` have a strong effect on the difficulty: 1.5 seconds and 12 per second forgive nearly each mistake.
+- **By items:** an entry in `restore.items` of `data/pickups.json` (`medkit` is there), its look and message in `restores` of `data/view/weaponItems.json`, and a line `restore medkit 2,2 s` in the layout. A hurt player uses it by touch. For only items, delete `regenerate`.
+- **Both:** `"upToShare": 0.4` lets health come back to 40 %. The rest needs an item. The player is never stuck, and the items still matter.
 
 ## A new mission
 

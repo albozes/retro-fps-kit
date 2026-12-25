@@ -85,7 +85,7 @@
     }
   },
   "dazed": {
-    "_": "A beaten guard does not die: he faints flat on his back (clip death) or sits down (view/dazed.ts). sitShare: the part of the guards that sits down. limbs: the direction from a joint to the next, in character space (x right, y up, -z forward). Meters, seconds, degrees.",
+    "_": "A beaten guard with the defeat pose faint (characters.json) falls flat on his back (clip death) or sits down (view/dazed.ts). sitShare: the part of the guards that sits down. limbs: the direction from a joint to the next, in character space (x right, y up, -z forward). Meters, seconds, degrees.",
     "sitShare": 0.5,
     "fallSeconds": 0.42,
     "hopSeconds": 0.2,

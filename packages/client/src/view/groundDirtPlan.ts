@@ -496,7 +496,7 @@ export function planGroundDirt(level: Level, keepClear: readonly Vec3[] = []): D
   const ground = new DirtGround(level, area);
   // Zones without the rest of the level are places that players reach. The way to them can lie outside of the zones.
   if (!levelRule.onlyZones) ground.walk();
-  const clear = [...(level.weaponSpots ?? []), ...(level.luckyCrates ?? [])].map(({ position }) => position);
+  const clear = [...(level.weaponSpots ?? []), ...(level.luckyCrates ?? []), ...(level.restores ?? [])].map(({ position }) => position);
   clear.push(...keepClear);
   const lines = wallFeet(levelRule, ground);
   let strips = lines.flatMap((line) => stripsOf(line, ground));

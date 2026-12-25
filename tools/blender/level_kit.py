@@ -336,7 +336,7 @@ def write_collision(level_id, out_path, layout=None):
             enemies.append(enemy)
     # Weapon spots (WEAPON_, custom property `weapon`) and lucky crates (CRATE_, placeholder name).
     # The tripod with the press camera (TRIPOD_).
-    weapon_spots, lucky_crates, tripod = [], [], None
+    weapon_spots, lucky_crates, restores, tripod = [], [], [], None
     for o in sorted(scene.objects, key=lambda o: o.name):
         if o.type != "EMPTY":
             continue
@@ -348,6 +348,10 @@ def write_collision(level_id, out_path, layout=None):
             weapon_spots.append({**place, "weapon": o["weapon"]})
         elif o.name.startswith("CRATE_"):
             lucky_crates.append(place)
+        elif o.name.startswith("RESTORE_"):
+            if not o.get("item"):
+                raise ValueError(f"{o.name} has no custom property 'item'")
+            restores.append({**place, "item": o["item"]})
         elif o.name.startswith("TRIPOD_"):
             tripod = place
     targets = []
@@ -384,6 +388,8 @@ def write_collision(level_id, out_path, layout=None):
         data["weaponSpots"] = weapon_spots
     if lucky_crates:
         data["luckyCrates"] = lucky_crates
+    if restores:
+        data["restores"] = restores
     if tripod:
         data["cameraTripod"] = tripod
     if concealment:

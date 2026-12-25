@@ -15,6 +15,7 @@ import levelEffects from "@game/data/view/levelEffects.json" with { type: "json"
 import objectLooks from "@game/data/view/objects.json" with { type: "json" };
 import people from "@game/data/view/people.json" with { type: "json" };
 import rig from "@game/data/view/rig.json" with { type: "json" };
+import weaponItems from "@game/data/view/weaponItems.json" with { type: "json" };
 import weaponData from "@game/data/weapons.json" with { type: "json" };
 import { modules } from "@game/data/rules/index.ts";
 import type { CharacterEntry, Level, WeaponData } from "@kit/sim";
@@ -66,6 +67,7 @@ async function check(): Promise<string[]> {
     need("data/characters.json", `${id}.weapon`, entry.weapon, weaponIds, "weapons.json");
     entry.tools?.forEach((tool, i) => need("data/characters.json", `${id}.tools[${i}]`, tool, weaponIds, "weapons.json"));
     model("data/characters.json", `${id}.model`, entry.model);
+    need("data/characters.json", `${id}.defeat.pose`, entry.defeat?.pose, ["faint", "stand", ...rig.clips.map(({ name }) => name)], "the list of the poses (faint, stand and each clip of view/rig.json)");
     if (entry.extends === undefined) for (const field of ["displayName", "model", "faction", "moveSpeed", "health", "weapon", "hitZones"] as const) if (entry[field] === undefined) say("data/characters.json", `${id} has no "${field}". Give it, or give "extends" with another character.`);
   }
   for (const [id, entry] of Object.entries(weapons)) model("data/weapons.json", `weapons.${id}.model`, entry.model);
@@ -75,6 +77,13 @@ async function check(): Promise<string[]> {
     if (!Object.hasOwn(objectLooks.kinds, id)) say("data/view/objects.json", `kinds has no entry "${id}". Give the prompt and the color of this object.`);
   }
   pickups.luckyCrate.weapons.forEach((weapon, i) => need("data/pickups.json", `luckyCrate.weapons[${i}]`, weapon, weaponIds, "weapons.json"));
+  const restoreLooks = (weaponItems as { restores?: Record<string, { model?: string }> }).restores ?? {};
+  const restoreIds = Object.keys((pickups as { restore?: { items: object } }).restore?.items ?? {});
+  for (const id of restoreIds) {
+    if (!Object.hasOwn(restoreLooks, id)) say("data/view/weaponItems.json", `restores has no entry "${id}". Give its message, and its model or colors.`);
+    model("data/view/weaponItems.json", `restores.${id}.model`, restoreLooks[id]?.model);
+  }
+  for (const level of levelList) for (const { name, item } of level.restores ?? []) need(`data/levels/${level.id}.json`, `item of ${name}`, item, restoreIds, "restore.items in pickups.json");
   for (const id of Object.keys(versus.levels)) need("data/versus.json", "a key of levels", id, levelIds, "the list in levels.ts");
   need("data/versus.json", "defaults.level", versus.defaults.level, Object.keys(versus.levels), "levels in versus.json");
   need("data/versus.json", "defaults.mode", versus.defaults.mode, Object.keys(versus.modes), "modes in versus.json");

@@ -1,4 +1,5 @@
 {
+  "_": "The game modes. regenerate: the health of a player comes back by itself after afterSeconds without damage, healthPerSecond, up to upToShare of the full health (0 to 1, without it all). Without regenerate, only a restoring item of the level gives health (pickups.json). Both together: a small upToShare, and items for the rest.",
   "default": "free",
   "modes": {
     "free": { "aiEnemies": false, "restartWhenAllPlayersDown": false },

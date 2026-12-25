@@ -42,7 +42,19 @@ export interface CharacterData {
   readonly botHealthScale?: number;
   /** A bot of this character has this times the aim error of the difficulty. Below 1 aims better. Without it, 1. */
   readonly botAimErrorScale?: number;
+  /** What happens to an enemy of this character after the last hit. Without it, it falls (clip `death`) and lies there. */
+  readonly defeat?: Defeat;
   readonly hitZones: readonly HitZoneShape[];
+}
+
+export interface Defeat {
+  /**
+   * `faint`: it sits down with a turning head or falls flat, as in a comic. `stand`: it stops where it stands (for a
+   * fade or an effect of the game). Each other word is a clip of view/rig.json. Without it, `death`.
+   */
+  readonly pose?: string;
+  /** The body turns clear and leaves the match. Without it, the body stays. */
+  readonly fade?: { readonly afterSeconds: number; readonly seconds: number };
 }
 
 /**

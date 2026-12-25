@@ -18,7 +18,7 @@ import { inside, nextGoal } from "./goals.ts";
 import { toLocal, toWorld } from "./frames.ts";
 import { firstOf, modules } from "./module.ts";
 import type { BodyAct, Carrier, Match, ModuleEvent, ModuleRun, ModuleState, SpawnPlace } from "./module.ts";
-import { crateWeapon, itemInReach, levelItems, pickups } from "./pickups.ts";
+import { crateWeapon, itemInReach, levelItems, pickups, restoreInTouch, restoreItem } from "./pickups.ts";
 import type { WorldItem } from "./pickups.ts";
 import type { CleanupRules, Regeneration, TeamRules } from "./modes.ts";
 import { buildNavGrid } from "./navGrid.ts";
@@ -53,6 +53,8 @@ export type GameEvent =
   | { readonly type: "melee"; readonly player: number; readonly hit: boolean }
   /** A player took the weapon of an item. `left` lies at the feet of the player now. Without it, a slot was free. */
   | { readonly type: "swap"; readonly player: number; readonly weapon: string; readonly left?: string }
+  /** A player touched a restoring item. `health`: what it gave. */
+  | { readonly type: "restore"; readonly player: number; readonly item: string; readonly health: number }
   /** A player finished the work on an object (`object`: the index in `levelObjects`), for example opened a door. */
   | { readonly type: "object"; readonly player: number; readonly object: number }
   /** The mission is won. `player` did the last part. The match host adds the result. */
@@ -98,6 +100,8 @@ export interface Seat {
   splashTick?: number;
   /** A dead bot moves to this place and yaw while it falls, so its body does not lie in another body (`bodies` in bots.json). */
   lying?: { readonly x: number; readonly z: number; readonly yaw: number };
+  /** A beaten bot that fades (`defeat.fade` in characters.json) leaves the match at this tick. */
+  goneTick?: number;
   /** Checkpoint of a human: the last calm place. The player respawns there. On a carrier, it moves along. */
   checkpoint?: SpawnPlace;
   /** The ticks in a row in which the place of the human was calm. */
@@ -648,6 +652,9 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   function goDown(state: PlayerState): void {
     state.alive = false;
     state.vx = state.vy = state.vz = 0;
+    const seat = seats.get(state.id);
+    const fade = seat?.bot ? getCharacter(state.character).defeat?.fade : undefined;
+    if (seat && fade) seat.goneTick = tick + secondsToTicks(fade.afterSeconds + fade.seconds);
     state.respawnTicks = secondsToTicks(options.team && !seats.get(state.id)?.bot ? options.team.respawnSeconds : tuning.respawnSeconds);
   }
 
@@ -822,7 +829,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       lastDoer = attacker.id;
       goDown(victim);
       if (seat.bot) {
-        seat.lying = lyingPlace(victim);
+        if (getCharacter(victim.character).defeat?.pose !== "stand") seat.lying = lyingPlace(victim);
         // A downed guard drops its weapon. Bots never take weapons.
         const place: Vec3 = firstOf(runs, (run) => run.dropPlace?.(victim)) ?? [victim.x, victim.y, victim.z];
         dropWeapon(victim.weapon, place, victim.yaw, pickups.dropSeconds);
@@ -851,6 +858,9 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
         items.splice(index, 1);
       } else if (item.kind === "spot") {
         item.weapon = item.home;
+        delete item.until;
+      } else if (item.kind === "restore") {
+        item.restores = item.home;
         delete item.until;
       } else {
         stepCrate(item);
@@ -905,6 +915,22 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     }
     if (left !== undefined) dropWeapon(left, [state.x, state.y, state.z], state.yaw, pickups.leftSeconds);
     events.push({ type: "swap", player: state.id, weapon, ...(left === undefined ? {} : { left }) });
+  }
+
+  /** A hurt player who touches a restoring item uses it at once. */
+  function touchRestore(state: PlayerState): void {
+    const item = restoreInTouch(items, state);
+    if (!item) return;
+    const id = item.restores!;
+    const { health, backAfterSeconds } = restoreItem(id);
+    const given = Math.min(health, getCharacter(state.character).health - state.health);
+    state.health += given;
+    if (backAfterSeconds === undefined) items.splice(items.indexOf(item), 1);
+    else {
+      delete item.restores;
+      item.until = tick + secondsToTicks(backAfterSeconds);
+    }
+    events.push({ type: "restore", player: state.id, item: id, health: given });
   }
 
   /** Puts a full weapon in the place of the one in the hand. */
@@ -1143,7 +1169,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     const { state } = seat;
     if (!rule || !state.alive) return;
     if (seat.hurtTick !== undefined && tick - seat.hurtTick < secondsToTicks(rule.afterSeconds)) return;
-    state.health = Math.min(getCharacter(state.character).health, state.health + rule.healthPerSecond * TICK_SECONDS);
+    const most = getCharacter(state.character).health * (rule.upToShare ?? 1);
+    if (state.health < most) state.health = Math.min(most, state.health + rule.healthPerSecond * TICK_SECONDS);
   }
 
   function run(seat: Seat, input: PlayerInput): void {
@@ -1335,6 +1362,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
         if (seat.bot) {
           // A bot thinks and acts in the same tick. A dead bot stays down. It turns to its lying yaw while it falls.
           if (seat.state.alive) run(seat, seat.bot.think(seat.state, world));
+          else if (seat.goneTick !== undefined && tick >= seat.goneTick) seats.delete(seat.state.id);
           else if (seat.lying !== undefined) settleBody(seat.state, seat.lying);
           continue;
         }
@@ -1355,6 +1383,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
           seat.lastInput = input;
           seat.acknowledged = input.sequence;
         }
+        touchRestore(seat.state);
         seat.idleTicks = inputs.length > 0 ? 0 : seat.idleTicks + 1;
         // A player without input (for example a hidden tab) still falls and stops.
         if (seat.idleTicks > idleTicks) {

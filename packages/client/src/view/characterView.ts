@@ -1,4 +1,5 @@
 import {
+  CustomBlending,
   AdditiveAnimationBlendMode,
   AnimationMixer,
   AnimationUtils,
@@ -17,8 +18,8 @@ import {
 } from "three";
 import type { AnimationAction, Bone } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { approach, getWeapon, hash01, isEmptyHands, secondsToTicks } from "@kit/sim";
-import type { BodyAct, HitZone, RemotePlayer } from "@kit/sim";
+import { approach, getCharacter, getWeapon, hash01, isEmptyHands, secondsToTicks } from "@kit/sim";
+import type { BodyAct, Defeat, HitZone, RemotePlayer } from "@kit/sim";
 import tuning from "../data/animation.json" with { type: "json" };
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import look from "@game/data/view/look.json" with { type: "json" };
@@ -195,7 +196,9 @@ export class CharacterView {
   private readonly disposables: { dispose(): void }[] = [];
   private base: BaseClip | ClipName | undefined;
   private flashTime = 0;
-  /** A guard who loses sits down (true) or faints flat on his back. The seed decides. */
+  /** How an enemy of this character ends (`defeat` in characters.json). */
+  private readonly defeat: Defeat;
+  /** A guard who faints sits down (true) or falls flat on his back. The seed decides. */
   private readonly sitsDown: boolean;
   /** Seconds since the character went down, or undefined while it stands. */
   private downSeconds: number | undefined;
@@ -297,7 +300,11 @@ export class CharacterView {
     this.spineBones = Object.entries(tuning.legTurn.spineParts).map(([name, part]) => ({ bone: findBone(body, name), part }));
     this.pelvis = findBone(body, "pelvis");
     this.pelvisClip.copy(this.pelvis.position);
-    this.sitsDown = seed !== undefined && hash01(seed, 47) < tuning.dazed.sitShare;
+    this.defeat = (costume && getCharacter(costume.character).defeat) ?? {};
+    // This blending draws the same picture as the normal one. It gives the shader an alpha from the start, so no new
+    // shader compiles (and the picture does not stop) when the body starts to fade.
+    if (this.defeat.fade) for (const material of this.materials) material.blending = CustomBlending;
+    this.sitsDown = this.defeat.pose === "faint" && seed !== undefined && hash01(seed, 47) < tuning.dazed.sitShare;
     this.neck = findBone(body, "neck_01");
     this.head = findBone(body, "Head");
     this.calmLook = new CalmLook(seed ?? 0);
@@ -684,7 +691,8 @@ export class CharacterView {
     this.held.visible = !this.unarmed && !beaten;
     this.gun.visible = this.held.visible && this.placeholder;
     const sits = beaten && this.sitsDown;
-    this.picker.down = sits ? "idle" : "death";
+    const pose = this.defeat.pose ?? "death";
+    this.picker.down = !beaten || (pose === "faint" && !sits) ? "death" : sits || pose === "stand" ? "idle" : (pose as ClipName);
     this.downSeconds = beaten ? (this.downSeconds ?? 0) + seconds : undefined;
     const bail = beaten ? this.leave(player.act) : undefined;
     const choice = bail ? this.bailChoice(bail, sits) : this.picker.update(player, seconds);
@@ -723,6 +731,14 @@ export class CharacterView {
     const sitting = bail ? Math.max(bail.sit, sits ? bail.down : 0) : sits ? 1 : 0;
     if (sitting > 0) poseDazed(this.root, this.downSeconds!, this.phase, sitting);
 
+    const { fade } = this.defeat;
+    if (fade && this.downSeconds !== undefined) {
+      const left = 1 - Math.min(1, Math.max(0, this.downSeconds - fade.afterSeconds) / fade.seconds);
+      for (const material of this.materials) {
+        material.transparent = true;
+        material.opacity = left;
+      }
+    }
     this.flashTime = Math.max(0, this.flashTime - seconds);
     const flash = this.flashTime > 0 ? look.hitColor : "#000000";
     for (const material of this.materials) material.emissive.set(flash);

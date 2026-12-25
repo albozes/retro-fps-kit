@@ -51,8 +51,11 @@ export interface CleanupRules {
 }
 
 export interface Regeneration {
+  /** Seconds without damage before the health comes back. */
   readonly afterSeconds: number;
   readonly healthPerSecond: number;
+  /** It stops at this share of the full health, 0 to 1. Without it, 1. The rest needs a restoring item (`pickups.ts`). */
+  readonly upToShare?: number;
 }
 
 /** A mode with `extends` has the rules of that mode and changes only the rules that it gives. */

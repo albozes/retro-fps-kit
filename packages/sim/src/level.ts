@@ -9,6 +9,7 @@ import type { LevelNpc } from "./npcs.ts";
 import { checkObjects } from "./objects.ts";
 import type { LevelObject } from "./objects.ts";
 import { modules } from "./module.ts";
+import { hasRestoreItem } from "./pickups.ts";
 
 export interface LevelBox {
   readonly kind: string;
@@ -69,6 +70,15 @@ export interface LevelCrate {
   readonly yaw: number;
 }
 
+/** A restoring item (`RESTORE_` in Blender), for example a first aid kit (`pickups.ts`). */
+export interface LevelRestore {
+  readonly name: string;
+  readonly position: Vec3;
+  readonly yaw: number;
+  /** An id of `restore.items` in pickups.json. */
+  readonly item: string;
+}
+
 /** A target zone (`ZONE_TARGET_` in Blender), a concealment box (`CONCEAL_`) or a water box (`WATER_`). */
 export interface LevelZone {
   readonly name: string;
@@ -95,6 +105,8 @@ export interface Level {
   readonly weaponSpots?: readonly LevelWeaponSpot[];
   /** Lucky crates (placeholder name). */
   readonly luckyCrates?: readonly LevelCrate[];
+  /** Items that give health back. */
+  readonly restores?: readonly LevelRestore[];
   /**
    * Tall plants and other things that hide a player from bots (`CONCEAL_` in Blender). A box blocks bot sight,
    * but not shots and not movement. A crouched player behind or inside it is hidden. A standing head shows over it.
@@ -163,6 +175,11 @@ export function checkLevel(data: unknown): Level {
   if (level.luckyCrates !== undefined && !Array.isArray(level.luckyCrates)) fail("its lucky crates are not a list");
   level.luckyCrates?.forEach((crate, index) => {
     if (typeof crate.name !== "string" || !isVec3(crate.position) || typeof crate.yaw !== "number") fail(`lucky crate ${index} has a bad form`);
+  });
+  if (level.restores !== undefined && !Array.isArray(level.restores)) fail("its restoring items are not a list");
+  level.restores?.forEach((spot, index) => {
+    if (typeof spot.name !== "string" || !isVec3(spot.position) || typeof spot.yaw !== "number") fail(`restoring item ${index} has a bad form`);
+    if (typeof spot.item !== "string" || !hasRestoreItem(spot.item)) fail(`${spot.name} is the unknown restoring item "${spot.item}". Add it to restore.items in pickups.json`);
   });
   if (level.concealment !== undefined && !Array.isArray(level.concealment)) fail("its concealment is not a list");
   level.concealment?.forEach((zone, index) => {

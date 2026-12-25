@@ -1,5 +1,5 @@
 {
-  "_": "The view of weapon items in the world and of the melee swing. Distances in meters, times in seconds. A weapon place is a plain box. Add a model to trunk for a furniture with a lid: lid is the name of its lid object, hinge the place of the lid axis. trunk.weapon: the middle of the weapon on it. It lies on its side with the barrel to the left, leans back by leanDegrees, and its barrel goes up by riseDegrees.",
+  "_": "The view of weapon items in the world and of the melee swing. Distances in meters, times in seconds. A weapon place is a plain box. Add a model to trunk for a furniture with a lid: lid is the name of its lid object, hinge the place of the lid axis. trunk.weapon: the middle of the weapon on it. It lies on its side with the barrel to the left, leans back by leanDegrees, and its barrel goes up by riseDegrees. restores: the look of each restoring item of pickups.json: a model, or a box with color, cross and size (width, height, depth), and the message after the use.",
   "turnRadiansPerSecond": 1.4,
   "bobMeters": 0.04,
   "bobSeconds": 2.2,
@@ -7,7 +7,8 @@
   "trunk": { "lid": "trunk_lid", "hinge": [0, 0.427, -0.27], "openRadians": -1.75, "openSeconds": 0.35, "weapon": {"position": [0, 0.52, 0], "leanDegrees": 0, "riseDegrees": 0} },
   "placeholder": { "size": [0.08, 0.12, 0.5], "color": "#5b5852" },
   "plainTool": { "_": "A tool (kind tool in weapons.json) without a model, in the first-person hand. The lean of its handle, and the turn to and fro while it works.", "pitchDegrees": 22, "yawDegrees": 0, "rollDegrees": 14, "workSeconds": 0.7, "workDegrees": 16, "workForwardMeters": 0.06 },
+  "restores": { "medkit": { "color": "#f2f2ee", "cross": "#e0322b", "size": [0.44, 0.3, 0.24], "message": "You feel better" } },
   "prompts": { "take": "Swap for the {weapon}", "add": "Take the {weapon}", "open": "Open the box" },
-  "refused": { "same": "You already have the {weapon}" },
+  "refused": { "same": "You already have the {weapon}", "healthy": "You are not hurt" },
   "swing": { "seconds": 0.32, "forwardMeters": 0.14, "sideMeters": 0.09, "turnRadians": 0.9, "tiltRadians": 0.5 }
 }

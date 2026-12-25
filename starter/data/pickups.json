@@ -1,5 +1,5 @@
 {
-  "_": "Weapons in the world: weapon spots, dropped weapons and the lucky crate (placeholder name). Times in seconds, distances in meters.",
+  "_": "Weapons in the world: weapon spots, dropped weapons restoring items, and the lucky crate (placeholder name). restore: a hurt player who touches one of its items gets `health` back at once. backAfterSeconds: it comes back after this time, without it the item is gone until the mission starts again. A layout places them (`restore medkit 2,2 s`). Health that comes back by itself is `regenerate` in modes.json. Times in seconds, distances in meters.",
   "reachMeters": 1.8,
   "reachHeightMeters": 1.6,
   "swapSeconds": 0.35,
@@ -7,5 +7,6 @@
   "dropSeconds": 45,
   "leftSeconds": 45,
   "maxLoose": 16,
+  "restore": { "touchMeters": 1, "items": { "medkit": { "health": 50, "backAfterSeconds": 30 } } },
   "luckyCrate": { "rollSeconds": 3, "offerSeconds": 6, "restSeconds": 25, "rollStepSeconds": 0.15, "weapons": ["blaster", "wrench"] }
 }

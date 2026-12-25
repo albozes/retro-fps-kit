@@ -80,7 +80,7 @@ import type { Finish, GameHost, PlayFrame, PlayPart } from "./module.ts";
 import { parseReviewCamera } from "./view/reviewCamera.ts";
 import type { ReviewCamera } from "./view/reviewCamera.ts";
 import { GameView } from "./view/gameView.ts";
-import { itemPrompt, refusedNote } from "./view/worldItems.ts";
+import { itemPrompt, refusedNote, restoreLook } from "./view/worldItems.ts";
 import { createStairView } from "./view/stairView.ts";
 
 /** Esc on the pause sheet resumes only this long after the sheet opened. */
@@ -944,6 +944,12 @@ function start(): void {
     }
     if (event.type === "swap") {
       const other = others.find((candidate) => candidate.id === event.player);
+      if (event.player === ownId || (other && !front.open && !menu.open)) sfx.pickup(other && heard(other));
+      return;
+    }
+    if (event.type === "restore") {
+      const other = others.find((candidate) => candidate.id === event.player);
+      if (event.player === ownId) hud.message(restoreLook(event.item).message, 1.5);
       if (event.player === ownId || (other && !front.open && !menu.open)) sfx.pickup(other && heard(other));
       return;
     }

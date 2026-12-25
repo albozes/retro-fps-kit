@@ -1,7 +1,7 @@
 // The items in the world. The sim owns them (`pickups.ts`). This view only draws them.
 // A weapon spot is an open trunk with its weapon in it (`trunk` in weaponItems.json), or a plain box in a game without a
 // trunk model. The lucky crate is a closed trunk: it opens, shows its roll and then its offer. A loose weapon turns low
-// above the floor.
+// above the floor. A restoring item (first aid kit) lies on its place until somebody uses it.
 import { Box3, BoxGeometry, Group, Mesh, Vector3 } from "three";
 import type { Object3D } from "three";
 import { crateRollWeapon } from "@kit/sim";
@@ -15,6 +15,23 @@ import type { WeaponModel } from "./weaponModel.ts";
 
 /** The model of a weapon id: `null` has no model (boxes), `undefined` loads. */
 export type ItemModels = (weapon: string) => WeaponModel | null | undefined;
+
+/** The look of a restoring item (`restores` in weaponItems.json): a model, or a box with a cross. */
+interface RestoreLook {
+  readonly model?: string;
+  readonly color?: string;
+  readonly cross?: string;
+  /** Width, height, depth of the box in meters. */
+  readonly size?: readonly [number, number, number];
+  /** What the player reads after the use. */
+  readonly message: string;
+}
+
+export function restoreLook(id: string): RestoreLook {
+  const look = (data as unknown as { readonly restores?: Readonly<Record<string, RestoreLook>> }).restores?.[id];
+  if (!look) throw new Error(`The restoring item "${id}" has no look. Add it to restores in view/weaponItems.json.`);
+  return look;
+}
 
 interface Shown {
   readonly root: Group;
@@ -80,6 +97,7 @@ export class WorldItemsView {
       this.showWeapon(entry, shownWeapon(item, tick));
       if (entry.lid) turnLid(entry.lid, lidOpen(item.kind, item.phase), seconds);
       entry.look?.update?.(own);
+      if (item.kind === "restore") entry.root.visible = item.restores !== undefined;
       if (item.kind !== "loose") continue;
       // A weapon that a guard dropped on the train moves with it.
       entry.root.position.set(...item.position);
@@ -109,7 +127,15 @@ export class WorldItemsView {
     if (look) root.add(look.root);
     const entry: Shown = { root, holder, ...(look ? { look } : {}), lies: item.kind !== "loose", key: "" };
     this.shown.set(item.id, entry);
-    if (item.kind !== "loose" && !look) {
+    if (item.kind === "restore") {
+      const { model, color = "#f2f2ee", cross = "#e0322b", size = [0.44, 0.3, 0.24] } = restoreLook(item.home!);
+      if (model === undefined) root.add(plainKit(size, color, cross));
+      else
+        loadModel(model).then(
+          ({ scene }) => void root.add(scene.clone()),
+          (error: unknown) => this.onError(`The model "${model}" did not load: ${error instanceof Error ? error.message : String(error)}`),
+        );
+    } else if (item.kind !== "loose" && !look) {
       const add = async (model: string, use: (scene: Object3D) => void) => {
         try {
           const scene = (await loadModel(model)).scene.clone();
@@ -156,6 +182,23 @@ export class WorldItemsView {
   }
 }
 
+/** A box with a cross on each long side and on its top. It glows a little, so it shows in a dark room. */
+function plainKit([w, h, d]: readonly [number, number, number], color: string, cross: string): Object3D {
+  const kit = new Group();
+  const part = (size: [number, number, number], y: number, tint: string) => {
+    const mesh = new Mesh(new BoxGeometry(...size), createMaterial({ color: tint, emissive: tint, emissiveIntensity: 0.35 }));
+    mesh.position.y = y;
+    kit.add(mesh);
+  };
+  part([w, h, d], h / 2, color);
+  const [long, wide, out] = [h * 0.64, h * 0.22, 0.012];
+  part([long, wide, d + out], h / 2, cross);
+  part([wide, long, d + out], h / 2, cross);
+  part([Math.min(long, w * 0.8), out, wide], h, cross);
+  part([wide, out, Math.min(long, d * 0.8)], h, cross);
+  return kit;
+}
+
 /** A plain grey box that ends a little below the weapon at `height`. */
 function plainStand(height: number): Object3D {
   const top = height - 0.1;
@@ -193,5 +236,5 @@ export function itemPrompt(offer: { readonly action: "take"; readonly weapon: st
 
 /** The note at a trunk that offers nothing (`refusedTrunk`). `weapon` is the display name of the weapon in the hand. */
 export function refusedNote(reason: string, weapon: string): string {
-  return data.refused[reason as keyof typeof data.refused].replace("{weapon}", weapon);
+  return ((data.refused as Readonly<Record<string, string>>)[reason] ?? "").replace("{weapon}", weapon);
 }

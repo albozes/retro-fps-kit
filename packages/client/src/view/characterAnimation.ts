@@ -64,8 +64,8 @@ function clampRate(rate: number, max = tuning.maxRate): number {
  * It has no 3D code, so a unit test can run it.
  */
 export class AnimationPicker {
-  /** The clip under the pose of a beaten character: a guard who sits down (dazed.ts) starts from his stance. */
-  down: "death" | "idle" = "death";
+  /** The clip of a beaten character. A guard who sits down (dazed.ts) starts from his stance. */
+  down: ClipName = "death";
   private airTime = 0;
   private reloading = false;
   private pending: ClipName[] = [];

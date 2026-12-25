@@ -23,6 +23,7 @@ import {
   eyePosition,
   getCharacter,
   getLevel,
+  getMode,
   getWeapon,
   hash01,
   levelIds,
@@ -80,6 +81,14 @@ const level = machines.size
     }
   : wholeLevel;
 if (machines.size) console.log(`Done from the start, because the player here uses no tools: ${[...machines].join(", ")}.`);
+/** The health that comes back by itself: up to `upToShare` of the full health, or nothing. This player looks for no first aid kit. */
+const recovery = getMode("mission").regenerate;
+const fullHealth = getCharacter(DEFAULT_CHARACTER).health;
+const healsTo = recovery ? fullHealth * (recovery.upToShare ?? 1) : 0;
+/** It leaves its cover at this health. */
+const healed = healsTo * 0.95;
+const coverBelow = Math.min(profile.coverBelowHealth, healsTo * 0.6);
+
 /** This player picks nothing up. When its start weapon does no damage, it has the first weapon of the level that does. */
 const shoots = (id: string) => getWeapon(id).damage > 0;
 const gun = shoots(getCharacter(DEFAULT_CHARACTER).weapon) ? undefined : level.weaponSpots?.find(({ weapon }) => shoots(weapon))?.weapon;
@@ -150,8 +159,8 @@ function playOnce(run: number) {
   let trail: { x: number; z: number }[] = [];
   let cover: "none" | "back" | "heal" = "none";
   let readTick = -1;
-  // A fight: from the first hit on the player at full health to full health again or a death.
-  let fight: { first: number; hits: number } | undefined;
+  // A fight: from the first hit on the player at full health to full health again, or 10 seconds without a hit, or a death.
+  let fight: { last: number; first: number; hits: number } | undefined;
   const fights: { hits: number; deathSeconds?: number }[] = [];
   const deadBots = new Set<number>();
   const limit = 15 * 60 * TICK_RATE;
@@ -170,7 +179,8 @@ function playOnce(run: number) {
       for (const event of snapshot!.events) {
         if (event.type === "hit" && event.attacker === you.id) hits += 1;
         if (event.type === "hit" && event.victim === you.id) {
-          fight ??= { first: tick, hits: 0 };
+          fight ??= { first: tick, last: tick, hits: 0 };
+          fight.last = tick;
           fight.hits += 1;
           if (event.killed) {
             fights.push({ hits: fight.hits, deathSeconds: (tick - fight.first) / TICK_RATE });
@@ -199,7 +209,7 @@ function playOnce(run: number) {
       targetId = -1;
     }
     wasAlive = you.alive;
-    if (fight && you.alive && you.health >= 100) {
+    if (fight && you.alive && (you.health >= fullHealth || tick - fight.last > 10 * TICK_RATE)) {
       fights.push({ hits: fight.hits });
       fight = undefined;
     }
@@ -223,9 +233,9 @@ function playOnce(run: number) {
     let moveForward = 0;
     let fire = false;
 
-    if (usesCover && cover === "none" && you.health < profile!.coverBelowHealth && enemies.length > 0) cover = "back";
+    if (usesCover && cover === "none" && you.health < coverBelow && enemies.length > 0) cover = "back";
     if (cover === "back" && enemies.length === 0) cover = "heal";
-    if (cover === "heal" && (you.health >= 95 || enemies.length > 0)) cover = enemies.length > 0 && you.health < 95 ? "back" : "none";
+    if (cover === "heal" && (you.health >= healed || enemies.length > 0)) cover = enemies.length > 0 && you.health < healed ? "back" : "none";
 
     const target = enemies[0];
     if (cover === "back" && trail.length > 0) {
