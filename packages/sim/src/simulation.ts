@@ -447,6 +447,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   /** The player who did the last thing for a goal of the level. */
   let lastDoer: number | undefined;
   let nextItemId = 1_000;
+  const timers = levelObjects(base).flatMap(({ kind }, index) => (objectKind(kind).accepts === AUTO && objectKind(kind).work ? [index] : []));
   /** The tick from which the next press on an object counts (`pauseSeconds`). */
   const pauses = new Map<number, number>();
   const shouts: { from: PlayerState; target: number; place: { x: number; y: number; z: number } }[] = [];
@@ -729,9 +730,15 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     events.push({ type: "object", player: state.id, object: index });
     // An object with the effect "auto" follows as soon as all that it needs is done. It can be the need of the next one.
     levelObjects(base).forEach(({ kind }, next) => {
-      if (objectKind(kind).accepts === AUTO) work(state, next, Infinity);
+      if (objectKind(kind).accepts === AUTO && !objectKind(kind).work) work(state, next, Infinity);
     });
     placeObjects();
+  }
+
+  /** The objects with the effect "auto" that take some seconds. The time stands while no player lives. */
+  function runTimers(): void {
+    const human = [...seats.values()].find((seat) => !seat.bot && seat.state.alive)?.state;
+    if (human && !won) for (const index of timers) work(human, index, TICK_SECONDS);
   }
 
   function win(player: number): void {
@@ -1473,6 +1480,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
           run(seat, { ...neutralInput(seat.state.yaw), pitch: seat.state.pitch, crouch: seat.lastInput.crouch });
         }
       }
+      runTimers();
       moveRockets();
       separateBots();
       for (const run of runs) run.afterPlayers?.();

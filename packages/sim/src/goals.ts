@@ -3,7 +3,7 @@
 // module gives the win (`Match.win`). The client uses the same functions for the line with the next goal.
 import type { Level, LevelZone } from "./level.ts";
 import type { Vec3 } from "./math.ts";
-import { levelObjects, objectDone } from "./objects.ts";
+import { levelObjects, objectDone, objectKind } from "./objects.ts";
 import type { ObjectState } from "./objects.ts";
 
 export type LevelGoal = {
@@ -32,11 +32,13 @@ export function nextGoal(level: Level, objects: readonly ObjectState[], enemies:
   return goals.find((goal) => goal.type !== "reach" && !met(goal)) ?? goals.find((goal) => !met(goal));
 }
 
-/** The line of a goal. `{done}` and `{all}` in it are the finished and all objects of the goal. */
+/** The line of a goal. `{done}` and `{all}` in it are the finished and all objects of the goal. `{seconds}`: the time that its open object still takes (`auto` with `work`). */
 export function goalText(level: Level, goal: LevelGoal, objects: readonly ObjectState[]): string {
   if (goal.type !== "done") return goal.text;
   const done = goal.objects.filter((id) => objectDone(level, objects, id)).length;
-  return goal.text.replace("{done}", String(done)).replace("{all}", String(goal.objects.length));
+  const open = levelObjects(level).findIndex(({ id }, index) => goal.objects.includes(id) && !objects[index]?.done);
+  const seconds = open < 0 ? 0 : Math.ceil((objectKind(levelObjects(level)[open]!.kind).work ?? 0) - (objects[open]?.work ?? 0));
+  return goal.text.replace("{seconds}", String(seconds)).replace("{done}", String(done)).replace("{all}", String(goal.objects.length));
 }
 
 /** The place of the next goal on a map: the first open object of the goal, or the middle of the zone. "Beat all enemies" has none. */

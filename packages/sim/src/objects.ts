@@ -11,6 +11,7 @@ import { modules } from "./module.ts";
 
 export interface ObjectKind {
   readonly accepts: string;
+  /** How much it needs: presses, seconds or health. For `auto`, the seconds that it takes after its `needs` are done. */
   readonly work?: number;
   /** For `operate` with more than one press: the next press counts only after this time, for example one stroke of a pump. */
   readonly pauseSeconds?: number;
@@ -49,7 +50,7 @@ const FACE_METERS = 0.05;
 const kinds = data.kinds as Readonly<Record<string, ObjectKind>>;
 /** The effect of the empty hand. */
 export const OPERATE = "operate";
-/** An object with this effect needs no player: it is done as soon as all objects that it `needs` are done. */
+/** An object with this effect needs no player: it is done as soon as all objects that it `needs` are done, or `work` seconds later. */
 export const AUTO = "auto";
 
 export function hasObjectKind(kind: string): boolean {

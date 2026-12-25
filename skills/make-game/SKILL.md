@@ -78,6 +78,8 @@ An object with `needs=<id>` waits for another object, for example a door for a g
 
 **In any order:** an object with `needs=a,b,c any=2` waits for two of the three. Prefer this to a fixed order: a player who sees three machines wants to choose. One goal can watch all: `goal done a,b,c Repair the pumps: {done} of {all}`.
 
+**A countdown:** a kind with `"accepts": "auto", "work": 30` is done 30 seconds after all that it needs is done. `goal done lift The lift comes in {seconds} s. Hold out!` shows the time. A way out that opens late, with enemies that come, is a good end of a mission. Enemies that still live then do not matter, so leave `goal clear` out.
+
 **A pump or a crank:** a kind with `"accepts": "operate", "work": 3, "pauseSeconds": 0.8` in `data/objects.json`. With `"lever": true` in `data/view/objects.json`, it has a handle that swings with each press. Its prompt can count: `Pump the lever: {done} of {all}`.
 
 ## A new person
