@@ -16,7 +16,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
-- Own body colors for a character: `clothTint.characters` in `data/view/look.json`, for example `{ "alien": ["#6fb58a", "#8d86bd"] }`. The guards take them in turn. Nothing to do without it.
+- Variety between the guards of one character: `variety` in `data/view/look.json`. Body colors, color shifts, a fade from the feet, marks (spots, stripes, patches, also with glow), and small changes of height, head and belly. Copy the block from the starter. Nothing changes without an entry for a character.
 - An object with `"accepts": "auto"` and `work` takes so many seconds after its `needs` are done. The text of a `goal done` can show the rest with `{seconds}`. Use it for a last stand.
 - A new melee strike: forearm, fist and weapon move as one piece, stop on the target, and the camera goes along. Add `"strikeSeconds": 0.12` to `melee` in `data/weapons.json`, so the damage comes at the contact. Delete `swing` in `data/view/weaponItems.json`, nothing reads it.
 - Limited ammo. A weapon with `"ammo": "<kind>"` in `data/weapons.json` takes its reloads from a reserve. `reserve`: the rounds that come with it. `dropRounds`: the rounds in the one that a beaten enemy drops, a number or a range like `[1, 2]`. The kinds are `ammo.kinds` in `data/pickups.json`, their looks `ammo` in `data/view/weaponItems.json`, and a box is the layout line `ammo <kind> u,v facing`. Copy these entries and `refused.ammo` from the starter. Without `ammo`, a weapon stays endless. Give `"endlessAmmo": true` to the modes `free` and `versus` in `data/modes.json`.

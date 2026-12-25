@@ -66,7 +66,23 @@ A variant is a new texture on the same model. It costs a part of a new model.
 
 Opponents need 3 or more variants. Players see the same face at once.
 
-Without clothes (aliens, robots), color is a free variant: `clothTint.characters` in `game/data/view/look.json` gives each guard one of the listed colors on the whole body. It multiplies the texture, so it can only make it darker. Paint the skin light and even.
+**Free variety, without a new texture:** `variety` in `game/data/view/look.json` makes each guard of a character a little different. It works best for people without clothes (aliens, robots, animals).
+
+| Part | Result |
+|---|---|
+| `colors`, `shift` | A body color in turn, and a small random change of hue, saturation and lightness |
+| `keepPale` | A pale belly or face keeps its color |
+| `fade` | A second color from the feet up |
+| `marks` | Spots, stripes or patches, also with glow |
+| `size` | Height, head and belly change a little. The hit zones do not |
+
+```json
+"tide": { "colors": ["#6fb58a", "#8d86bd"], "shift": { "hueDegrees": 12 }, "marks": [{ "kind": "none" }, { "kind": "spots", "colors": ["#1f3a38"], "sizeMeters": [0.09, 0.16], "cover": 0.4 }], "size": { "height": 0.05 } }
+```
+
+- The colors multiply the texture, so they can only make it darker. Paint the skin light and even, without own spots.
+- Keep one mark for the special enemy only, for example large glowing spots. The player must know it at once.
+- Look at 5 or more of them in one picture.
 
 ## A new move
 

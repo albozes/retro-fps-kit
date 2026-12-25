@@ -36,10 +36,14 @@
   "gridColor": "#7b7b77",
   "weaponColor": "#3b4046",
   "clothTint": {
-    "_": "Each villain in a level gets one of these colors on its clothes. The tint multiplies the texture color. Skin, leather and red cloth keep their color: a texel counts as cloth when its red minus green, relative to its brightest channel, is below `warmFrom`, and as skin above `warmTo` (linear color). characters: own colors for the whole body of a character id, for example of aliens without clothes. The guards take them in turn. An id that is not here uses `colors`.",
+    "_": "Each villain in a level gets one of these colors on its clothes. The tint multiplies the texture color. Skin, leather and red cloth keep their color: a texel counts as cloth when its red minus green, relative to its brightest channel, is below `warmFrom`, and as skin above `warmTo` (linear color).",
     "colors": ["#8f9298"],
     "warmFrom": 0.18,
     "warmTo": 0.32
+  },
+  "variety": {
+    "_": "Small differences between the guards of one character, so no two look the same. characters: a character id and its parts. Each part is optional. A character here gets no `clothTint`, and a part changes the whole body. colors: body colors, the guards take them in turn. They multiply the texture. keepPale: [from, to], brighter texels keep their color (a pale belly). shift: the largest random change of hueDegrees, saturation and lightness. fade: a second color between two heights above the feet, `share` is how much. marks: the guards take them in turn. An entry that is there twice comes twice as often. kind: none, spots, stripes, patches. sizeMeters: from one mark to the next. cover: how much skin they cover. share: how strong. glow: how much they shine. size: the largest random change of height (at most 0.05), head (0.15) and belly (0.25). The hit zones do not change. A value can be a pair [low, high]. Not here: the timing and posture of each guard, `variation` in the animation data of the engine, for all characters.",
+    "characters": {}
   },
   "weaponTints": {
     "_": "Slight color changes of the weapons for each enemy group. The color multiplies the texture. characters: the start of the character ids. share: how much of the change a weapon gets (default 1). The Baby Blue stays blue for each player. The main characters have own paint and get no tint.",

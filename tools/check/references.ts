@@ -20,6 +20,7 @@ import weaponItems from "@game/data/view/weaponItems.json" with { type: "json" }
 import weaponData from "@game/data/weapons.json" with { type: "json" };
 import { modules } from "@game/data/rules/index.ts";
 import type { CharacterEntry, Level, WeaponData } from "@kit/sim";
+import { varietyFaults } from "../../packages/client/src/view/varietyData.ts";
 import { gameFolder } from "../build/gameFolder.ts";
 
 /** Tells if a file of the game exists. The path starts in the folder of the game. */
@@ -131,6 +132,7 @@ async function check(): Promise<string[]> {
       need(file, `pose of ${name}`, pose, poses, "view/people.json");
     }
   }
+  for (const fault of varietyFaults(undefined, characterIds)) say("data/view/look.json", fault);
   if (faults.length) return faults;
   // The engine has the last checks: the form of each level, its goals, its objects and the rules of the own modules.
   try {

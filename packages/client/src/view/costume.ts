@@ -89,17 +89,6 @@ export function tintClothes(material: MeshLambertMaterial, tint: Color, below?: 
   );
 }
 
-/** The own body colors of a character (`clothTint.characters` in look.json): one for each guard in turn, so neighbors differ. */
-export function bodyTint(character: string, id: number): Color | undefined {
-  const own = (look.clothTint as { readonly characters?: Readonly<Record<string, readonly string[] | undefined>> }).characters?.[character];
-  return own?.length ? new Color(own[id % own.length]) : undefined;
-}
-
-/** Multiplies the color of the whole body. Black eyes stay black. */
-export function tintBody(material: MeshLambertMaterial, tint: Color): void {
-  changeColor(material, "bodyTint", [tint], "diffuseColor.rgb *= dye0;", false);
-}
-
 /** Puts a costume on a character material. Costume 0 is the normal look. */
 export function wearCostume(material: MeshLambertMaterial, character: string, costume: number): void {
   if (costume <= 0) return;

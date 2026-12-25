@@ -38,7 +38,8 @@ import { poseBail, rollBody } from "./bail.ts";
 import type { BailPose } from "./bail.ts";
 import { DAZED_BONES, poseDazed } from "./dazed.ts";
 import { createMaterial } from "./materials.ts";
-import { bodyTint, tintBody, tintClothes, wearCostume } from "./costume.ts";
+import { tintClothes, wearCostume } from "./costume.ts";
+import { guardLook } from "./variety.ts";
 import { copyMaterial } from "./materials.ts";
 import type { Model } from "./models.ts";
 import { rig } from "./rig.ts";
@@ -244,6 +245,8 @@ export class CharacterView {
   private readonly calmLook: CalmLook;
   private readonly neck: Bone;
   private readonly head: Bone;
+  /** The size of the head (`variety` in look.json). A clip can write the scale of a bone, so it is set in each frame. */
+  private readonly headSize: number;
 
   /**
    * `seed` (the player id) gives the character its own small variation of timing and posture, so a group of
@@ -256,13 +259,14 @@ export class CharacterView {
     this.leave = (act) => act && leave(act);
     const body = clone(model.scene);
     this.root.add(body);
+    const variety = costume?.costume === 0 && seed !== undefined ? guardLook(costume.character, seed) : undefined;
+    this.headSize = variety?.head ?? 1;
     body.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       // Each character gets its own materials for the hit flash.
       const own = (material: MeshLambertMaterial) => {
         const copy = copyMaterial(material);
-        const own = costume && costume.costume === 0 && seed !== undefined ? bodyTint(costume.character, seed) : undefined;
-        if (own) tintBody(copy, own);
+        if (variety) variety.paint(copy);
         else if (clothTint !== undefined) tintClothes(copy, new Color(clothTint));
         if (costume) wearCostume(copy, costume.character, costume.costume);
         this.materials.push(copy);
@@ -369,6 +373,8 @@ export class CharacterView {
     this.held.position.copy(socketOffset);
     this.socket.add(this.gun, this.held);
     this.placeMuzzleAnchor(undefined);
+    // Last, because all measures above are those of the model.
+    if (variety) body.scale.setScalar(variety.height);
   }
 
   /** Puts the muzzle object at the muzzle of a weapon model, or of the placeholder. */
@@ -711,6 +717,7 @@ export class CharacterView {
     this.mixer.update(seconds);
     for (const { bone, clip } of this.posed) clip.copy(bone.quaternion);
     this.pelvisClip.copy(this.pelvis.position);
+    if (this.headSize !== 1) this.head.scale.setScalar(this.headSize);
     for (const { bone, turn } of this.boneOffsets) bone.quaternion.multiply(turn);
     this.legTurn = choice.legYaw;
     this.turnLegs(choice.legYaw);
