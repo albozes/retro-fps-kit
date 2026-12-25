@@ -1,12 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { gameFolder as game } from "./gameFolder.ts";
 
 const { title, carry } = JSON.parse(readFileSync(resolve(game, "data/game.json"), "utf8")) as { title: string; carry: number };
 /** The keys for another tool: only in a game where the player carries more than one. */
 const toolRow = carry > 1 ? `<tr><th scope="row">Change tool</th><td>1 to ${carry}, mouse wheel</td><td>D-pad left, right</td></tr>` : "";
-const plain = resolve(import.meta.dirname, "../../packages/client/parts");
+const client = resolve(import.meta.dirname, "../../packages/client");
+const plain = resolve(client, "parts");
+/** The game folder as an address in index.html. The kit is the project, or the folder `kit/` of it. */
+const fromPage = relative(client, game).split(sep).join("/");
 
 // `PLAIN_SCREENS=1` builds the game with the plain screens of the engine: a check of these screens.
 const onlyPlain = process.env["PLAIN_SCREENS"] === "1";
@@ -36,7 +39,10 @@ export function gamePage(): Plugin {
         const name = /^\/([\w-]+)\.html(\?|$)/.exec(request.url ?? "")?.[1];
         const file = name === undefined ? undefined : resolve(game, "client/pages", `${name}.html`);
         if (file === undefined || !existsSync(file)) return next();
-        server.transformIndexHtml(request.url!, readFileSync(file, "utf8")).then((html) => response.setHeader("content-type", "text/html").end(html), next);
+        server.transformIndexHtml(request.url!, readFileSync(file, "utf8")).then((html) => {
+          response.setHeader("content-type", "text/html");
+          response.end(html);
+        }, next);
       });
     },
     transformIndexHtml: {
@@ -47,7 +53,11 @@ export function gamePage(): Plugin {
           .replace(PART, (_, name: string) => partOf(name).replace(PART, (_, inner: string) => partOf(inner)))
           .replace("<!-- tools: change tool -->", toolRow)
           .replaceAll("{title}", title)
-          .replace(/(src|href)="game:/g, `$1="${serve ? `/@fs${game}` : `../../${basename(game)}`}/`),
+          .replace(/(src|href)="game:([^"]+)/g, (_, name: string, path: string) => {
+            // The build leaves an address of a missing file as it is, and the page then shows a hole.
+            if (!existsSync(resolve(game, path))) throw new Error(`A page part of the game names "game:${path}". This file does not exist.`);
+            return `${name}="${serve ? `/@fs${game}` : fromPage}/${path}`;
+          }),
     },
   };
 }

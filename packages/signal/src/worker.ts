@@ -1,6 +1,6 @@
 // The code service of multiplayer on Cloudflare (free plan): one Durable Object for each room code.
 // It sleeps between messages (WebSocket Hibernation), so an open room costs almost nothing.
-// It needs a wrangler.jsonc with the bindings of `Env` below.
+// The settings are in wrangler.jsonc.
 import { DurableObject } from "cloudflare:workers";
 import { CLOSE, Door, newCode, readCode } from "./door.ts";
 import type { DoorRole } from "./door.ts";

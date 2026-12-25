@@ -1,0 +1,17 @@
+// The room code service on Cloudflare (free plan). Copy this file into your game and correct "main", "name" and ORIGINS.
+{
+  "name": "my-game-rooms",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomDoor" }, { "name": "RELAY", "class_name": "RelayDesk" }] },
+  // The free plan has only the SQLite kind of Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDoor"] }, { "tag": "v2", "new_sqlite_classes": ["RelayDesk"] }],
+  // Relay passes: at most 20 in a minute for one internet address.
+  "ratelimits": [{ "name": "RELAY_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }],
+  // The relay needs the secrets TURN_KEY_ID, TURN_KEY_API_TOKEN and ANALYTICS_TOKEN. Without them it stays closed.
+  // Only these web addresses may use the service, with a comma between them.
+  "vars": { "ORIGINS": "https://example.com", "ACCOUNT_ID": "" }
+}

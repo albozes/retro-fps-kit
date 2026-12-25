@@ -1,8 +1,8 @@
 node_modules/
 dist/
-release/
-certs/
-review/
+/release/
+/certs/
+/review/
 .env*
 .DS_Store
 *.blend1

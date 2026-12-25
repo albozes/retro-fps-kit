@@ -1,9 +1,9 @@
 node_modules/
 dist/
-release/
-certs/
-review/
-test-results/
+/release/
+/certs/
+/review/
+/test-results/
 .wrangler/
 .env*
 .DS_Store
