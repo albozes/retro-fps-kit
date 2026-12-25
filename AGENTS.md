@@ -2,6 +2,8 @@
 
 This is the source of the Retro FPS Kit. To make a **game**, do not work here: run `node tools/new/create.mjs <folder>` and open that folder.
 
+The next steps are in `docs/PLAN.md`. When `HANDOVER.md` exists, read it first.
+
 Write code comments, commits and docs in short, simple English sentences.
 
 ## Folders
