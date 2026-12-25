@@ -32,7 +32,7 @@ import {
   objectKind,
   objectLevel,
 } from "../../packages/sim/src/index.ts";
-import type { LevelGoal, PlayerState, ServerMessage } from "../../packages/sim/src/index.ts";
+import type { LevelGoal, LevelObject, PlayerState, ServerMessage } from "../../packages/sim/src/index.ts";
 import { PROTOCOL_VERSION } from "../../packages/sim/src/protocol.ts";
 
 interface Profile {
@@ -73,10 +73,17 @@ const goals = wholeLevel.goals?.flatMap((entry): LevelGoal[] => {
   const objects = entry.objects.filter((id) => !machines.has(id));
   return objects.length ? [{ ...entry, objects }] : [];
 });
+/** How many of the other needs are left, when some of them are done from the start. */
+const openNeeds = ({ needs = [], needsAny }: LevelObject): { needsAny?: number } => {
+  if (needsAny === undefined) return {};
+  const left = needs.filter((id) => !machines.has(id)).length;
+  const open = needsAny - (needs.length - left);
+  return { ...(open > 0 ? { needsAny: open } : { needs: [], needsAny: undefined }) };
+};
 const level = machines.size
   ? {
       ...wholeLevel,
-      objects: wholeLevel.objects!.filter(({ id }) => !machines.has(id)).map((thing) => ({ ...thing, needs: thing.needs?.filter((id) => !machines.has(id)) ?? [] })),
+      objects: wholeLevel.objects!.filter(({ id }) => !machines.has(id)).map((thing) => ({ ...thing, needs: thing.needs?.filter((id) => !machines.has(id)) ?? [], ...openNeeds(thing) })),
       ...(goals ? { goals } : {}),
     }
   : wholeLevel;

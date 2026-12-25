@@ -544,6 +544,40 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   display: none;
 }
 
+/* The kept restoring items, below the middle. */
+.supplies {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0;
+  opacity: 0.6;
+}
+
+.supplies[data-useful="true"] {
+  opacity: 1;
+}
+
+.supplies[hidden] {
+  display: none;
+}
+
+.supplies kbd {
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border: 0.12rem solid currentColor;
+  border-radius: 0.3rem;
+  font-family: inherit;
+  text-align: center;
+}
+
+.supplies kbd:empty {
+  display: none;
+}
+
 /* The special button, lower left. Its icon is dark at first and fills with color from below (`--charge`). */
 .special-call {
   position: absolute;
@@ -2317,6 +2351,25 @@ body.arriving #hud {
   visibility: hidden;
 }
 
+/* The view belongs to a moment (moments.ts): only the messages and the line of the win stay. */
+body.in-moment :is(#crosshair, #marker, #guard-finder, #ammo-box, #tools, #supplies, #use-prompt, #special-call),
+body.in-moment #objective:not([data-done="true"]) {
+  visibility: hidden;
+}
+
+/* The opening of the eyes: a wide ellipse that grows from a line. At --open: 0, all is dark. */
+#eyelids {
+  --high: calc(var(--open, 1) * var(--open, 1) * 130vh);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse calc(62vw + var(--open, 1) * 60vw) calc(var(--high) + 0.1px) at 50% 50%, transparent 55%, rgb(0 0 0 / 0.75) 80%, #000 100%);
+}
+
+#eyelids[hidden] {
+  display: none;
+}
+
 #arrival-fade {
   position: fixed;
   inset: 0;
@@ -2726,6 +2779,16 @@ html[data-tall] #view {
 .touch-melee {
   right: calc(var(--touch-right) + 11.4rem);
   bottom: calc(var(--touch-bottom) + 1.6rem);
+}
+
+/* Heal: above melee. */
+.touch-heal {
+  right: calc(var(--touch-right) + 11.4rem);
+  bottom: calc(var(--touch-bottom) + 7.4rem);
+}
+
+.touch-heal[hidden] {
+  display: none;
 }
 
 /* The next tool: above jump. */

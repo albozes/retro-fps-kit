@@ -68,6 +68,11 @@ export class TouchControls {
     byId("touch-tool").hidden = count < 2;
   }
 
+  /** Shows the button for a kept restoring item. */
+  showHeal(shown: boolean): void {
+    byId("touch-heal").hidden = !shown;
+  }
+
   /** Shows the special button of a module when it is ready. */
   showSpecial(special: Special | undefined): void {
     const button = byId("touch-special");

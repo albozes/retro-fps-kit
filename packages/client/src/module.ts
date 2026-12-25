@@ -157,6 +157,8 @@ export interface GameHost {
   /** The own hero says a line (`voices` in sfx.json). */
   say(line: HeroLine): void;
   rumble(event: RumbleEvent): void;
+  /** Plays a camera moment of view/moments.json. */
+  moment(name: string): void;
   /** Shows the end screen with the result of the mission. */
   finish(finish: Finish): void;
   onError(message: string): void;

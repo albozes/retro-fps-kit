@@ -16,15 +16,15 @@ describe("saved aim assist", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("is High for a new player", () => {
-    expect(inputData.aimAssist.default).toBe("high");
-    expect(loadSettings().aimAssist).toBe("high");
+  it("is Auto for a new player", () => {
+    expect(inputData.aimAssist.default).toBe("auto");
+    expect(loadSettings().aimAssist).toBe("auto");
   });
 
-  it("changes Auto of an old save (no version) to the new default", () => {
-    store.set(KEY, JSON.stringify({ aimAssist: "auto", mouse: 1.4 }));
+  it("changes High, the default of version 2, to the new default", () => {
+    store.set(KEY, JSON.stringify({ version: 2, aimAssist: "high", mouse: 1.4 }));
     const settings = loadSettings();
-    expect(settings.aimAssist).toBe("high");
+    expect(settings.aimAssist).toBe("auto");
     expect(settings.mouse).toBe(1.4);
   });
 
@@ -33,10 +33,10 @@ describe("saved aim assist", () => {
     expect(loadSettings().aimAssist).toBe("low");
   });
 
-  it("keeps Auto when the player chose it after the change", () => {
+  it("keeps High when the player chose it after the change", () => {
     const settings = loadSettings();
-    settings.aimAssist = "auto";
+    settings.aimAssist = "high";
     saveSettings(settings);
-    expect(loadSettings().aimAssist).toBe("auto");
+    expect(loadSettings().aimAssist).toBe("high");
   });
 });

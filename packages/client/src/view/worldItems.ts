@@ -23,6 +23,10 @@ interface RestoreLook {
   readonly cross?: string;
   /** Width, height, depth of the box in meters. */
   readonly size?: readonly [number, number, number];
+  /** Its name in the line of the kept items. */
+  readonly name?: string;
+  /** What the player reads after taking one for later. */
+  readonly taken?: string;
   /** What the player reads after the use. */
   readonly message: string;
 }

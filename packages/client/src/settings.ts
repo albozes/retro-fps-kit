@@ -13,9 +13,10 @@ import type { Picture, QualityTier } from "./view/gameView.ts";
 const STORAGE_KEY = `${game.storage}.settings.v1`;
 /**
  * The version of the saved settings. Version 2 (2026-12-20): the aim assist default changed from Auto to High.
- * A save without a version has Auto from the old default, so it gets the new default.
+ * A save without a version has Auto from the old default, so it gets the new default. Version 3 (2026-12-25): the
+ * default is Auto again, or `aimAssist` of game.json. High pulled a mouse onto the heads.
  */
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 export interface Settings extends Picture {
   mouse: number;
@@ -43,11 +44,13 @@ function validSensitivity(value: unknown): number {
   return typeof value === "number" && value >= min && value <= max ? value : normal;
 }
 
-/** The saved aim assist level. Auto from a save before version 2 was the old default, so it becomes the new default. */
+/** The saved aim assist level. A level that was the default of an older version becomes the new default. */
 function savedAimAssist(value: unknown, version: unknown): AimAssistLevel {
-  const normal = inputData.aimAssist.default as AimAssistLevel;
+  const normal = ((game as { readonly aimAssist?: string }).aimAssist ?? inputData.aimAssist.default) as AimAssistLevel;
+  if (!isAimAssistLevel(normal)) throw new Error(`game.json: aimAssist is "${String(normal)}". Use one of: ${Object.keys(inputData.aimAssist.levels).join(", ")}.`);
   if (!isAimAssistLevel(value)) return normal;
-  if (value === "auto" && (typeof version !== "number" || version < 2)) return normal;
+  const saved = typeof version === "number" ? version : 1;
+  if ((value === "auto" && saved < 2) || (value === "high" && saved < 3)) return normal;
   return value;
 }
 

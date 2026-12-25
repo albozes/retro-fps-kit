@@ -1,6 +1,7 @@
 import { started } from "./startWatch.ts";
 import { Vector3 } from "three";
 import { DEFAULT_CHARACTER, DEFAULT_DIFFICULTY, DEFAULT_LEVEL, DEFAULT_MODE, MISSION_MODE, getLevel, MAX_PITCH, TICK_RATE, hasDifficulty, hasMode, createFixedClock, directionFrom, launchFlags, eyePosition, getMode, getWeapon, hasCharacter, hasLevel, hasWeapon, hasFreeSlot, itemInReach, nextGoal, refusedTrunk, raycastLevel, raycastTargets, shotDirection } from "@kit/sim";
+import { goalText, inSwing, isBehind, levelObjects } from "@kit/sim";
 import { GoalEnding } from "./goalEnding.ts";
 import { goalWon, objectHint } from "./objectHints.ts";
 import { isTeamMode, versusLadderSteps } from "@kit/sim";
@@ -80,6 +81,7 @@ import type { Finish, GameHost, PlayFrame, PlayPart } from "./module.ts";
 import { parseReviewCamera } from "./view/reviewCamera.ts";
 import type { ReviewCamera } from "./view/reviewCamera.ts";
 import { GameView } from "./view/gameView.ts";
+import { Moments } from "./moments.ts";
 import { itemPrompt, refusedNote, restoreLook } from "./view/worldItems.ts";
 import { createStairView } from "./view/stairView.ts";
 
@@ -317,7 +319,7 @@ function start(): void {
   let joinedMode = DEFAULT_MODE;
   let look = { yaw: 0, pitch: 0 };
   /** A short press between two ticks must not get lost. */
-  const pressed: Record<ButtonAction, boolean> = { jump: false, fire: false, reload: false, run: false, crouch: false, interact: false, melee: false, special: false };
+  const pressed: Record<ButtonAction, boolean> = { jump: false, fire: false, reload: false, run: false, crouch: false, interact: false, melee: false, heal: false, special: false };
   /** The slot that the player asked for. The next tick sends it. */
   let toolSlot: number | undefined;
   let others: RemotePlayer[] = [];
@@ -335,6 +337,9 @@ function start(): void {
   /** The hero drives to the mission (cinema/arrival.ts). `arrivalWanted`: the match is new and its arrival has not played. */
   let arrival: Arrival | undefined;
   let arrivalWanted = false;
+  /** The camera moments of the game (moments.ts). `startMoment`: the match is new, and its first moment has not played. */
+  const moments = new Moments(byId("eyelids"), params.get("moment"));
+  let startMoment = false;
   /** Fades the car sound of the arrival out, while it plays. */
   let carFade: (() => void) | undefined;
   /**
@@ -406,6 +411,7 @@ function start(): void {
   /** Ends the end of a mission and its screen, for a new match or the menus. */
   function clearEnding(): void {
     if (results.open) results.hide();
+    moments.clear();
     for (const part of parts) part.clear?.();
   }
 
@@ -515,6 +521,7 @@ function start(): void {
     overSeconds = 0;
     joinedMode = room.state && isTeamMode(room.state.setup.mode) ? "coop" : "versus";
     arrivalWanted = false;
+    startMoment = true;
     ready = false;
     guardFinder.reset();
     const adventure = adventures.find(({ mission }) => mission.level === levelId);
@@ -618,6 +625,7 @@ function start(): void {
       });
       local = transport;
       arrivalWanted = arrivalParam !== "0" && (!skipFront || arrivalParam === "1") && Object.keys(flags).length === 0 && !reviewCamera && mode === missionOf(wanted)?.mode;
+      startMoment = moments.forced || (!skipFront && Object.keys(flags).length === 0 && !reviewCamera);
       won = undefined;
       session = createGameSession(transport, { onEvent, onEnd }, now, options);
       return;
@@ -727,6 +735,10 @@ function start(): void {
     update.check();
   }
 
+  function skipMoment(): void {
+    if (moments.playing && !loadingScreen.visible && !front.open && !menu.open && resumeHint.hidden === true) moments.skip();
+  }
+
   /** After the results: the same mission from the start. The pause sheet starts it, so the mouse can lock. */
   function playAgain(): void {
     clearEnding();
@@ -832,12 +844,16 @@ function start(): void {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" && !event.repeat && !RESUME_IGNORED_KEYS.has(event.key)) skipArrival();
+      if (event.key !== "Escape" && !event.repeat && !RESUME_IGNORED_KEYS.has(event.key)) {
+        skipArrival();
+        skipMoment();
+      }
     },
     { capture: true },
   );
   window.addEventListener("pointerdown", () => {
     skipArrival();
+    skipMoment();
     if (resumeHint.hidden !== true) void play();
   });
 
@@ -894,6 +910,7 @@ function start(): void {
     if (parts.some((part) => part.event?.(event))) return;
     if (event.type === "won") {
       won = event;
+      moments.trigger("won", session?.level()?.id ?? "");
       return;
     }
     if (event.type === "spawn") {
@@ -942,6 +959,10 @@ function start(): void {
       if (event.hit) sfx.melee("hit", from);
       return;
     }
+    if (event.type === "object" && event.player === ownId) {
+      const played = session?.level();
+      if (played) moments.trigger(`object:${levelObjects(played)[event.object]!.id}`, played.id);
+    }
     if (event.type === "swap") {
       const other = others.find((candidate) => candidate.id === event.player);
       if (event.player === ownId || (other && !front.open && !menu.open)) sfx.pickup(other && heard(other));
@@ -949,7 +970,8 @@ function start(): void {
     }
     if (event.type === "restore") {
       const other = others.find((candidate) => candidate.id === event.player);
-      if (event.player === ownId) hud.message(restoreLook(event.item).message, 1.5);
+      const { message, taken = message } = restoreLook(event.item);
+      if (event.player === ownId) hud.message(event.kept ? taken : message, 1.5);
       if (event.player === ownId || (other && !front.open && !menu.open)) sfx.pickup(other && heard(other));
       return;
     }
@@ -1074,6 +1096,7 @@ function start(): void {
     heard,
     say: speakOwn,
     rumble: (event) => devices.rumble(eventRumble(event)),
+    moment: (name) => moments.play(name),
     finish: finishMission,
     onError: showLoadError,
   };
@@ -1083,7 +1106,7 @@ function start(): void {
     // The frame can end early behind these screens, so the loops of the world stop here.
     if (front.open || menu.open || lobby.open || results.open || ending() === "frozen") sfx.stopLoops();
     if (touch) {
-      touch.visible = Boolean(session?.player()) && !arriving() && !menu.open && !front.open && !lobby.open;
+      touch.visible = Boolean(session?.player()) && !arriving() && !moments.playing && !menu.open && !front.open && !lobby.open;
       touch.update();
     }
     // The menu screens read the controller also before the game is ready.
@@ -1136,6 +1159,12 @@ function start(): void {
     document.body.classList.toggle("arriving", drive !== undefined);
     if (padActions.length > 0) loadingScreen.skip();
     if (drive && padActions.length > 0) skipArrival();
+    if (padActions.length > 0) skipMoment();
+    if (startMoment && inGame && view.levelShown && !drive) {
+      startMoment = false;
+      if (getMode(joinedMode).mission) moments.trigger("start", shownLevel.id);
+    }
+    document.body.classList.toggle("in-moment", moments.playing);
     // The player left for the comic during the drive: the next start shows it from its beginning.
     if (!inGame && arriving() && arrival!.seconds > 0) arrival!.end();
     loadingScreen.update(inGame, view.levelShown && drive?.ready !== false, seconds, view.loadProgress(loadingData.loadedShare));
@@ -1151,7 +1180,7 @@ function start(): void {
     else if (!menu.open && !front.open && !lobby.open && menuButton) pause();
 
     const actions = devices.read(seconds);
-    const playing = !menu.open && !front.open && !lobby.open && !ending() && !loadingScreen.visible && !drive && resumeHint.hidden === true;
+    const playing = !menu.open && !front.open && !lobby.open && !ending() && !loadingScreen.visible && !drive && !moments.playing && resumeHint.hidden === true;
     const pixelsHelp = sharpness !== undefined && !settings.retro && !sharpness.done;
     if (!playing || !view.levelShown) {
       slowFrames?.reset();
@@ -1241,7 +1270,14 @@ function start(): void {
     // The players on a moving thing show at its place in this frame.
     if (session.prediction()) others = session.others(now(), fraction);
     const eye = eyePosition({ ...feet, y: stairView.update(feet.y, current.onGround, seconds), crouch: current.crouch });
-    if (reviewCamera) view.placeCamera(reviewCamera.eye, reviewCamera.yaw, reviewCamera.pitch, 0, true);
+    const covered = menu.open || front.open || loadingScreen.visible || resumeHint.hidden !== true || !view.levelShown;
+    const moment = moments.update(covered ? 0 : seconds, { eye, yaw: look.yaw, pitch: look.pitch });
+    if (moment) view.weapon.root.visible = false;
+    if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
+    if (moment) {
+      view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
+      view.camera.rotation.z = moment.roll;
+    } else if (reviewCamera) view.placeCamera(reviewCamera.eye, reviewCamera.yaw, reviewCamera.pitch, 0, true);
     else view.placeCamera(new Vector3(...eye), look.yaw, look.pitch, kick, current.alive);
     const people = beatenGuards ? others.map((other) => (other.bot ? { ...other, alive: false } : other)) : others;
     if (!drive) view.updateCharacters(people, seconds);
@@ -1293,9 +1329,13 @@ function start(): void {
     itemOffer = hint.prompt ?? ownOffer ?? (offer && itemPrompt(offer, (weapon) => getWeapon(weapon).displayName, hasFreeSlot(current)));
     const refused = free && !itemOffer ? refusedTrunk(session.items(), { ...current, yaw: look.yaw }) : undefined;
     const goal = level.goals && getMode(joinedMode).mission ? nextGoal(level, objects ?? [], others.filter((other) => other.bot && other.alive).length, [current]) : undefined;
-    hud.goal = first((part) => part.objective?.(scene())) ?? (won && level.goals ? { text: goalWon, won: true } : goal && { text: goal.text, won: false });
+    hud.goal = first((part) => part.objective?.(scene())) ?? (won && level.goals ? { text: goalWon, won: true } : goal && { text: goalText(level, goal, objects ?? []), won: false });
     const note = hint.note ?? (refused && refusedNote(refused, getWeapon(current.weapon).displayName)) ?? prompts.find((prompt) => prompt.note !== undefined)?.note;
-    const prompt = hud.prompt(firstOffer ?? itemOffer, note, devices.inputType);
+    // Behind an enemy that has noticed nobody, a swing takes it down.
+    const strike = active && !current.lowered && foes().some((other) => other.alive && other.calm && inSwing({ ...current, yaw: look.yaw }, other) && isBehind(current, other)) ? hud.takedownText : undefined;
+    hud.input = devices.inputType;
+    const prompt = hud.prompt(firstOffer ?? itemOffer, note, devices.inputType, strike);
+    touch?.showHeal(Object.values(current.supplies ?? {}).some((count) => count > 0));
     const special = !ending() && current.alive && !current.lowered ? first((part) => part.special?.(current)) : undefined;
     hud.special(special, devices.inputType);
     touch?.showSpecial(special);

@@ -51,6 +51,8 @@ export interface RestoreItem {
   readonly health: number;
   /** It comes back after this time. Without it, it is gone until the mission starts again. */
   readonly backAfterSeconds?: number;
+  /** A player keeps up to this many for later and uses one with the button `heal`. Without it, a hurt player uses the item at the touch. */
+  readonly carry?: number;
 }
 
 export const pickups: PickupTuning = pickupData;
@@ -125,11 +127,20 @@ const isNear = ([x, y, z]: Vec3, player: ItemUser, meters: number): boolean =>
 
 const isHurt = ({ character, health }: ItemUser): boolean => character !== undefined && health !== undefined && health < getCharacter(character).health;
 
-/** The restoring item that a hurt player touches. */
+/** Tells if the player has room for one more of this item. */
+export const canKeep = (player: ItemUser, id: string): boolean => (player.supplies?.[id] ?? 0) < (restoreItem(id).carry ?? 0);
+
+/** The restoring item that a player touches and can keep, or can use now. */
 export function restoreInTouch(items: readonly WorldItem[], player: ItemUser): WorldItem | undefined {
   const rule = pickups.restore;
-  if (!rule || !player.alive || !isHurt(player)) return undefined;
-  return items.find((item) => item.restores !== undefined && isNear(item.position, player, rule.touchMeters));
+  if (!rule || !player.alive) return undefined;
+  return items.find((item) => item.restores !== undefined && isNear(item.position, player, rule.touchMeters) && (canKeep(player, item.restores) || isHurt(player)));
+}
+
+/** The kept item that the button `heal` uses now. A healthy player uses none. */
+export function supplyToUse(player: ItemUser): string | undefined {
+  if (!player.alive || !isHurt(player)) return undefined;
+  return Object.entries(player.supplies ?? {}).find(([, count]) => count > 0)?.[0];
 }
 
 /** What `interact` does at an item: take its weapon, open the lucky crate, or the action of a rule module. */
@@ -184,12 +195,15 @@ export function itemInReach(
 
 /**
  * Why a trunk with a weapon in reach offers nothing: the player has this weapon already ("same"), or the reason of a
- * rule module. A restoring item gives nothing to a healthy player ("healthy"). Without this note, both look broken.
+ * rule module. A restoring item gives nothing to a healthy player ("healthy") or to a healthy player with a full bag ("full"). Without this note, both look broken.
  */
 export function refusedTrunk(items: readonly WorldItem[], player: ItemUser): string | undefined {
   if (itemInReach(items, player)) return undefined;
   const near = items.find(({ kind, weapon, position }) => kind === "spot" && weapon !== undefined && isNear(position, player, pickups.reachMeters));
-  if (!near) return !isHurt(player) && items.some(({ restores, position }) => restores !== undefined && isNear(position, player, pickups.restore!.touchMeters)) ? "healthy" : undefined;
+  if (!near) {
+    const kit = isHurt(player) ? undefined : items.find(({ restores, position }) => restores !== undefined && !canKeep(player, restores) && isNear(position, player, pickups.restore!.touchMeters));
+    return kit && (restoreItem(kit.restores!).carry ? "full" : "healthy");
+  }
   const rule = itemRule(near, player);
   return rule && "refuse" in rule ? rule.refuse : "same";
 }

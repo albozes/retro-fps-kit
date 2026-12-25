@@ -10,9 +10,17 @@ What an agent must do in a game after an update of the kit. The newest version i
 2. The stars around the head of a beaten person are gone from the engine. A comic game that wants them makes its own client module: `view.character(id)?.downHead()` gives the place of the head and the time. The old code is `packages/client/src/view/dizzyStars.ts` in version 0.1.0, its values were `dazed.stars` in `animation.json`.
 3. Look at each object without an own model (`data/view/objects.json`): it has a bright frame now.
 4. A beaten enemy falls and lies there now. A game whose enemies sit down or faint adds `"defeat": { "pose": "faint" }` to each of its base enemies in `data/characters.json`.
+5. Copy `data/view/moments.json` from the starter (`kit/starter/data/view/moments.json`). The game does not start without it.
+6. The aim assist is Auto by default, and it helps toward the body, never toward the head. A game that wants the strong help for each device adds `"aimAssist": "high"` to `data/game.json`. Saved settings with High go to the default once.
+7. The starter has no lethal head hit any more: `"lethalZones": []` and `"head": 2.0` in `zoneMultipliers` of `data/weapons.json`. Your file stays as it is. Take the new values if a head hit is too strong.
 
 New:
 
+- Camera moments: the game takes the view of the player, for example to wake up, or to fly away after the win. They are data in `data/view/moments.json`, with eyelids that open and close. A module starts one with `game.moment(name)`. See `skills/make-game/SKILL.md`.
+- A swing from behind at an enemy that has noticed nobody takes it down, with a prompt. Add `"takedown": { "behindDegrees": 140 }` to `melee` in `data/weapons.json`. The text is `takedown` in `data/view/mission.json`.
+- `carry` of a restoring item: the player keeps it for later and uses it with H, D-pad up, or the touch button "Heal". It also needs `name` and `taken` in `restores` and `full` in `refused` of `data/view/weaponItems.json`.
+- `any=<n>` of an object in the layout: so many of its `needs` are enough. The text of a `goal done` with several objects can have `{done}` and `{all}`.
+- `pauseSeconds` in `data/objects.json` and `lever` in `data/view/objects.json`: a pump with a handle. Its prompt can have `{done}` and `{all}`.
 - `defeat` of a character: the pose of a beaten enemy (`faint`, `stand` or a clip of the rig) and an optional `fade`. A faded enemy leaves the match, so a rule module for that is not necessary any more.
 - Items that give health: `restore` in `data/pickups.json`, `restores` in `data/view/weaponItems.json`, and the layout line `restore <item> u,v facing`. Copy both entries from the starter to use them.
 - `regenerate` in `data/modes.json` has `upToShare`: health comes back by itself only up to this share.

@@ -10,6 +10,9 @@
   <body>
     <canvas id="view"></canvas>
 
+    <!-- The eyelids of the player (moments.ts). The HUD lies over them. -->
+    <div id="eyelids" aria-hidden="true" hidden></div>
+
     <div id="hud" data-theme="plain" hidden>
       <div id="guard-marks" aria-hidden="true"></div>
       <!-- The place of the film in the mode Exclusive (view/filmMark.ts). -->
@@ -43,6 +46,8 @@
       </div>
       <p class="plaque notice" id="notice" role="status"></p>
       <p class="plaque use-prompt" id="use-prompt" hidden><kbd id="use-key"></kbd><span id="use-text"></span></p>
+      <!-- The restoring items that the player keeps, with the key that uses one. -->
+      <p class="plaque supplies" id="supplies" hidden><kbd id="supplies-key"></kbd><span id="supplies-text"></span></p>
       <!-- The special button of a module: its icon fills with color with the charge (`Hud.special`). -->
       <p class="special-call" id="special-call" role="img" hidden>
         <span class="special-face"><img id="special-dark" alt="" /><img id="special-color" alt="" /></span><kbd id="special-key"></kbd>
@@ -73,6 +78,8 @@
       <button class="touch-button touch-reload" data-role="reload" type="button">Reload</button>
       <button class="touch-button touch-crouch" data-role="crouch" type="button">Crouch</button>
       <button class="touch-button touch-melee" data-role="melee" type="button">Hit</button>
+      <!-- Only for a player who keeps a restoring item. -->
+      <button class="touch-button touch-heal" id="touch-heal" data-role="heal" type="button" hidden>Heal</button>
       <!-- Only for a player who carries more than one tool. -->
       <button class="touch-button touch-tool" id="touch-tool" data-role="tool" type="button" aria-label="Next tool" hidden>Next</button>
       <!-- The special button of a module. It shows when the charge is full. -->
@@ -144,6 +151,7 @@
                 <tr><th scope="row">Look</th><td>Mouse</td><td>Right stick</td></tr>
                 <tr><th scope="row">Fire</th><td>Left button</td><td>Right trigger or RB</td></tr>
                 <tr><th scope="row">Melee</th><td>V</td><td>Right stick click</td></tr>
+                <tr><th scope="row">Heal</th><td>H</td><td>D-pad up</td></tr>
                 <!-- part: controls -->
                 <tr><th scope="row">Interact</th><td>E</td><td>B or Circle</td></tr>
                 <tr><th scope="row">Jump</th><td>Space</td><td>Y or Triangle</td></tr>

@@ -32,6 +32,13 @@ export function nextGoal(level: Level, objects: readonly ObjectState[], enemies:
   return goals.find((goal) => goal.type !== "reach" && !met(goal)) ?? goals.find((goal) => !met(goal));
 }
 
+/** The line of a goal. `{done}` and `{all}` in it are the finished and all objects of the goal. */
+export function goalText(level: Level, goal: LevelGoal, objects: readonly ObjectState[]): string {
+  if (goal.type !== "done") return goal.text;
+  const done = goal.objects.filter((id) => objectDone(level, objects, id)).length;
+  return goal.text.replace("{done}", String(done)).replace("{all}", String(goal.objects.length));
+}
+
 /** The place of the next goal on a map: the first open object of the goal, or the middle of the zone. "Beat all enemies" has none. */
 export function goalPlace(level: Level, goal: LevelGoal | undefined, objects: readonly ObjectState[]): { readonly x: number; readonly y: number; readonly z: number } | undefined {
   if (goal === undefined || goal.type === "clear") return undefined;

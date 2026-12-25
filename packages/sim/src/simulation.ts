@@ -1,7 +1,7 @@
 import { botTuning, canSee, createBotBrain, nearNode } from "./bot.ts";
 import type { BotTuning } from "./bot.ts";
 import type { BotBrain, BotWorld, GuardRemark, HuntRoute } from "./bot.ts";
-import { DEFAULT_CHARACTER, damageFor, getCharacter, getWeapon, isEmptyHands, guardCharacter, meleeTuning } from "./catalog.ts";
+import { DEFAULT_CHARACTER, damageFor, getCharacter, getWeapon, inSwing, isBehind, isEmptyHands, guardCharacter, meleeTuning } from "./catalog.ts";
 import type { CharacterData } from "./catalog.ts";
 import type { HitZone, WeaponData } from "./catalog.ts";
 import botData from "@game/data/bots.json" with { type: "json" };
@@ -18,7 +18,7 @@ import { inside, nextGoal } from "./goals.ts";
 import { toLocal, toWorld } from "./frames.ts";
 import { firstOf, modules } from "./module.ts";
 import type { BodyAct, Carrier, Match, ModuleEvent, ModuleRun, ModuleState, SpawnPlace } from "./module.ts";
-import { crateWeapon, itemInReach, levelItems, pickups, restoreInTouch, restoreItem } from "./pickups.ts";
+import { crateWeapon, itemInReach, canKeep, levelItems, pickups, restoreInTouch, restoreItem, supplyToUse } from "./pickups.ts";
 import type { WorldItem } from "./pickups.ts";
 import type { CleanupRules, Regeneration, TeamRules } from "./modes.ts";
 import { buildNavGrid } from "./navGrid.ts";
@@ -53,8 +53,8 @@ export type GameEvent =
   | { readonly type: "melee"; readonly player: number; readonly hit: boolean }
   /** A player took the weapon of an item. `left` lies at the feet of the player now. Without it, a slot was free. */
   | { readonly type: "swap"; readonly player: number; readonly weapon: string; readonly left?: string }
-  /** A player touched a restoring item. `health`: what it gave. */
-  | { readonly type: "restore"; readonly player: number; readonly item: string; readonly health: number }
+  /** A player used a restoring item. `health`: what it gave. `kept`: the player only put it into the bag. */
+  | { readonly type: "restore"; readonly player: number; readonly item: string; readonly health: number; readonly kept?: true }
   /** A player finished the work on an object (`object`: the index in `levelObjects`), for example opened a door. */
   | { readonly type: "object"; readonly player: number; readonly object: number }
   /** The mission is won. `player` did the last part. The match host adds the result. */
@@ -82,6 +82,8 @@ export type GameEvent =
 export interface HitSource {
   /** A melee swing. */
   readonly melee?: true;
+  /** A melee swing from behind at an enemy that had noticed nobody. */
+  readonly takedown?: true;
 }
 
 export interface Seat {
@@ -110,6 +112,8 @@ export interface Seat {
   interactHeld?: boolean;
   /** The melee button was down in the last input. A swing needs a new press. */
   meleeHeld?: boolean;
+  /** The heal button was down in the last input. Each use needs a new press. */
+  healHeld?: boolean;
   /** The body flies back after a hit with `knockback`. It ends at the respawn. */
   thrown?: boolean;
   readonly staging?: Staging;
@@ -436,6 +440,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   /** The player who did the last thing for a goal of the level. */
   let lastDoer: number | undefined;
   let nextItemId = 1_000;
+  /** The tick from which the next press on an object counts (`pauseSeconds`). */
+  const pauses = new Map<number, number>();
   const shouts: { from: PlayerState; target: number; place: { x: number; y: number; z: number } }[] = [];
   const world: BotWorld = {
     get tick() {
@@ -917,20 +923,36 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     events.push({ type: "swap", player: state.id, weapon, ...(left === undefined ? {} : { left }) });
   }
 
-  /** A hurt player who touches a restoring item uses it at once. */
+  /** Gives health from a restoring item. */
+  function restore(state: PlayerState, id: string): void {
+    const given = Math.min(restoreItem(id).health, getCharacter(state.character).health - state.health);
+    state.health += given;
+    events.push({ type: "restore", player: state.id, item: id, health: given });
+  }
+
+  /** The button `heal`: one kept item. */
+  function useSupply(state: PlayerState): void {
+    const id = supplyToUse(state);
+    if (id === undefined) return;
+    state.supplies = { ...state.supplies, [id]: state.supplies![id]! - 1 };
+    restore(state, id);
+  }
+
+  /** A player who touches a restoring item keeps it. Without room for it (or without `carry`), a hurt player uses it at once. */
   function touchRestore(state: PlayerState): void {
     const item = restoreInTouch(items, state);
     if (!item) return;
     const id = item.restores!;
-    const { health, backAfterSeconds } = restoreItem(id);
-    const given = Math.min(health, getCharacter(state.character).health - state.health);
-    state.health += given;
+    const { backAfterSeconds } = restoreItem(id);
+    if (canKeep(state, id)) {
+      state.supplies = { ...state.supplies, [id]: (state.supplies?.[id] ?? 0) + 1 };
+      events.push({ type: "restore", player: state.id, item: id, health: 0, kept: true });
+    } else restore(state, id);
     if (backAfterSeconds === undefined) items.splice(items.indexOf(item), 1);
     else {
       delete item.restores;
       item.until = tick + secondsToTicks(backAfterSeconds);
     }
-    events.push({ type: "restore", player: state.id, item: id, health: given });
   }
 
   /** Puts a full weapon in the place of the one in the hand. */
@@ -1191,6 +1213,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       for (const run of runs) run.input?.(seat, input);
       if (input.melee && !seat.meleeHeld) melee(seat.state, input.viewTick);
       seat.meleeHeld = input.melee === true;
+      if (input.heal && !seat.healHeld) useSupply(seat.state);
+      seat.healHeld = input.heal === true;
     }
   }
 
@@ -1198,7 +1222,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
    * A melee swing with the weapon in the hand: the damage and hit reaction of a body hit of that weapon. It needs no
    * ammo, works during a reload and does not stop it. It hits the nearest enemy in reach and in the arc, with a free
    * line from the eye. Without such an enemy, a swing toward a protected person (`npcs.ts`) is blocked, with
-   * the message of a blocked shot. Guards do not hear a swing: only the victim feels it.
+   * the message of a blocked shot. Guards do not hear a swing: only the victim feels it. From behind, it takes an enemy
+   * down that has noticed nobody (`takedown` in weapons.json).
    */
   function melee(state: PlayerState, viewTick: number): void {
     if (!state.alive || state.lowered || state.meleeTicks > 0) return;
@@ -1206,16 +1231,10 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     state.cooldownTicks = Math.max(state.cooldownTicks, secondsToTicks(meleeTuning.recoverSeconds));
     state.meleeCount += 1;
     const eye = eyePosition(state);
-    const half = (meleeTuning.arcDegrees * Math.PI) / 360;
-    const forwardX = -Math.sin(state.yaw);
-    const forwardZ = -Math.cos(state.yaw);
     let victim: { target: Target; point: Vec3; distance: number } | undefined;
     for (const target of targetsAt(viewTick, state.id)) {
-      const dx = target.x - state.x;
-      const dz = target.z - state.z;
-      const distance = Math.hypot(dx, dz);
-      if (distance > meleeTuning.reachMeters || Math.abs(target.y - state.y) > meleeTuning.heightMeters) continue;
-      if (distance > 1e-6 && (dx * forwardX + dz * forwardZ) / distance < Math.cos(half)) continue;
+      if (!inSwing(state, target)) continue;
+      const distance = Math.hypot(target.x - state.x, target.z - state.z);
       // The chest of the target: halfway up the standing eye height. A wall between the eyes and the chest stops the swing.
       const point: Vec3 = [target.x, target.y + eyeHeight(target.crouch) * 0.65, target.z];
       const to: Vec3 = [point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]];
@@ -1226,7 +1245,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     const hit = victim && seats.get(victim.target.id)?.state;
     events.push({ type: "melee", player: state.id, hit: hit !== undefined });
     if (hit) {
-      applyHit(state, hit, "body", victim!.point, 0, true);
+      if (seats.get(hit.id)?.bot?.mode === "guard" && isBehind(state, victim!.target)) hurt(state, hit, "body", hit.health, victim!.point, { melee: true, takedown: true });
+      else applyHit(state, hit, "body", victim!.point, 0, true);
       return;
     }
     const blocked = state.versus ? undefined : shotAtNpc(level, state.character, eye, directionFrom(state.yaw, state.pitch), meleeTuning.reachMeters);
@@ -1244,6 +1264,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     if (!state.alive) return;
     const object = objectInReach(base, objects, state);
     if (object !== undefined && objectReady(base, objects, object)) {
+      if (tick < (pauses.get(object) ?? 0)) return;
+      pauses.set(object, tick + secondsToTicks(objectKind(levelObjects(base)[object]!.kind).pauseSeconds ?? 0));
       work(state, object, 1);
       return;
     }
@@ -1311,7 +1333,11 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       rockets = [];
       // A new mission starts with the weapon items of the level.
       items = startItems();
-      for (const seat of seats.values()) delete seat.checkpoint;
+      pauses.clear();
+      for (const seat of seats.values()) {
+        delete seat.checkpoint;
+        delete seat.state.supplies;
+      }
       for (const run of runs) run.reset?.();
     },
     resetBots() {

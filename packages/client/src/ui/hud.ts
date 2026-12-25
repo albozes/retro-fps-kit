@@ -1,11 +1,13 @@
 import { padButtonName } from "../input/padNames.ts";
 import type { PadKind } from "../input/padNames.ts";
 import { showButtonName } from "./padHints.ts";
-import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon } from "@kit/sim";
+import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon, supplyToUse } from "@kit/sim";
 import type { HitZone, PlayerState } from "@kit/sim";
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import mission from "@game/data/view/mission.json" with { type: "json" };
 import { blockedMessage } from "../missionText.ts";
+import bindings from "../data/input.json" with { type: "json" };
+import { restoreLook } from "../view/worldItems.ts";
 import type { InputType } from "../input/aimAssist.ts";
 import { byId } from "./dom.ts";
 import { woundedEdge } from "./hurtFeedback.ts";
@@ -75,6 +77,9 @@ export class Hud {
   private readonly objective = byId("objective");
   /** The objective line: the next goal of a level (`goals.ts` in the sim), the line of the win, or the text of a module. */
   goal: { readonly text: string; readonly won: boolean } | undefined;
+  private readonly supplies = byId("supplies");
+  private readonly suppliesKey = byId("supplies-key");
+  private readonly suppliesText = byId("supplies-text");
   private readonly specialCall = byId("special-call");
   private readonly specialKey = byId("special-key");
   private readonly specialDark = byId<HTMLImageElement>("special-dark");
@@ -110,13 +115,14 @@ export class Hud {
 
   /**
    * The prompt. `offer`: what `interact` does now, with its key. `note`: a line without a key, only when there is no
-   * offer. Without both, the prompt hides. Gives the offer: the touch button shows exactly this text.
+   * offer. `strike`: what a melee swing does now, with its own key. Without all, the prompt hides. Gives the offer: the
+   * touch button shows exactly this text.
    */
-  prompt(offer: string | undefined, note: string | undefined, input: InputType): string | undefined {
-    const text = offer ?? note;
+  prompt(offer: string | undefined, note: string | undefined, input: InputType, strike?: string): string | undefined {
+    const text = offer ?? strike ?? note;
     this.usePrompt.hidden = text === undefined;
     if (text !== undefined) setText(this.useText, text);
-    showButtonName(this.useKey, offer !== undefined ? this.keyName("interact", mission.keys[input], input) : "");
+    showButtonName(this.useKey, offer !== undefined ? this.keyName("interact", mission.keys[input], input) : strike !== undefined ? this.keyName("melee", input === "touch" ? "Hit" : boundKey("melee"), input) : "");
     this.objective.hidden = this.goal === undefined;
     this.objective.dataset.done = String(this.goal?.won === true);
     setText(this.objective, this.goal?.text ?? "");
@@ -124,7 +130,7 @@ export class Hud {
   }
 
   /** The name of a button for the player: a controller shows the names of its own kind. */
-  private keyName(action: "interact" | "special", name: string, input: InputType): string {
+  private keyName(action: "interact" | "melee" | "heal" | "special", name: string, input: InputType): string {
     return input === "controller" ? padButtonName(this.padKind, action) : name;
   }
 
@@ -186,6 +192,7 @@ export class Hud {
     this.ammoBox.dataset.low = String(player.ammo <= magazine * LOW_AMMO);
 
     this.showTools(player);
+    this.showSupplies(player);
 
     this.timer.hidden = match.secondsLeft === undefined;
     if (match.secondsLeft !== undefined) {
@@ -198,6 +205,22 @@ export class Hud {
 
     const notice = !player.alive ? "You are down" : this.messageTime > 0 ? this.messageText : player.reloadTicks > 0 ? "Reloading" : "";
     setText(this.notice, notice);
+  }
+
+  /** What a swing from behind does (`takedown` in mission.json). */
+  readonly takedownText = (mission as { readonly takedown?: string }).takedown ?? "Take down";
+
+  /** The input device of the last prompt, for the key of the kept items. */
+  input: InputType = "mouse";
+
+  /** The restoring items that the player keeps. The line gets the accent color when one helps now. */
+  private showSupplies(player: PlayerState): void {
+    const kept = Object.entries(player.supplies ?? {}).filter(([, count]) => count > 0);
+    this.supplies.hidden = kept.length === 0;
+    if (kept.length === 0) return;
+    setText(this.suppliesText, kept.map(([id, count]) => `${restoreLook(id).name ?? id} × ${count}`).join(", "));
+    showButtonName(this.suppliesKey, this.input === "touch" ? "" : this.keyName("heal", boundKey("heal"), this.input));
+    this.supplies.dataset.useful = String(supplyToUse(player) !== undefined);
   }
 
   /** The tools by slot. The one in the hand is marked. A player with one tool sees no list. */
@@ -258,6 +281,11 @@ export class Hud {
     this.rosterPanel.hidden = visible.length === 0;
     this.rosterA.setAttribute("aria-label", teams ? "Team A" : "Players");
   }
+}
+
+/** The name of the first key of an action, for example "V". */
+function boundKey(action: "melee" | "heal"): string {
+  return bindings.bindings.keyboard[action][0]!.replace(/^(Key|Digit)/, "");
 }
 
 /** A sample match for `?hud=preview`: 4 players in 2 teams, one player down. */

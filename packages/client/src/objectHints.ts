@@ -21,6 +21,9 @@ export const goalWon = data.won;
 /** The line for a tool that the player carries, but not in the hand. */
 const carriedText = (data as { readonly carried?: string }).carried ?? "Switch to: {tool}";
 
+/** `{done}` and `{all}` in a prompt: the presses so far, and how many it needs. */
+const counted = (text: string, done: number, all = 1): string => text.replace("{done}", String(Math.floor(done))).replace("{all}", String(all));
+
 /** The line for the object in reach of the empty hand, else in the aim of the tool, else the one that needs another tool. */
 export function objectHint(level: Level, states: readonly ObjectState[] | undefined, player: PlayerState, look: { readonly yaw: number; readonly pitch: number }): ObjectHint {
   if (!states?.length) return {};
@@ -30,7 +33,7 @@ export function objectHint(level: Level, states: readonly ObjectState[] | undefi
   const reached = objectInReach(level, states, player);
   if (reached !== undefined) {
     const prompt = textOf(reached)?.prompt;
-    return objectReady(level, states, reached) ? (prompt ? { prompt } : {}) : note(textOf(reached)?.waiting);
+    return objectReady(level, states, reached) ? (prompt ? { prompt: counted(prompt, states[reached]!.work, objectKind(all[reached]!.kind).work) } : {}) : note(textOf(reached)?.waiting);
   }
   const tool = getWeapon(player.weapon);
   if (tool.effect) {

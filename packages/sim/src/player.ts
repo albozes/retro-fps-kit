@@ -42,6 +42,8 @@ export interface PlayerInput {
   readonly melee?: boolean;
   /** Take the tool of this slot into the hand, from 0 (`tools.ts`). Without it, no change. */
   readonly slot?: number;
+  /** Use a carried restoring item (`carry` in pickups.json). A new press uses one. */
+  readonly heal?: boolean;
   /** The special button. Only a rule module uses it (`module.ts`). */
   readonly special?: boolean;
 }
@@ -75,6 +77,8 @@ export interface PlayerState {
   /** 0 stands, 1 crouches. It changes in `crouch.seconds` of `movement.json`. */
   crouch: number;
   health: number;
+  /** The restoring items that the player keeps for later: the id and how many (`pickups.ts`). */
+  supplies?: Readonly<Record<string, number>>;
   alive: boolean;
   /** Ticks until the player appears again. */
   respawnTicks: number;

@@ -219,9 +219,34 @@ export interface MeleeTuning {
   readonly cooldownSeconds: number;
   /** The weapon cannot fire this long after a swing. */
   readonly recoverSeconds: number;
+  /** A swing from behind at an enemy that has noticed nobody takes it down at once. behindDegrees: the full angle behind its back. Without it, a normal hit. */
+  readonly takedown?: { readonly behindDegrees: number };
 }
 
 export const meleeTuning: MeleeTuning = weaponData.melee;
+
+interface Facing {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+}
+
+/** Tells if a swing of `attacker` reaches `victim`: near, on the same floor and in front. A wall between them is a question of the caller. */
+export function inSwing(attacker: Facing, victim: Pick<Facing, "x" | "y" | "z">): boolean {
+  const [dx, dz] = [victim.x - attacker.x, victim.z - attacker.z];
+  const distance = Math.hypot(dx, dz);
+  if (distance > meleeTuning.reachMeters || Math.abs(victim.y - attacker.y) > meleeTuning.heightMeters) return false;
+  return distance < 1e-6 || (dx * -Math.sin(attacker.yaw) + dz * -Math.cos(attacker.yaw)) / distance >= Math.cos((meleeTuning.arcDegrees * Math.PI) / 360);
+}
+
+/** Tells if `attacker` stands behind the back of `victim` (`takedown`). The victim must also be unaware. */
+export function isBehind(attacker: Pick<Facing, "x" | "z">, victim: Facing): boolean {
+  if (!meleeTuning.takedown) return false;
+  const [dx, dz] = [victim.x - attacker.x, victim.z - attacker.z];
+  const distance = Math.hypot(dx, dz) || 1;
+  return (dx * -Math.sin(victim.yaw) + dz * -Math.cos(victim.yaw)) / distance >= Math.cos((meleeTuning.takedown.behindDegrees * Math.PI) / 360);
+}
 
 const lethalZones: readonly string[] = weaponData.lethalZones;
 const zoneMultipliers: Readonly<Partial<Record<HitZone, number>>> = weaponData.zoneMultipliers;

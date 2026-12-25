@@ -10,7 +10,7 @@ import { checkSetup, cleanName } from "./versus.ts";
 import type { VersusSetup, VersusState } from "./versus.ts";
 
 /** Increase this number when a message changes. The server refuses an old client. */
-export const PROTOCOL_VERSION = 21;
+export const PROTOCOL_VERSION = 22;
 
 /**
  * The data that one player gets about another player. Without `crouch`, the player stands (menu views).
@@ -96,7 +96,7 @@ function inRange(value: unknown, limit: number): value is number {
 
 function parseInput(value: unknown): PlayerInput | undefined {
   if (!isRecord(value)) return undefined;
-  const { sequence, moveRight, moveForward, yaw, pitch, jump, fire, reload, run, crouch, viewTick, interact, melee, special, slot } = value;
+  const { sequence, moveRight, moveForward, yaw, pitch, jump, fire, reload, run, crouch, viewTick, interact, melee, heal, special, slot } = value;
   if (!Number.isSafeInteger(sequence) || (sequence as number) < 1) return undefined;
   if (!inRange(moveRight, 1) || !inRange(moveForward, 1)) return undefined;
   if (!inRange(yaw, 1e6) || !inRange(pitch, 10)) return undefined;
@@ -105,6 +105,7 @@ function parseInput(value: unknown): PlayerInput | undefined {
   if (!buttons.every((button) => typeof button === "boolean")) return undefined;
   if (interact !== undefined && typeof interact !== "boolean") return undefined;
   if (melee !== undefined && typeof melee !== "boolean") return undefined;
+  if (heal !== undefined && typeof heal !== "boolean") return undefined;
   if (special !== undefined && typeof special !== "boolean") return undefined;
   if (slot !== undefined && !(Number.isInteger(slot) && (slot as number) >= 0 && (slot as number) < MAX_SLOTS)) return undefined;
   return {
@@ -121,6 +122,7 @@ function parseInput(value: unknown): PlayerInput | undefined {
     viewTick,
     ...(interact === undefined ? {} : { interact }),
     ...(melee === undefined ? {} : { melee }),
+    ...(heal === undefined ? {} : { heal }),
     ...(special === undefined ? {} : { special }),
     ...(slot === undefined ? {} : { slot: slot as number }),
   };

@@ -68,6 +68,10 @@ Without a model, an object is a box with a frame: yellow is ready, red is locked
 
 An object with `needs=<id>` waits for another object, for example a door for a generator. The player then still opens the door. A door that opens by itself has a kind with `"accepts": "auto", "blocks": "closed"`: it is done as soon as all that it needs is done.
 
+**In any order:** an object with `needs=a,b,c any=2` waits for two of the three. Prefer this to a fixed order: a player who sees three machines wants to choose. One goal can watch all: `goal done a,b,c Repair the pumps: {done} of {all}`.
+
+**A pump or a crank:** a kind with `"accepts": "operate", "work": 3, "pauseSeconds": 0.8` in `data/objects.json`. With `"lever": true` in `data/view/objects.json`, it has a handle that swings with each press. Its prompt can count: `Pump the lever: {done} of {all}`.
+
 ## A new person
 
 1. Add an entry to `data/characters.json` with `"extends": "player"` or `"opponent"`. Give only what differs. `opponent` itself extends `player`: a change of the health or the speed of the player changes the opponents too, until they have their own value.
@@ -90,12 +94,38 @@ Each one can fade: `"fade": { "afterSeconds": 2, "seconds": 0.8 }`. The body the
 
 Ask the person which one fits the mood and the age rating of the game.
 
+## Head hits and attacks from behind
+
+- `zoneMultipliers.head` in `data/weapons.json`: how much more a head hit does. A zone in `lethalZones` takes all health at once: with it, most fights end with the first head hit.
+- `melee.takedown`: a swing from behind at an enemy that has noticed nobody takes it down. The player sees a prompt. Without `takedown`, it is a normal hit. Walking is silent, running is heard.
+- `aimAssist` in `game.json`: the first setting for each player. Auto fits most games. High also pulls a mouse.
+
+## Camera moments
+
+The game can take the view of the player for some seconds: to wake up, to look at a machine that starts, to fly away after the win. Moments are data in `data/view/moments.json`. The first line of the file explains each field. Example, eyes that open at the start:
+
+```json
+"wake": { "on": "start", "level": "ship", "keys": [
+  { "at": 0, "place": [19.8, 5.3, 21.4], "yaw": 180, "pitch": 78, "eyes": 0 },
+  { "at": 2, "place": [19.8, 5.3, 21.4], "yaw": 180, "pitch": 78, "eyes": 0.4 },
+  { "at": 4, "place": [19.8, 5.9, 21.9], "yaw": 180, "pitch": 0 },
+  { "at": 6 }
+] }
+```
+
+- The last key has only `at`: the view goes back to the player. The moment of `won` keeps its last picture until the end screen.
+- In single player, the world waits. A key or a click ends the moment.
+- Put the start place of the player near the end of the moment, or the camera flies through a wall.
+- Look at one point of it: `npm run look -- --level ship --flag moment=wake@2`. Look at three or more points.
+- An own module starts one with `game.moment("wake")`.
+- Keep it short. A player sees the start again after each restart of the page.
+
 ## Health
 
 Two ways, alone or together. Ask the person which one they want.
 
 - **By itself:** `regenerate` of a mode in `data/modes.json`. `afterSeconds` and `healthPerSecond` have a strong effect on the difficulty: 1.5 seconds and 12 per second forgive nearly each mistake.
-- **By items:** an entry in `restore.items` of `data/pickups.json` (`medkit` is there), its look and message in `restores` of `data/view/weaponItems.json`, and a line `restore medkit 2,2 s` in the layout. A hurt player uses it by touch. For only items, delete `regenerate`.
+- **By items:** an entry in `restore.items` of `data/pickups.json` (`medkit` is there), its look and message in `restores` of `data/view/weaponItems.json`, and a line `restore medkit 2,2 s` in the layout. A hurt player uses it by touch. With `"carry": 3`, the player keeps up to three for later and uses one with H (D-pad up, or the touch button). For only items, delete `regenerate`.
 - **Both:** `"upToShare": 0.4` lets health come back to 40 %. The rest needs an item. The player is never stuck, and the items still matter.
 
 ## A new mission

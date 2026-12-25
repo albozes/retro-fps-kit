@@ -14,6 +14,8 @@ interface Look {
   readonly color?: string;
   readonly doneColor?: string;
   readonly slides?: boolean;
+  /** A long handle on the box. It swings to the other side and back with each press. */
+  readonly lever?: boolean;
 }
 
 interface Shown {
@@ -27,6 +29,8 @@ interface Shown {
   readonly work: number;
   /** It opens by itself, so a player can never use it. */
   readonly auto: boolean;
+  /** The handle, the work that it has shown, and the time since the last press. */
+  readonly lever?: { readonly pivot: Group; readonly seconds: number; work: number; since: number };
   open: number;
 }
 
@@ -38,6 +42,27 @@ const BAR = 0.07;
 const OUT = 0.015;
 /** The part of its own color that a box shows without light. */
 const GLOW = 0.3;
+
+/** The handle of a pump: how long it is, and how far it leans to each side (radians). */
+const LEVER = { meters: 0.75, lean: 0.7 };
+
+/** A handle that turns around the top of a box. It swings along the longer side. */
+function leverOf([w, h, d]: readonly [number, number, number]): Group {
+  const pivot = new Group();
+  pivot.position.y = h / 2;
+  if (w > d) pivot.rotation.y = Math.PI / 2;
+  const part = (size: readonly [number, number, number], y: number, color: string) => {
+    const mesh = new Mesh(new BoxGeometry(...size), createMaterial({ color, emissive: color, emissiveIntensity: GLOW }));
+    mesh.position.y = y;
+    mesh.castShadow = true;
+    pivot.add(mesh);
+  };
+  part([0.06, LEVER.meters, 0.06], LEVER.meters / 2, "#b9bdc2");
+  part([0.34, 0.09, 0.09], LEVER.meters, frames.ready);
+  pivot.rotation.order = "YXZ";
+  pivot.rotation.x = LEVER.lean;
+  return pivot;
+}
 
 /** The 12 edges of a box. A door also gets a seam in the middle and a bar at the height of a hand, on both faces. */
 function frameOf([w, h, d]: readonly [number, number, number], door: boolean): BoxGeometry {
@@ -81,8 +106,10 @@ export class ObjectsView {
       const frame = new Mesh(frameOf(size, look.slides === true), new MeshBasicMaterial());
       mesh.add(frame);
       this.group.add(mesh);
-      const { work = 0, accepts } = objectKind(kind);
-      return { mesh, frame, from: new Color(look.color), to: new Color(look.doneColor ?? look.color), y, slide: look.slides ? size[1] : 0, work, auto: accepts === AUTO, open: 0 };
+      const { work = 0, accepts, pauseSeconds = 0.6 } = objectKind(kind);
+      const pivot = look.lever ? leverOf(size) : undefined;
+      if (pivot) mesh.add(pivot);
+      return { mesh, frame, from: new Color(look.color), to: new Color(look.doneColor ?? look.color), y, slide: look.slides ? size[1] : 0, work, auto: accepts === AUTO, open: 0, ...(pivot ? { lever: { pivot, seconds: pauseSeconds, work: 0, since: Infinity } } : {}) };
     });
   }
 
@@ -100,6 +127,14 @@ export class ObjectsView {
       one.open = state?.done ? Math.min(1, one.open + seconds / data.slideSeconds) : 0;
       one.mesh.position.y = one.y + one.slide * one.open;
       if (one.slide > 0) one.mesh.visible = one.open < 1;
+      const { lever } = one;
+      if (!lever) return;
+      const now = state?.work ?? 0;
+      if (now > lever.work) lever.since = 0;
+      lever.work = now;
+      lever.since += seconds;
+      // One press is one stroke: to the other side and back.
+      lever.pivot.rotation.x = LEVER.lean * Math.cos(Math.min(1, lever.since / lever.seconds) * Math.PI * 2);
     });
   }
 
@@ -109,6 +144,11 @@ export class ObjectsView {
       for (const part of [mesh, frame]) part.geometry.dispose();
       mesh.material.dispose();
       frame.material.dispose();
+      mesh.traverse((part) => {
+        if (!(part instanceof Mesh) || part === mesh || part === frame) return;
+        part.geometry.dispose();
+        part.material.dispose();
+      });
     }
   }
 }

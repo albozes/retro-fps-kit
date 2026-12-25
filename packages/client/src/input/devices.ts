@@ -7,7 +7,7 @@ import type { RumbleEffect } from "./rumble.ts";
 import { cleanStick } from "./stick.ts";
 import type { TouchFrame, TouchState } from "./touch.ts";
 
-export type ButtonAction = "jump" | "fire" | "reload" | "run" | "crouch" | "interact" | "melee" | "special";
+export type ButtonAction = "jump" | "fire" | "reload" | "run" | "crouch" | "interact" | "melee" | "heal" | "special";
 
 /** The abstract actions of the menu screens. */
 export type MenuAction = "up" | "down" | "left" | "right" | "confirm" | "back" | "info" | "previousPage" | "nextPage" | "erase";
@@ -41,7 +41,7 @@ export interface DeviceSettings {
 type KeyboardAction = keyof typeof tuning.bindings.keyboard;
 type ControllerAction = keyof typeof tuning.bindings.controller;
 
-export const BUTTON_ACTIONS: readonly ButtonAction[] = ["jump", "fire", "reload", "run", "crouch", "interact", "melee", "special"];
+export const BUTTON_ACTIONS: readonly ButtonAction[] = ["jump", "fire", "reload", "run", "crouch", "interact", "melee", "heal", "special"];
 const NO_BUTTONS: Readonly<Record<ButtonAction, boolean>> = {
   jump: false,
   fire: false,
@@ -50,6 +50,7 @@ const NO_BUTTONS: Readonly<Record<ButtonAction, boolean>> = {
   crouch: false,
   interact: false,
   melee: false,
+  heal: false,
   special: false,
 };
 const NO_ACTIONS: Actions = {

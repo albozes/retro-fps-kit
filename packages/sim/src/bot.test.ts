@@ -69,8 +69,8 @@ describe("bots", () => {
     });
     // The last hit kills: no small health rest stays.
     expect(hitDamage(gun, "body", 3, { botShot: true, botVictim: false, shots }).damage).toBe(3);
-    // A player head hit stays lethal, on players and on bots.
-    expect(hitDamage(gun, "head", 100, { botShot: false, botVictim: false, shots })).toEqual({ zone: "head", damage: 100 });
+    // A head hit of a player counts by the values of the game, on players and on bots.
+    expect(hitDamage(gun, "head", 100, { botShot: false, botVictim: false, shots })).toEqual({ zone: "head", damage: gun.damage * 2 });
     expect(hitDamage(gun, "head", 60, { botShot: false, botVictim: true, shots }).damage).toBe(60);
     // A full-health player survives each single bot hit, on each difficulty.
     for (const id of difficultyIds()) {

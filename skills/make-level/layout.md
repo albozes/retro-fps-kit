@@ -50,9 +50,9 @@ rock cave_rock 8.5,8.02 2.25,0.46,3.0 hinge=8.14,8.07 turn=90 model=level_parts/
 crate 4.5,2.5 s                # a crate: CRATE_<n>, gives a random weapon
 restore medkit 4.5,3.5 s         # an item that gives health: RESTORE_<n>, an id of restore.items in pickups.json. optional z=<m>: on a table
 object generator power 6.5,2.5 1.4,1.5,1.2   # a thing that a player uses a tool on: kind (objects.json), id, center, size w,d,h. optional z=<m>
-object door hatch 6,4 1.8,0.2,2.3 needs=power  # needs=<ids>: these objects come first
+object door hatch 6,4 1.8,0.2,2.3 needs=power  # needs=<ids>: these objects come first. any=<n>: so many of them are enough
 npc opponent 3.5,2.5 s solid name=Dr_Lee say=Hello_there|The_door_has_no_power  # a person who does not fight. optional pose=, action=, protect=<reason>, z=<m>
-goal done power Repair the generator  # the goals, in their order. The text is what the player reads
+goal done power Repair the generator  # the goals, in their order. The text is what the player reads. Several objects in any order: goal done a,b,c Repair the pumps: {done} of {all}
 goal clear Beat all enemies
 goal reach 1 Go to the light square   # 1: the first target line. A place to reach counts last
 target 1,2 3,2                 # the target zone: a block of cells (both corners included)

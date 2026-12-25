@@ -32,7 +32,7 @@ describe("controller", () => {
     const actions = readPad(pad([0, -1, 1, 0], [3, 7]), 1 / 60, 1);
     expect(actions.moveForward).toBe(1);
     expect(actions.look.yaw).toBeCloseTo(-tuning.controller.yawRadiansPerSecond / 60, 9);
-    expect(actions.held).toEqual({ jump: true, fire: true, reload: false, run: false, crouch: false, interact: false, melee: false, special: false });
+    expect(actions.held).toEqual({ jump: true, fire: true, reload: false, run: false, crouch: false, interact: false, melee: false, heal: false, special: false });
     // A runs, Y jumps, the left stick click crouches.
     expect(readPad(pad([0, -1, 0, 0], [0, 10]), 1 / 60, 1).held).toMatchObject({ jump: false, run: true, crouch: true });
     // B takes the mission photo.
@@ -48,7 +48,7 @@ describe("controller", () => {
       moveRight: 0,
       moveForward: 0,
       look: { yaw: 0, pitch: 0 },
-      held: { jump: false, fire: false, reload: false, run: false, crouch: false, interact: false, melee: false, special: false },
+      held: { jump: false, fire: false, reload: false, run: false, crouch: false, interact: false, melee: false, heal: false, special: false },
     });
   });
 });
@@ -83,7 +83,8 @@ describe("aim assist", () => {
   it("slows the look speed near a target only", () => {
     const change = { yaw: 0.01, pitch: 0 };
     const near = applyAimAssist(query({ change, active: false, look: { yaw: 0, pitch: 0 } }));
-    expect(near.yaw).toBeCloseTo(0.01 * (1 - tuning.aimAssist.byInput.controller.slowdown), 9);
+    expect(near.yaw).toBeLessThan(0.007);
+    expect(near.yaw).toBeGreaterThanOrEqual(0.01 * (1 - tuning.aimAssist.byInput.controller.slowdown));
     expect(applyAimAssist(query({ change, targets: [] })).yaw).toBeCloseTo(query().look.yaw + 0.01, 9);
     const mouse = applyAimAssist(query({ change, inputType: "mouse", look: { yaw: 0, pitch: 0 } }));
     expect(mouse.yaw).toBeGreaterThan(0.0094);
@@ -93,10 +94,10 @@ describe("aim assist", () => {
     expect(applyAimAssist(query({ active: false }))).toEqual(query().look);
   });
 
-  it("leaves the choice between head and body to the player", () => {
-    for (const pitch of [0, -3 * degrees]) {
-      expect(applyAimAssist(query({ look: { yaw: 1 * degrees, pitch } })).pitch).toBe(pitch);
-    }
+  it("never helps toward the head: it leaves the body alone and goes down from the head", () => {
+    const pitchAfter = (pitch: number) => applyAimAssist(query({ look: { yaw: 1 * degrees, pitch } })).pitch;
+    expect(pitchAfter(-3 * degrees)).toBe(-3 * degrees);
+    expect(pitchAfter(0)).toBeLessThan(0);
   });
 
   it("follows the level of the setting for each input type", () => {

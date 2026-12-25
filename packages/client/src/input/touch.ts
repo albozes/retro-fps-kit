@@ -145,6 +145,7 @@ export class TouchState {
         crouch: this.crouch,
         interact: this.pressed("interact"),
         melee: this.pressed("melee"),
+        heal: this.pressed("heal"),
         special: this.pressed("special"),
       },
     };

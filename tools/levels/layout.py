@@ -255,14 +255,15 @@ def parse(text):
             lay["rocks"].append({"id": args[0], "pos": _pos(args[1], line_no), "size": [float(v) for v in args[2].split(",")],
                                  "hinge": _pos(opts["hinge"], line_no), "turn": float(opts["turn"]), "model": opts["model"], "line": line_no})
         elif key == "object":
-            # object <kind> <id> u,v w,d,h [z=<m>] [needs=<id>,<id>]   a door, a machine (packages/sim/src/objects.ts)
+            # object <kind> <id> u,v w,d,h [z=<m>] [needs=<id>,<id>] [any=<n>]   a door, a machine (packages/sim/src/objects.ts)
             opts = _options(args[4:], line_no)
-            if len(args) < 4 or not set(opts) <= {"z", "needs"}:
-                raise LayoutError(f"line {line_no}: object <kind> <id> u,v w,d,h [z=<m>] [needs=<id>,<id>]")
+            if len(args) < 4 or not set(opts) <= {"z", "needs", "any"}:
+                raise LayoutError(f"line {line_no}: object <kind> <id> u,v w,d,h [z=<m>] [needs=<id>,<id>] [any=<n>]")
             if any(o["id"] == args[1] for o in lay["objects"]):
                 raise LayoutError(f"line {line_no}: two objects have the id '{args[1]}'")
             lay["objects"].append({"kind": args[0], "id": args[1], "pos": _pos(args[2], line_no), "size": _size(args[3], 3, line_no),
-                                   "z": _meters(opts.get("z", "0"), line_no), "needs": [n for n in opts.get("needs", "").split(",") if n], "line": line_no})
+                                   "z": _meters(opts.get("z", "0"), line_no), "needs": [n for n in opts.get("needs", "").split(",") if n],
+                                   "any": int(opts["any"]) if opts.get("any", "").isdigit() else None, "line": line_no})
         elif key == "npc":
             # npc <character> u,v facing [solid] [name=] [say=<line>|<line>] [pose=] [action=] [protect=<reason>] [z=<m>]   (packages/sim/src/npcs.ts)
             solid = "solid" in args[3:]
@@ -921,7 +922,7 @@ class Planner:
             for need in o["needs"]:
                 if need not in [other["id"] for other in lay["objects"]]:
                     raise LayoutError(f"line {o['line']}: the object '{o['id']}' needs '{need}', but no object has this id")
-            objects.append({"id": o["id"], "kind": o["kind"], "min": [x - w / 2, y - d / 2, z], "max": [x + w / 2, y + d / 2, z + h], "needs": o["needs"]})
+            objects.append({"id": o["id"], "kind": o["kind"], "min": [x - w / 2, y - d / 2, z], "max": [x + w / 2, y + d / 2, z + h], "needs": o["needs"], "any": o["any"]})
         for g in lay["goals"]:
             for i in g.get("objects", []):
                 if i not in [o["id"] for o in objects]:
@@ -972,7 +973,7 @@ def play_parts(plan):
         for o in plan["objects"]:
             a, b = to_sim(*o["min"]), to_sim(*o["max"])
             out["objects"].append({"id": o["id"], "kind": o["kind"], "min": [min(a[i], b[i]) for i in range(3)], "max": [max(a[i], b[i]) for i in range(3)],
-                                   **({"needs": o["needs"]} if o["needs"] else {})})
+                                   **({"needs": o["needs"]} if o["needs"] else {}), **({"needsAny": o["any"]} if o["any"] else {})})
     if plan.get("goals"):
         out["goals"] = plan["goals"]
     return out

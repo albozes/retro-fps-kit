@@ -3,6 +3,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import characterData from "@game/data/characters.json" with { type: "json" };
+import momentData from "@game/data/view/moments.json" with { type: "json" };
 import game from "@game/data/game.json" with { type: "json" };
 import { levelFiles } from "@game/data/levels.ts";
 import modes from "@game/data/modes.json" with { type: "json" };
@@ -82,6 +83,15 @@ async function check(): Promise<string[]> {
   for (const id of restoreIds) {
     if (!Object.hasOwn(restoreLooks, id)) say("data/view/weaponItems.json", `restores has no entry "${id}". Give its message, and its model or colors.`);
     model("data/view/weaponItems.json", `restores.${id}.model`, restoreLooks[id]?.model);
+  }
+  const objectIds = levelList.flatMap(({ objects: all }) => (all ?? []).map(({ id }) => id));
+  for (const [id, moment] of Object.entries(momentData.moments as Record<string, { on?: string; level?: string; keys?: readonly { at: number; ease?: string }[] }>)) {
+    const file = "data/view/moments.json";
+    need(file, `moments.${id}.on`, moment.on, ["start", "won", ...objectIds.map((object) => `object:${object}`)], "the list of the starts (start, won and object:<id of an object in a level>)");
+    need(file, `moments.${id}.level`, moment.level, levelIds, "the list in levels.ts");
+    const { keys = [] } = moment;
+    if (keys.length === 0 || keys[0]!.at !== 0 || keys.some(({ at }, i) => i > 0 && !(at > keys[i - 1]!.at))) say(file, `moments.${id}.keys must start with "at": 0, and each next "at" must be larger.`);
+    keys.forEach(({ ease }, i) => need(file, `moments.${id}.keys[${i}].ease`, ease, ["soft", "in", "even"], "the list of the eases"));
   }
   for (const level of levelList) for (const { name, item } of level.restores ?? []) need(`data/levels/${level.id}.json`, `item of ${name}`, item, restoreIds, "restore.items in pickups.json");
   for (const id of Object.keys(versus.levels)) need("data/versus.json", "a key of levels", id, levelIds, "the list in levels.ts");

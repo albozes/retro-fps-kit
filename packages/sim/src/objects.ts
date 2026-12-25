@@ -12,6 +12,8 @@ import { modules } from "./module.ts";
 export interface ObjectKind {
   readonly accepts: string;
   readonly work?: number;
+  /** For `operate` with more than one press: the next press counts only after this time, for example one stroke of a pump. */
+  readonly pauseSeconds?: number;
   readonly blocks?: "closed" | "always";
   readonly reachMeters?: number;
   readonly reachHeightMeters?: number;
@@ -28,6 +30,8 @@ export interface LevelObject {
   readonly max: Vec3;
   /** The ids of other objects that must be done first, for example the generator of a door. */
   readonly needs?: readonly string[];
+  /** So many of `needs` are enough, for example 2 of 3 in any order. Without it, all. */
+  readonly needsAny?: number;
 }
 
 /** The state of one object. Plain data: the snapshot sends it in the order of `levelObjects`. */
@@ -84,7 +88,8 @@ export function objectDone(level: Level, states: readonly ObjectState[], id: str
 
 /** Tells if an object takes work now: it is not done, and all objects that it needs are done. */
 export function objectReady(level: Level, states: readonly ObjectState[], index: number): boolean {
-  return !states[index]?.done && (levelObjects(level)[index]!.needs ?? []).every((id) => objectDone(level, states, id));
+  const { needs = [], needsAny = needs.length } = levelObjects(level)[index]!;
+  return !states[index]?.done && needs.filter((id) => objectDone(level, states, id)).length >= needsAny;
 }
 
 /** The state of an object after some more work. */
@@ -188,13 +193,14 @@ export function checkObjects(level: Level, fail: (problem: string) => never): vo
   if (level.objects !== undefined && !Array.isArray(level.objects)) fail("its objects are not a list");
   const all = levelObjects(level);
   const ids = all.map(({ id }) => id);
-  all.forEach(({ id, kind, min, max, needs }, index) => {
+  all.forEach(({ id, kind, min, max, needs, needsAny }, index) => {
     if (typeof id !== "string" || id === "") fail(`object ${index} has no id`);
     if (ids.indexOf(id) !== index) fail(`the object id "${id}" shows two times`);
     if (!hasObjectKind(kind)) fail(`the object "${id}" has the unknown kind "${kind}"`);
     const points = [min, max].every((point) => Array.isArray(point) && point.length === 3 && point.every((value) => Number.isFinite(value)));
     if (!points || min.some((value, axis) => value > max[axis]!)) fail(`the object "${id}" has a bad box`);
     if (objectKind(kind).accepts === AUTO && !needs?.length) fail(`the object "${id}" of the kind "${kind}" opens by itself, so it must say what it needs`);
+    if (needsAny !== undefined && !(Number.isInteger(needsAny) && needsAny >= 1 && needsAny <= (needs?.length ?? 0))) fail(`the object "${id}" needs any ${needsAny} of ${needs?.length ?? 0} objects`);
     for (const need of needs ?? []) if (!ids.includes(need) || need === id) fail(`the object "${id}" needs "${need}", which is not another object of the level`);
   });
 }

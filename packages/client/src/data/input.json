@@ -18,8 +18,9 @@
   "sensitivity": { "min": 0.3, "max": 3, "step": 0.1, "default": 1 },
   "aimAssist": {
     "range": 40,
+    "_height": "The assist helps toward the body between these heights above the feet. The head (1.5 and higher) gets no help, and a pull goes down from it to the chest.",
     "lowHeight": 0.9,
-    "highHeight": 1.65,
+    "highHeight": 1.35,
     "byInput": {
       "mouse": { "coneDegrees": 2, "slowdown": 0.05, "pullDegreesPerSecond": 0, "follow": 0 },
       "controller": { "coneDegrees": 9, "slowdown": 0.5, "pullDegreesPerSecond": 22, "follow": 0.8 },
@@ -27,8 +28,8 @@
     },
     "_follow": "The share of the movement of the target across the view that the aim makes with it. A level multiplies it with `followShare`.",
     "followMaxDegreesPerSecond": 150,
-    "default": "high",
-    "_default": "High for each new player and for each player who had Auto from the old default (settings.ts).",
+    "default": "auto",
+    "_default": "Auto: nearly nothing for a mouse, more for a controller and a touch screen. A game can set another default: `aimAssist` in game.json (settings.ts).",
     "levels": {
       "auto": { "label": "Auto (by device)" },
       "off": { "label": "Off", "coneDegrees": 0, "slowdown": 0, "pullDegreesPerSecond": 0, "followShare": 0 },
@@ -50,6 +51,7 @@
       "crouch": ["KeyC"],
       "interact": ["KeyE"],
       "melee": ["KeyV"],
+      "heal": ["KeyH"],
       "special": ["KeyQ"],
       "_tools": ["The tools by slot. The mouse wheel goes to the next or the previous one."],
       "tools": ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9"]
@@ -62,6 +64,7 @@
       "crouch": [10],
       "interact": [1],
       "melee": [11],
+      "heal": [12],
       "special": [4],
       "nextTool": [15],
       "previousTool": [14],

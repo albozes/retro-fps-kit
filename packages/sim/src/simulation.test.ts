@@ -144,11 +144,10 @@ describe("shots", () => {
     expect(playerOf(simulation, 2)).toMatchObject({ alive: true, health: character.health });
   });
 
-  it("kills a player with full health with one head hit", () => {
+  it("takes the double damage for a head hit", () => {
     expect(playerOf(simulation, 2).health).toBe(character.health);
     const events = run(simulation, 1, { 1: { fire: true, pitch: pitchTo(1.65) } });
-    expect(hits(events)).toEqual([expect.objectContaining({ zone: "head", killed: true, damage: character.health })]);
-    expect(playerOf(simulation, 2)).toMatchObject({ alive: false, health: 0 });
+    expect(hits(events)).toEqual([expect.objectContaining({ zone: "head", killed: false, damage: 68 })]);
   });
 
   it("keeps the fire rate, the magazine and the reload time of the data file", () => {
