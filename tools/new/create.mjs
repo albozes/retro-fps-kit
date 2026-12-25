@@ -73,7 +73,7 @@ if (update) {
   renameSync(fresh, kit);
   rmSync(old, { recursive: true, force: true });
   pointToSkills();
-  console.log("The kit is new. Run: npm install && npm run check");
+  console.log("The kit is new. Run: npm install && npm run check\nStop `npm run dev` and start it again: a running one still shows the old kit.");
 } else {
   if (existsSync(project) && readdirSync(project).length) fail(`The folder ${project} is not empty.`);
   mkdirSync(project, { recursive: true });
