@@ -66,6 +66,8 @@ A variant is a new texture on the same model. It costs a part of a new model.
 
 Opponents need 3 or more variants. Players see the same face at once.
 
+Without clothes (aliens, robots), color is a free variant: `clothTint.characters` in `game/data/view/look.json` gives each guard one of the listed colors on the whole body. It multiplies the texture, so it can only make it darker. Paint the skin light and even.
+
 ## A new move
 
 Read `moves.md` in this folder.

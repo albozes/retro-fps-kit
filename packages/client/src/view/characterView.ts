@@ -38,7 +38,7 @@ import { poseBail, rollBody } from "./bail.ts";
 import type { BailPose } from "./bail.ts";
 import { DAZED_BONES, poseDazed } from "./dazed.ts";
 import { createMaterial } from "./materials.ts";
-import { tintClothes, wearCostume } from "./costume.ts";
+import { bodyTint, tintBody, tintClothes, wearCostume } from "./costume.ts";
 import { copyMaterial } from "./materials.ts";
 import type { Model } from "./models.ts";
 import { rig } from "./rig.ts";
@@ -261,7 +261,9 @@ export class CharacterView {
       // Each character gets its own materials for the hit flash.
       const own = (material: MeshLambertMaterial) => {
         const copy = copyMaterial(material);
-        if (clothTint !== undefined) tintClothes(copy, new Color(clothTint));
+        const own = costume && costume.costume === 0 && seed !== undefined ? bodyTint(costume.character, seed) : undefined;
+        if (own) tintBody(copy, own);
+        else if (clothTint !== undefined) tintClothes(copy, new Color(clothTint));
         if (costume) wearCostume(copy, costume.character, costume.costume);
         this.materials.push(copy);
         this.disposables.push(copy);

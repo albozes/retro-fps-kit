@@ -36,7 +36,7 @@
   "gridColor": "#7b7b77",
   "weaponColor": "#3b4046",
   "clothTint": {
-    "_": "Each villain in a level gets one of these colors on its clothes. The tint multiplies the texture color. Skin, leather and red cloth keep their color: a texel counts as cloth when its red minus green, relative to its brightest channel, is below `warmFrom`, and as skin above `warmTo` (linear color).",
+    "_": "Each villain in a level gets one of these colors on its clothes. The tint multiplies the texture color. Skin, leather and red cloth keep their color: a texel counts as cloth when its red minus green, relative to its brightest channel, is below `warmFrom`, and as skin above `warmTo` (linear color). characters: own colors for the whole body of a character id, for example of aliens without clothes. The guards take them in turn. An id that is not here uses `colors`.",
     "colors": ["#8f9298"],
     "warmFrom": 0.18,
     "warmTo": 0.32
