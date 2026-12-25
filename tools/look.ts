@@ -6,6 +6,7 @@
 //                                                   one picture for each place: x,y,z in meters, then yaw and pitch in
 //                                                   degrees. Yaw 0 looks north (-z), 90 looks west. 1.6 is eye height
 //   more: --weapon <id>  --character <id>  --mode <id>  --phone (a phone held sideways)  --fire (the trigger is down)
+//         --flag <name>=<value> (one more option of the address, for example of an own rule. It can come more than once)
 //         --seconds <n> (wait this long first)  --out <folder> (default: review/look)
 //
 // In a project: npm run look -- --title
@@ -29,6 +30,7 @@ const { values } = parseArgs({
     mode: { type: "string" },
     phone: { type: "boolean", default: false },
     fire: { type: "boolean", default: false },
+    flag: { type: "string", multiple: true, default: [] },
     seconds: { type: "string", default: "0" },
     out: { type: "string", default: join(projectFolder, "review/look") },
   },
@@ -70,6 +72,10 @@ async function picture(name: string, at?: string): Promise<boolean> {
   const flags = new URLSearchParams({ debug: "" });
   if (!values.title) flags.set("front", "skip");
   for (const flag of ["level", "weapon", "character", "mode"] as const) if (values[flag]) flags.set(flag, values[flag]);
+  for (const flag of values.flag) {
+    const [key, value = ""] = flag.split("=");
+    flags.set(key!, value);
+  }
   if (at) flags.set("camera", at);
   await page.goto(`${server.resolvedUrls!.local[0]}?${flags}`);
   try {

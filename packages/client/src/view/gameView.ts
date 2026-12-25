@@ -649,8 +649,8 @@ export class GameView {
     this.waterPreview?.update(seconds);
     this.levelUpdate?.(seconds, { camera: this.camera.position, maxParticles: quality.tiers[this.picture.quality].maxParticles });
     this.objectsView?.update(seconds, this.objects);
-    const { camera, fog, objects } = this;
-    for (const part of this.modules.values()) part.update?.({ seconds, camera, quality: this.picture.quality, fog, objects });
+    const { camera, fog, objects, ambient, bounce, sun } = this;
+    for (const part of this.modules.values()) part.update?.({ seconds, camera, quality: this.picture.quality, fog, light: { ambient, bounce, sun }, objects });
   }
 
   /** The character of an actor of the level. A module can give another one than the model names. */

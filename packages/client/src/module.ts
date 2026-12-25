@@ -1,5 +1,5 @@
 import { modules } from "@game/data/client/modules.ts";
-import type { Fog, Object3D, PerspectiveCamera, Vector3 } from "three";
+import type { DirectionalLight, Fog, HemisphereLight, Object3D, PerspectiveCamera, Vector3 } from "three";
 import type { BodyAct, GameEvent, Level, LevelBox, ObjectState, PlayerState, Pose, RemotePlayer, SceneRun, Vec3, WorldItem } from "@kit/sim";
 import type { Music } from "./audio/music.ts";
 import type { Heard, Sfx } from "./audio/sfx.ts";
@@ -55,6 +55,8 @@ export interface ViewFrame {
   readonly quality: QualityTier;
   /** The fog of the scene. A module can change it. */
   readonly fog: Fog;
+  /** The even light of the level (`light` in sky.json or look.json). A module can change it, for example for a power cut. A new level sets it again. */
+  readonly light: { readonly ambient: HemisphereLight; readonly bounce: DirectionalLight; readonly sun: DirectionalLight };
   /** The state of the objects of the level, from the last snapshot. */
   readonly objects: readonly ObjectState[] | undefined;
 }

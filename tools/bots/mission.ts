@@ -156,7 +156,7 @@ function playOnce(run: number) {
   const deadBots = new Set<number>();
   const limit = 15 * 60 * TICK_RATE;
   /** The result at the first step into the target zone. */
-  let reached: { seconds: number; deaths: number; kills: number; shots: number; hits: number; fights: typeof fights; fallen: number[] } | undefined;
+  let reached: { seconds: number; deaths: number; kills: number; leftovers: number; shots: number; hits: number; fights: typeof fights; fallen: number[] } | undefined;
   // Where the guards fall: the straight distance from the post.
   const posts = new Map(snapshot!.others.map((other) => [other.id, { x: other.x, z: other.z }]));
   const fallen = new Map<number, number>();
@@ -208,10 +208,10 @@ function playOnce(run: number) {
       const post = posts.get(other.id);
       if (!other.alive && post && !fallen.has(other.id)) fallen.set(other.id, Math.hypot(other.x - post.x, other.z - post.z));
     }
-    if (you.alive && inZone(you)) reached ??= { seconds: tick / TICK_RATE, deaths, kills: deadBots.size, shots, hits, fights: [...fights], fallen: [...fallen.values()] };
+    if (you.alive && inZone(you)) reached ??= { seconds: tick / TICK_RATE, deaths, kills: deadBots.size, leftovers: left(), shots, hits, fights: [...fights], fallen: [...fallen.values()] };
     const cleanSeconds = reached ? tick / TICK_RATE - reached.seconds : 0;
     if (reached && (left() === 0 || cleanSeconds > 300)) {
-      return { run, ...reached, done: true, leftovers: snapshot!.others.length - reached.kills, left: left(), cleanSeconds, cleanDeaths: deaths - reached.deaths };
+      return { run, ...reached, done: true, left: left(), cleanSeconds, cleanDeaths: deaths - reached.deaths };
     }
 
     const eye = eyePosition(you);

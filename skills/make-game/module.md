@@ -83,6 +83,12 @@ In the level file: `"healPads": [{ "name": "pad", "min": [-1, 0, 3], "max": [1, 
 
 A layout does not know the own fields of a game, and `greybox.py` writes the level file again. So a script of the game must add the fields after it. Put the script into `game/tools/`.
 
+## Change the light
+
+`update({ light, fog })` of a client view gives the even light of the level (`light.ambient`, `light.bounce`, `light.sun`). Remember the first intensity and multiply it, for example for a power cut. The lamps of a layout are the `PointLight` children of `group.getObjectByName("lamps")` in `showLevel`, in the order of `level.lamps`.
+
+To look at such a state: read an own option of the address in the module, then `npm run look -- --level <id> --flag power=on`.
+
 ## Rules for a module
 
 1. Put all values into a data file.
