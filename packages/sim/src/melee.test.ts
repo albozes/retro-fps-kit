@@ -10,6 +10,8 @@ import { flatLevel, makeInput, playerOf } from "./testHelpers.ts";
 
 const ATTACKER = 1;
 const VICTIM = 2;
+/** Until a swing has landed. */
+const STRIKE = (meleeTuning.strikeSeconds ?? 0) + TICK_SECONDS * 2;
 
 /** The attacker at (0, 0, 5) looks to -z. The victim stands `distance` in front of it. */
 function duel(distance: number, level: Level = flatLevel, weapon = "blaster") {
@@ -37,7 +39,7 @@ describe("melee", () => {
   it("hits an enemy in reach with the damage and reaction of a body hit of the weapon in the hand", () => {
     const simulation = duel(1.2);
     const ammo = playerOf(simulation, ATTACKER).ammo;
-    const events = run(simulation, TICK_SECONDS, { melee: true });
+    const events = run(simulation, STRIKE, { melee: true });
     expect(swings(events)).toEqual([{ type: "melee", player: ATTACKER, hit: true }]);
     expect(hits(events)).toEqual([
       expect.objectContaining({ attacker: ATTACKER, victim: VICTIM, zone: "body", damage: getWeapon("blaster").damage, melee: true }),
@@ -48,15 +50,15 @@ describe("melee", () => {
   });
 
   it("uses the own melee damage of the tool in the hand", () => {
-    const events = run(duel(1.2, flatLevel, "wrench"), TICK_SECONDS, { melee: true });
+    const events = run(duel(1.2, flatLevel, "wrench"), STRIKE, { melee: true });
     expect(hits(events)[0]).toMatchObject({ damage: getWeapon("wrench").meleeDamage! });
   });
 
   it("misses an enemy out of reach, behind the player or behind a wall", () => {
-    expect(hits(run(duel(meleeTuning.reachMeters + 0.4), TICK_SECONDS, { melee: true }))).toEqual([]);
-    expect(hits(run(duel(1.2), TICK_SECONDS, { melee: true, yaw: Math.PI }))).toEqual([]);
+    expect(hits(run(duel(meleeTuning.reachMeters + 0.4), STRIKE, { melee: true }))).toEqual([]);
+    expect(hits(run(duel(1.2), STRIKE, { melee: true, yaw: Math.PI }))).toEqual([]);
     const wall: Level = { ...flatLevel, id: "wall", boxes: [...flatLevel.boxes, { kind: "wall", min: [-3, 0, 4.2], max: [3, 3, 4.4] }] };
-    const events = run(duel(1.4, wall), TICK_SECONDS, { melee: true });
+    const events = run(duel(1.4, wall), STRIKE, { melee: true });
     expect(swings(events)).toEqual([{ type: "melee", player: ATTACKER, hit: false }]);
     expect(hits(events)).toEqual([]);
   });
@@ -66,9 +68,9 @@ describe("melee", () => {
     expect(swings(run(simulation, 0.3, { melee: true }))).toHaveLength(1);
     run(simulation, TICK_SECONDS);
     // A new press before the end of the cooldown does nothing.
-    expect(swings(run(simulation, TICK_SECONDS, { melee: true }))).toHaveLength(0);
+    expect(swings(run(simulation, STRIKE, { melee: true }))).toHaveLength(0);
     run(simulation, meleeTuning.cooldownSeconds);
-    expect(swings(run(simulation, TICK_SECONDS, { melee: true }))).toHaveLength(1);
+    expect(swings(run(simulation, STRIKE, { melee: true }))).toHaveLength(1);
     expect(playerOf(simulation, ATTACKER).meleeCount).toBe(2);
   });
 
@@ -79,9 +81,9 @@ describe("melee", () => {
     run(simulation, TICK_SECONDS * 2, { reload: true });
     const reloading = playerOf(simulation, ATTACKER).reloadTicks;
     expect(reloading).toBeGreaterThan(0);
-    const events = run(simulation, TICK_SECONDS, { melee: true });
+    const events = run(simulation, STRIKE, { melee: true });
     expect(hits(events)).toHaveLength(1);
-    expect(playerOf(simulation, ATTACKER).reloadTicks).toBe(reloading - 1);
+    expect(playerOf(simulation, ATTACKER).reloadTicks).toBeLessThan(reloading);
   });
 
   it("does not fire for a moment after a swing", () => {

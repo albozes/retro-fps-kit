@@ -116,8 +116,8 @@ export interface WeaponData {
   readonly ammo?: string;
   /** The rounds for the reserve that come with the weapon, on top of a full magazine. */
   readonly reserve?: number;
-  /** The rounds in the weapon that a beaten enemy drops. Without it, a full magazine. */
-  readonly dropRounds?: number;
+  /** The rounds in the weapon that a beaten enemy drops: a number, or the least and the most, for example [1, 2]. Without it, a full magazine. */
+  readonly dropRounds?: number | readonly number[];
   readonly reloadSeconds: number;
   /** The hands that hold the weapon: 2 for long guns. Without it, 1: revolvers and pistols are always one-handed. */
   readonly hands?: 1 | 2;
@@ -228,6 +228,8 @@ export interface MeleeTuning {
   readonly cooldownSeconds: number;
   /** The weapon cannot fire this long after a swing. */
   readonly recoverSeconds: number;
+  /** The swing lands this long after the press, when the weapon is at the target. Without it, at once. */
+  readonly strikeSeconds?: number;
   /** A swing from behind at an enemy that has noticed nobody takes it down at once. behindDegrees: the full angle behind its back. Without it, a normal hit. */
   readonly takedown?: { readonly behindDegrees: number };
 }

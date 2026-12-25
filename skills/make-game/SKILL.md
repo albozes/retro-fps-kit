@@ -54,10 +54,10 @@ A new effect needs no code. Give the same word to a tool and to an object.
 **Limited ammo:** without the field `ammo`, reloads are endless. To limit them:
 
 1. `ammo.kinds` in `data/pickups.json`: one entry for each kind, with `max` (the reserve of a player) and `box`. Its look and its word are `ammo` in `data/view/weaponItems.json`.
-2. In `data/weapons.json`: `"ammo": "<kind>"`, `reserve` (the rounds that come with the weapon) and `dropRounds` (the rounds in the one that a beaten enemy drops). Two weapons can share a kind.
+2. In `data/weapons.json`: `"ammo": "<kind>"`, `reserve` (the rounds that come with the weapon) and `dropRounds` (the rounds in the one that a beaten enemy drops: a number, or a range like `[1, 2]`). Two weapons can share a kind.
 3. Boxes in the layout: `ammo <kind> 2,2 s`. A kind without boxes comes only from beaten enemies.
 
-A player takes ammo by touch: from a box, and from a weapon that they carry already, on the floor or in its place. Enemies never run out. A new life has at least `reserve` again, so nobody is stuck. Count the hits that all enemies of a level need, and give about twice as many rounds. Try a level without the limit: `?ammo=endless`.
+A player takes ammo by touch: from a box, and from a weapon that they carry already, on the floor or in its place. Enemies never run out. A new life has at least `reserve` again, so nobody is stuck. Count the hits that all enemies of a level need, and give a little more than an average player needs. With twice as many, nobody feels the limit. Try a level without the limit: `?ammo=endless`.
 
 A weapon needs a reason to exist: a distance or a situation where it is the best one, and one where it is bad.
 
@@ -106,6 +106,7 @@ Ask the person which one fits the mood and the age rating of the game.
 
 - `zoneMultipliers.head` in `data/weapons.json`: how much more a head hit does. A zone in `lethalZones` takes all health at once: with it, most fights end with the first head hit.
 - `melee.takedown`: a swing from behind at an enemy that has noticed nobody takes it down. The player sees a prompt. Without `takedown`, it is a normal hit. Walking is silent, running is heard.
+- `melee.strikeSeconds`: the swing lands this long after the press. The view shows the contact at the same moment. The motion is `meleeSwing` in `kit/packages/client/src/data/animation.json`: a gun strikes across, a tool comes down from above, an empty hand punches.
 - `aimAssist` in `game.json`: the first setting for each player. Auto fits most games. High also pulls a mouse.
 
 ## Camera moments

@@ -115,6 +115,8 @@ export interface Seat {
   interactHeld?: boolean;
   /** The melee button was down in the last input. A swing needs a new press. */
   meleeHeld?: boolean;
+  /** The tick at which the running melee swing lands. */
+  strikeTick?: number;
   /** The heal button was down in the last input. Each use needs a new press. */
   healHeld?: boolean;
   /** The body flies back after a hit with `knockback`. It ends at the respawn. */
@@ -845,7 +847,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
         // A downed guard drops its weapon. Bots never take weapons.
         const place: Vec3 = firstOf(runs, (run) => run.dropPlace?.(victim)) ?? [victim.x, victim.y, victim.z];
         const { magazine, dropRounds = magazine } = getWeapon(victim.weapon);
-        dropWeapon(victim.weapon, place, victim.yaw, pickups.dropSeconds, dropRounds);
+        dropWeapon(victim.weapon, place, victim.yaw, pickups.dropSeconds, typeof dropRounds === "number" ? dropRounds : dropRounds[0]! + Math.floor(hash01(victim.id, tick) * (dropRounds[1]! - dropRounds[0]! + 1)));
       }
     }
     events.push({ type: "hit", attacker: attacker.id, victim: victim.id, zone, damage, killed, point, ...by });
@@ -1252,7 +1254,11 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       seat.interactHeld = input.interact === true;
       if (seat.state.meleeTicks > 0) seat.state.meleeTicks -= 1;
       for (const run of runs) run.input?.(seat, input);
-      if (input.melee && !seat.meleeHeld) melee(seat.state, input.viewTick);
+      if (input.melee && !seat.meleeHeld && startMelee(seat.state)) seat.strikeTick = tick + secondsToTicks(meleeTuning.strikeSeconds ?? 0);
+      if (seat.strikeTick !== undefined && tick >= seat.strikeTick) {
+        delete seat.strikeTick;
+        strike(seat.state, input.viewTick);
+      }
       seat.meleeHeld = input.melee === true;
       if (input.heal && !seat.healHeld) useSupply(seat.state);
       seat.healHeld = input.heal === true;
@@ -1266,11 +1272,17 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
    * the message of a blocked shot. Guards do not hear a swing: only the victim feels it. From behind, it takes an enemy
    * down that has noticed nobody (`takedown` in weapons.json).
    */
-  function melee(state: PlayerState, viewTick: number): void {
-    if (!state.alive || state.lowered || state.meleeTicks > 0) return;
+  function startMelee(state: PlayerState): boolean {
+    if (!state.alive || state.lowered || state.meleeTicks > 0) return false;
     state.meleeTicks = secondsToTicks(meleeTuning.cooldownSeconds);
     state.cooldownTicks = Math.max(state.cooldownTicks, secondsToTicks(meleeTuning.recoverSeconds));
     state.meleeCount += 1;
+    return true;
+  }
+
+  /** The melee swing lands. */
+  function strike(state: PlayerState, viewTick: number): void {
+    if (!state.alive) return;
     const eye = eyePosition(state);
     let victim: { target: Target; point: Vec3; distance: number } | undefined;
     for (const target of targetsAt(viewTick, state.id)) {

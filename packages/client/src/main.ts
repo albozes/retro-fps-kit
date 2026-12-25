@@ -957,6 +957,10 @@ function start(): void {
       if (event.player !== ownId && (!from || front.open || menu.open)) return;
       if (event.player !== ownId) sfx.melee("swing", from);
       if (event.hit) sfx.melee("hit", from);
+      if (event.hit && event.player === ownId) {
+        view.weapon.melee.land();
+        devices.rumble(eventRumble("melee"));
+      }
       return;
     }
     if (event.type === "object" && event.player === ownId) {
@@ -1265,10 +1269,9 @@ function start(): void {
     look = first((part) => part.beforeView?.(scene())) ?? look;
     // A new melee swing of the server (or of the worker) starts the swing view. A new life counts from 0 again.
     if (current.meleeCount > swingsShown) {
-      view.weapon.swing();
+      view.weapon.melee.start();
       sfx.melee("swing");
       speakOwn("melee");
-      devices.rumble(eventRumble("melee"));
     }
     swingsShown = current.meleeCount;
     const kick = view.weapon.update(current, seconds, pressed.fire && current.alive && getWeapon(current.weapon).hold === true);
@@ -1284,7 +1287,14 @@ function start(): void {
       view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
       view.camera.rotation.z = moment.roll;
     } else if (reviewCamera) view.placeCamera(reviewCamera.eye, reviewCamera.yaw, reviewCamera.pitch, 0, true);
-    else view.placeCamera(new Vector3(...eye), look.yaw, look.pitch, kick, current.alive);
+    else {
+      view.placeCamera(new Vector3(...eye), look.yaw, look.pitch, kick, current.alive);
+      // A strike moves the head. The aim stays.
+      const [up, left, lean] = view.weapon.viewTurn.map((degrees) => (degrees * Math.PI) / 180) as [number, number, number];
+      view.camera.rotation.x += up;
+      view.camera.rotation.y += left;
+      view.camera.rotation.z += lean;
+    }
     const people = beatenGuards ? others.map((other) => (other.bot ? { ...other, alive: false } : other)) : others;
     if (!drive) view.updateCharacters(people, seconds);
     else if (drive.update(current, people, menu.open || resumeHint.hidden !== true || loadingScreen.visible ? 0 : seconds)) {
@@ -1416,6 +1426,8 @@ function start(): void {
         figures: view.characterFigures(),
         people: view.people.shown,
         calm: view.weapon.calm,
+        /** Holds the melee strike at a time, for a picture. */
+        holdSwing: (at?: number) => void (view.weapon.melee.held = at),
         rightHands: view.characterBones("hand_r"),
         bones: (name: string) => view.characterBones(name),
         leftArms: {

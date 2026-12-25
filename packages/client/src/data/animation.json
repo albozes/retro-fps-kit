@@ -1,4 +1,38 @@
 {
+  "meleeSwing": {
+    "_": "The melee strike in the first person (view/meleeSwing.ts). move: the way of the elbow in meters (right, up, back). turn: the turn of forearm, fist and weapon about the elbow in degrees (nose up, left, lean left). view: the turn of the camera. The contact comes at `strikeSeconds` of weapons.json. backShare: the part of that time for the way back. stopSeconds: the weapon stands on the target after a hit. bodyShare: how much of the way the shoulder makes.",
+    "elbow": [0.24, -0.4, -0.2],
+    "contactSeconds": 0.12,
+    "backShare": 0.5,
+    "throughSeconds": 0.09,
+    "homeSeconds": 0.26,
+    "stopSeconds": 0.07,
+    "bodyShare": 0.6,
+    "shakeSeconds": 0.22,
+    "shakeDegrees": 1.6,
+    "fist": {
+      "_": "The closed fingers of an empty hand. Degrees for the first, second and third bone of each finger.",
+      "fingers": ["index", "middle", "ring", "pinky"],
+      "degrees": [-30, -45, -35]
+    },
+    "styles": {
+      "strike": {
+        "back": { "move": [0.05, 0.08, 0.08], "turn": [24, -10, -22], "view": [0.6, -1.8, -1.2] },
+        "contact": { "move": [-0.06, 0.12, -0.2], "turn": [24, 16, 38], "view": [-1.2, 2.4, 2.2] },
+        "through": { "move": [-0.2, 0.06, -0.18], "turn": [8, 34, 56], "view": [-1.8, 3.4, 3] }
+      },
+      "smash": {
+        "back": { "move": [0.02, 0.12, 0.02], "turn": [40, -6, -8], "view": [1.8, -1, -1] },
+        "contact": { "move": [-0.08, 0.17, -0.18], "turn": [-6, 12, 10], "view": [-2.4, 1.2, 1.4] },
+        "through": { "move": [-0.14, 0.0, -0.18], "turn": [-24, 18, 18], "view": [-3.6, 1.8, 2] }
+      },
+      "punch": {
+        "back": { "move": [0.03, 0.06, 0.1], "turn": [8, -4, -8], "view": [0.4, -2, -0.8] },
+        "contact": { "move": [-0.06, 0.13, -0.24], "turn": [20, 12, 40], "view": [-0.8, 2.6, 1.6] },
+        "through": { "move": [-0.1, 0.12, -0.21], "turn": [16, 18, 46], "view": [-1, 3, 2] }
+      }
+    }
+  },
   "walkFromSpeed": 0.6,
   "runFromSpeed": 2.5,
   "walkClipSpeed": 1.0,

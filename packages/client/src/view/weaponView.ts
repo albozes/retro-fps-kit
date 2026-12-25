@@ -12,6 +12,7 @@ import { FirstPersonArms } from "./firstPersonArms.ts";
 import { GRIP, HOME, stanceData, stanceFrom, stanceLeftGrip, viewOffset } from "./stance.ts";
 import type { StanceData } from "./stance.ts";
 import type { Model } from "./models.ts";
+import { MeleeSwing } from "./meleeSwing.ts";
 import { ease, toward } from "./motion.ts";
 import { showLoad } from "./weaponModel.ts";
 import type { WeaponModels } from "./weaponModel.ts";
@@ -57,6 +58,8 @@ function debugFlags(): {
   };
 }
 const DEBUG = debugFlags();
+/** The fingers of an empty hand in a strike. */
+const FIST = tuning.meleeSwing.fist.fingers.flatMap((finger) => tuning.meleeSwing.fist.degrees.map((degrees, i) => ({ bone: `${finger}_0${i + 1}_r`, axis: [1, 0, 0], degrees })));
 /** The lowered weapon: x, y, z in meters, nose down and turn to the left in degrees. */
 const REST = DEBUG.rest ?? [...feedback.loweredWeapon.offset, feedback.loweredWeapon.pitchDegrees, feedback.loweredWeapon.yawDegrees];
 
@@ -100,8 +103,10 @@ export class WeaponView {
   private model: Object3D | undefined;
   private muzzlePoint: Object3D;
   private kick = 0;
-  /** Seconds left of the melee swing (a stand-in motion, `swing` in weaponItems.json). */
-  private swingTime = 0;
+  /** The melee strike. */
+  readonly melee = new MeleeSwing();
+  /** The turn of the camera in a strike, in degrees: nose up, left, lean left. */
+  viewTurn: readonly [number, number, number] = [0, 0, 0];
   private walk = 0;
   /** The share of the way to the lowered weapon. */
   private rest = 0;
@@ -148,14 +153,14 @@ export class WeaponView {
     this.model = undefined;
     this.toolShown = found === null && isTool(weapon);
     this.plainTool.visible = this.toolShown;
-    this.placeholder.visible = found === null && !this.toolShown;
+    this.placeholder.visible = found === null && !this.toolShown && !isEmptyHands(weapon);
     this.muzzlePoint = this.placeholderMuzzle;
     this.frame = this.placeholderFrame;
     this.leftGrip = PLACEHOLDER_LEFT_GRIP;
     this.offset.set(0, 0, 0);
     this.stance = stanceFrom(weapon, stanceOf(weapon));
-    // All fingers close around a handle. A tool has no trigger.
-    if (this.toolShown && !stanceOf(weapon)?.triggerFinger) this.stance = stanceFrom(weapon, { ...stanceOf(weapon), triggerFinger: [] });
+    // All fingers close around a handle, and in a fist. A tool has no trigger.
+    if ((this.toolShown || isEmptyHands(weapon)) && !stanceOf(weapon)?.triggerFinger) this.stance = stanceFrom(weapon, { ...stanceOf(weapon), triggerFinger: [], ...(isEmptyHands(weapon) ? { fingers: FIST } : {}) });
     if (found === null) return;
     const model = found.model.scene.clone();
     // The weapon is part of the camera. Its shadow would fall on the level in front of the player.
@@ -193,11 +198,6 @@ export class WeaponView {
     const view = camera instanceof PerspectiveCamera ? this.arms.viewCheck(camera) : undefined;
     const contact = DEBUG.check && this.model ? this.arms.contact(this.model) : undefined;
     return { ...this.arms.gripErrors(this.frame, this.leftGrip), view, contact };
-  }
-
-  /** Starts the melee swing: a stand-in motion until a real swing clip exists. */
-  swing(): void {
-    this.swingTime = itemData.swing.seconds;
   }
 
   fire(): void {
@@ -249,20 +249,15 @@ export class WeaponView {
     if (this.model) showLoad(this.model, player.reloadTicks / reloadTicks);
     const scales: Readonly<Record<string, number | string>> = feedback.weaponKickScale;
     const kick = (DEBUG.phase === "kick" ? 1 : this.kick ** 2) * Number(scales[player.weapon] ?? 1);
-    this.root.visible = player.alive && DEBUG.phase !== "hidden" && !isEmptyHands(player.weapon);
+    const swing = this.melee.update(player.weapon, seconds);
+    this.viewTurn = swing?.view ?? [0, 0, 0];
+    this.root.visible = player.alive && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined);
     this.gun.position.set(
       HOME.x + Math.sin(this.walk) * 0.0016 * speed,
       HOME.y + Math.abs(Math.cos(this.walk)) * 0.0018 * speed - reload * 0.22,
       HOME.z + kick * feedback.weaponKickMeters,
     );
     this.gun.rotation.set(kick * feedback.weaponKickRadians - reload * 0.7, 0, 0);
-    // The melee swing: the gun moves forward and to the left and turns its side to the target, then comes back.
-    this.swingTime = Math.max(0, this.swingTime - seconds);
-    const swing = Math.sin((Math.PI * this.swingTime) / itemData.swing.seconds);
-    this.gun.position.x -= swing * itemData.swing.sideMeters;
-    this.gun.position.z -= swing * itemData.swing.forwardMeters;
-    this.gun.rotation.y += swing * itemData.swing.turnRadians;
-    this.gun.rotation.z += swing * itemData.swing.tiltRadians;
     if (this.toolShown) {
       const { pitchDegrees, yawDegrees, rollDegrees, workSeconds, workDegrees, workForwardMeters } = itemData.plainTool;
       this.work = toward(this.work, working, seconds, 0.15);
@@ -296,7 +291,11 @@ export class WeaponView {
       this.arms?.update(thing.object, thing.leftGrip, NO_SHIFT, thing.stance);
       return kick;
     }
-    this.arms?.update(this.frame, this.leftGrip, this.offset, this.stance);
+    if (swing) {
+      this.gun.updateMatrix();
+      swing.matrix.multiply(this.gun.matrix).decompose(this.gun.position, this.gun.quaternion, this.gun.scale);
+    }
+    this.arms?.update(this.frame, this.leftGrip, swing ? swing.body.add(this.offset) : this.offset, this.stance);
     if (DEBUG.orbit) this.orbit(DEBUG.orbit);
     return kick;
   }
