@@ -1,0 +1,20 @@
+{
+  "tickRate": 60,
+  "maxTicksPerAdvance": 15,
+  "snapshotEveryTicks": 2,
+  "maxPlayers": 4,
+  "teamSpawn": {
+    "_": "Team: a player starts and comes back beside a teammate, at one of these distances and angles from the view of the teammate (the sides first, then behind). stepMeters: the floor there is at most this much lower. groupMeters: a place beside another teammate within this distance is good too.",
+    "meters": [1.2, 0.8, 1.8],
+    "degrees": [90, -90, 180, 135, -135, 45, -45],
+    "stepMeters": 0.8,
+    "groupMeters": 5
+  },
+  "respawnSeconds": 2,
+  "thrownBodySlowdown": 12,
+  "drownDepthMeters": 1.4,
+  "maxRewindSeconds": 0.3,
+  "inputQueueTarget": 3,
+  "inputQueueLimit": 30,
+  "idleSeconds": 0.25
+}

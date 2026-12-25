@@ -1,0 +1,9 @@
+{
+  "speed": 0.35,
+  "walkSeconds": [1.2, 2.6],
+  "standSeconds": [0.6, 1.4],
+  "jumpChance": 0.15,
+  "nearMeters": 6,
+  "farMeters": 11,
+  "turnRadiansPerSecond": 5
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@game/data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./assets/*": "./assets/*",
+    "./client/*": "./client/*",
+    "./rules/*": "./rules/*",
+    "./*": "./data/*"
+  }
+}

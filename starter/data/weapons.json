@@ -1,0 +1,29 @@
+{
+  "lethalZones": ["head"],
+  "zoneMultipliers": { "body": 1.0, "limb": 0.6 },
+  "melee": {
+    "_": "A hit with the weapon in the hand: the damage and hit reaction of a body hit of that weapon. Distances in meters from the feet. The arc is the full angle in front of the player.",
+    "reachMeters": 1.9,
+    "heightMeters": 1.3,
+    "arcDegrees": 80,
+    "cooldownSeconds": 0.7,
+    "recoverSeconds": 0.3
+  },
+  "weapons": {
+    "blaster": { "displayName": "Blaster", "kind": "hitscan", "damage": 34, "shotsPerSecond": 3, "spreadDegrees": 0.3, "range": 80, "magazine": 8, "reloadSeconds": 1.4 },
+    "hands": { "displayName": "Empty hands", "kind": "hands", "effect": "none", "hold": true, "damage": 0, "meleeDamage": 20, "shotsPerSecond": 1, "spreadDegrees": 0, "range": 1, "magazine": 1, "reloadSeconds": 1 },
+    "wrench": {
+      "displayName": "Wrench",
+      "kind": "tool",
+      "effect": "repair",
+      "hold": true,
+      "damage": 0,
+      "meleeDamage": 34,
+      "shotsPerSecond": 1,
+      "spreadDegrees": 0,
+      "range": 2.6,
+      "magazine": 1,
+      "reloadSeconds": 1
+    }
+  }
+}

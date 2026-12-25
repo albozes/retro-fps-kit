@@ -1,0 +1,26 @@
+{
+  "scenes": { "menu": "menu", "loading": "menu", "complete": "menu" },
+  "groups": {},
+  "loops": {},
+  "defaultVolume": 0.7,
+  "fadeSeconds": 1.6,
+  "transitions": { "cut": {"outSeconds": 0.1, "gapSeconds": 0.15} },
+  "startFadeSeconds": 0.05,
+  "loop": {
+    "analysisRate": 12000,
+    "fftSize": 1024,
+    "hop": 256,
+    "blockFrames": 8,
+    "matchSeconds": 4,
+    "minLoopSeconds": 20,
+    "minLoopShare": 0.4,
+    "lengthTolerance": 0.15,
+    "quietDecibels": 12,
+    "chromaWeight": 1,
+    "bandWeight": 1,
+    "fineFftSize": 256,
+    "fineHop": 16,
+    "sampleMatchSeconds": 0.1,
+    "crossfadeSeconds": 0.25
+  }
+}

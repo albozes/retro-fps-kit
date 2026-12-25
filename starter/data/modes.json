@@ -1,0 +1,21 @@
+{
+  "default": "free",
+  "modes": {
+    "free": { "aiEnemies": false, "restartWhenAllPlayersDown": false },
+    "mission": {
+      "aiEnemies": true,
+      "restartWhenAllPlayersDown": true,
+      "regenerate": { "afterSeconds": 1.5, "healthPerSecond": 12 },
+      "checkpoints": { "calmSeconds": 1.5 },
+      "cleanup": { "guards": 4, "hunters": 2, "passedMeters": 10, "quietSeconds": 20, "lostSeconds": 60, "trackSeconds": 1 },
+      "mission": true
+    },
+    "versus": {
+      "_": "Players against players in a room (versus.ts, room.ts). The rules of the match come from versus.json.",
+      "aiEnemies": false,
+      "restartWhenAllPlayersDown": false,
+      "regenerate": { "afterSeconds": 5, "healthPerSecond": 12 }
+    },
+    "coop": { "_": "The players of a room as one team against the opponents of the level.", "extends": "mission", "team": {"respawnSeconds": 8, "protectSeconds": 1.5} }
+  }
+}

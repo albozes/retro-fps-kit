@@ -1,0 +1,8 @@
+{
+  "_": "The direction of a world sound. panWidth: how far a sound goes to one ear, 0 to 1 (1 leaves the other ear silent). nearMeters: a nearer sound moves to the middle, so a body next to the player does not jump from ear to ear. frontHz: the low-pass of a sound in front (open). behindHz: the low-pass of a sound straight behind, so it is duller. turnSeconds: how fast a playing sound follows a turn of the view.",
+  "panWidth": 0.85,
+  "nearMeters": 1.5,
+  "frontHz": 20000,
+  "behindHz": 2600,
+  "turnSeconds": 0.03
+}

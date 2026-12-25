@@ -1,0 +1,97 @@
+import { Frustum, Group, Matrix4, PointLight, Sphere, Vector3 } from "three";
+import type { Camera } from "three";
+
+/**
+ * The lamps of a level. The graphics card computes each light of the scene for each pixel, so 55 lamps in ten halls made the
+ * level three times slower, also in a hall with 8 lamps. The pool gives the scene a fixed small number of lights. For each
+ * picture, they take the place of the lamps whose light can reach the picture, nearest first. A fixed number matters: three.js
+ * compiles all materials again when the number of lights changes.
+ *
+ * The lamps of the level files (`sources`) stay in their models, invisible. Code that makes them flicker or fade works as before.
+ */
+export class LightPool {
+  readonly group = new Group();
+  private sources: PointLight[] = [];
+  private readonly frustum = new Frustum();
+  private readonly matrix = new Matrix4();
+  private readonly sphere = new Sphere();
+  private readonly eye = new Vector3();
+  private inReach = 0;
+  private size: number;
+  private readonly fadeMeters: number;
+
+  /** size: the most lights at one time. fadeMeters: if there are more lamps, the last ones fade out over this distance. */
+  constructor(size: number, fadeMeters: number) {
+    this.size = size;
+    this.fadeMeters = fadeMeters;
+  }
+
+  /** The lamps that can reach the last picture. More than the size means: the farthest ones are dark. Tests read it. */
+  get wanted(): number {
+    return this.inReach;
+  }
+
+  /**
+   * Changes the most lights at one time (a new picture quality). three.js compiles the materials again when the number
+   * of lights changes, so this costs a moment.
+   */
+  resize(size: number): void {
+    this.size = size;
+    const slots = this.group.children as PointLight[];
+    for (const slot of slots.slice(size)) {
+      slot.removeFromParent();
+      slot.dispose();
+    }
+    while (this.group.children.length < Math.min(size, this.sources.length)) this.group.add(new PointLight("#000000", 0, 1));
+  }
+
+  add(source: PointLight): void {
+    source.visible = false;
+    this.sources.push(source);
+    if (this.group.children.length < this.size) this.group.add(new PointLight("#000000", 0, 1));
+  }
+
+  clear(): void {
+    this.sources = [];
+    for (const light of [...this.group.children]) {
+      light.removeFromParent();
+      (light as PointLight).dispose();
+    }
+  }
+
+  /** Chooses the lamps for the next picture. Call it after the last change of the camera and the lamps. */
+  update(camera: Camera): void {
+    if (this.sources.length === 0) return;
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.eye.setFromMatrixPosition(camera.matrixWorld);
+    const near: { source: PointLight; at: Vector3; far: number }[] = [];
+    for (const source of this.sources) {
+      if (source.intensity <= 0) continue;
+      const at = source.getWorldPosition(new Vector3());
+      this.sphere.set(at, source.distance);
+      // A range of 0 means: no limit.
+      if (source.distance > 0 && !this.frustum.intersectsSphere(this.sphere)) continue;
+      near.push({ source, at, far: Math.max(0, at.distanceTo(this.eye) - source.distance) });
+    }
+    near.sort((a, b) => a.far - b.far);
+    this.inReach = near.length;
+    const slots = this.group.children as PointLight[];
+    const end = near[slots.length]?.far;
+    slots.forEach((slot, i) => {
+      const lamp = near[i];
+      if (!lamp) {
+        slot.intensity = 0;
+        // Almost no range: the shader leaves this light out (lampReach.ts). 0 would mean no limit.
+        slot.distance = 0.001;
+        return;
+      }
+      const { source, at, far } = lamp;
+      slot.position.copy(at);
+      slot.color.copy(source.color);
+      slot.distance = source.distance;
+      slot.decay = source.decay;
+      slot.intensity = source.intensity * (end === undefined ? 1 : Math.min(1, (end - far) / this.fadeMeters));
+    });
+  }
+}

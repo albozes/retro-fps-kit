@@ -1,0 +1,10 @@
+{
+  "name": "@kit/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@kit/sim": "0.0.0",
+    "ws": "8.23.2"
+  }
+}

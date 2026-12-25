@@ -1,0 +1,15 @@
+{
+  "default": "high",
+  "retroDefault": true,
+  "touchDefault": "low",
+  "autoLower": { "_": "view/slowFrames.ts. The game lowers the quality by one step when the frame rate of a window of play is below the limit.", "belowFps": 24, "seconds": 3, "settleSeconds": 2, "pauseSeconds": 5, "message": "Picture quality lowered for a smooth game.", "messageSeconds": 5 },
+  "autoSharpness": { "_": "view/sharpness.ts. Before the game lowers the quality, it draws fewer pixels: steps are shares of the picture height. A step stays only when the frame rate grows by the share gain. Not in retro mode.", "belowFps": 50, "seconds": 3, "settleSeconds": 2, "pauseSeconds": 5, "gain": 0.08, "steps": [1, 0.85, 0.72] },
+  "maxPixelRatio": 2,
+  "levelLights": { "_": "view/lightPool.ts. The most lamps that light one picture are `levelLights` of the tier. fadeMeters: the farthest ones fade out if there are more.", "fadeMeters": 4 },
+  "tiers": {
+    "low": { "renderScale": 0.5, "drawDistance": 40, "maxParticles": 24, "shadowMapSize": 0, "levelLights": 6 },
+    "medium": { "renderScale": 0.75, "drawDistance": 60, "maxParticles": 80, "shadowMapSize": 1024, "levelLights": 12 },
+    "high": { "renderScale": 1, "drawDistance": 80, "maxParticles": 160, "shadowMapSize": 2048, "levelLights": 24 }
+  },
+  "retro": { "renderHeight": 360, "vertexSnapPixels": 1.6, "weaponSnapPixels": 0.7 }
+}

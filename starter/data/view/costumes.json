@@ -1,0 +1,9 @@
+{
+  "_": "Costume colors for a room, so players with the same character look different. The first player of a room has the normal look. The second, third and fourth have costume 1, 2 and 3 with each character (`costume` of the player state, from room.ts). The shader dyes the cloth (view/costume.ts), there are no extra textures.",
+  "_parts": "A part of the clothes is found by its color and its place on the body in the rest pose (meters, x to the side, y up, -z forward). `area`: from and to in y, and the largest distance from the middle. `more`: one color channel above the other, as a share of the brightest channel, fades in between two values. `less`: the same, fades out. `lighter` and `darker`: a channel fades in or out between two values (sRGB). `sleeve`: from this distance on, each texel darker than `darker` counts too. `not`: a place in front that keeps its color. `light`: the sRGB brightness of the cloth in the texture, it becomes the color of the costume.",
+  "_characters": "By the name of the model, so face variants share it.",
+  "characters": {},
+  "_others": "The other characters: the color multiplies all cloth (the rule of `clothTint` in look.json), below the height `othersBelow`.",
+  "othersBelow": 1.56,
+  "others": ["#8fb4e6", "#e6b45c", "#a5d67c"]
+}

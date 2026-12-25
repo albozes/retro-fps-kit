@@ -1,0 +1,10 @@
+{
+  "extends": "./kit/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node", "vite/client"]
+  },
+  "include": ["kit/packages/client/src/main.ts", "kit/packages/server/src", "game"]
+}

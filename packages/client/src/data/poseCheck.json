@@ -1,0 +1,57 @@
+{
+  "comment": "Limits of the pose check (packages/client/src/view/poseCheck.ts). Meters and degrees. parts: each body part and the bone names (regular expressions) whose vertices belong to it. touching: part pairs that may touch, so the check does not count their contact. A held prop is checked against all parts except the hands.",
+  "parts": {
+    "head": "^(neck_01|Head)$",
+    "torso": "^(root|pelvis|spine_0[123]|clavicle_[lr])$",
+    "upperarm_l": "^upperarm_l$",
+    "forearm_l": "^lowerarm_l$",
+    "hand_l": "^(hand_l|(index|middle|ring|pinky|thumb)_0[1-4](_leaf)?_l)$",
+    "upperarm_r": "^upperarm_r$",
+    "forearm_r": "^lowerarm_r$",
+    "hand_r": "^(hand_r|(index|middle|ring|pinky|thumb)_0[1-4](_leaf)?_r)$",
+    "thigh_l": "^thigh_l$",
+    "calf_l": "^calf_l$",
+    "foot_l": "^(foot_l|ball_l|ball_leaf_l)$",
+    "thigh_r": "^thigh_r$",
+    "calf_r": "^calf_r$",
+    "foot_r": "^(foot_r|ball_r|ball_leaf_r)$"
+  },
+  "touching": [
+    ["head", "torso"],
+    ["torso", "upperarm_l"], ["upperarm_l", "forearm_l"], ["forearm_l", "hand_l"],
+    ["torso", "upperarm_r"], ["upperarm_r", "forearm_r"], ["forearm_r", "hand_r"],
+    ["torso", "thigh_l"], ["thigh_l", "calf_l"], ["calf_l", "foot_l"],
+    ["torso", "thigh_r"], ["thigh_r", "calf_r"], ["calf_r", "foot_r"],
+    ["thigh_l", "thigh_r"]
+  ],
+  "volumes": {
+    "comment": "The body volume of each bone: the median skin radius around the bone axis in `slices` along the axis and `directions` around it. A cell with fewer than `minPerCell` vertices is empty. A bone with fewer than `minVertices` vertices has no volume. merge: [pattern, volume bone], for bones that share the volume of another bone. Each finger bone has its own volume, because the fingers bend.",
+    "slices": 10,
+    "directions": 16,
+    "minVertices": 20,
+    "minPerCell": 3,
+    "merge": [
+      ["^((index|middle|ring|pinky|thumb)_0[1-3])_leaf_([lr])$", "$1_$3"],
+      ["^ball(_leaf)?_([lr])$", "foot_$2"],
+      ["^root$", "pelvis"],
+      ["^neck_01$", "Head"]
+    ]
+  },
+  "penetration": {
+    "comment": "A vertex counts when it lies deeper than `count` inside the volume of a part that may not touch it. A pose fails when a part pair has a vertex deeper than `fail`.",
+    "count": 0.005,
+    "fail": 0.02
+  },
+  "stretch": {
+    "comment": "Edge length in the pose divided by the length in the rest pose. Edges shorter than `minEdge` in the rest pose, and edges that change by less than `minChange`, are not counted.",
+    "min": 0.6,
+    "max": 1.6,
+    "minEdge": 0.002,
+    "minChange": 0.03
+  },
+  "joints": {
+    "comment": "Bend: 0 is straight, positive is the natural direction. Out of plane: the angle of the lower bone out of the hinge plane of the joint.",
+    "elbow": { "minBend": -8, "maxBend": 150, "maxOutOfPlane": 25 },
+    "knee": { "minBend": -8, "maxBend": 150, "maxOutOfPlane": 20 }
+  }
+}

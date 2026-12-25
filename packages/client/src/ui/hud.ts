@@ -1,0 +1,285 @@
+import { padButtonName } from "../input/padNames.ts";
+import type { PadKind } from "../input/padNames.ts";
+import { showButtonName } from "./padHints.ts";
+import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon } from "@kit/sim";
+import type { HitZone, PlayerState } from "@kit/sim";
+import feedback from "@game/data/view/feedback.json" with { type: "json" };
+import mission from "@game/data/view/mission.json" with { type: "json" };
+import { blockedMessage } from "../missionText.ts";
+import type { InputType } from "../input/aimAssist.ts";
+import { byId } from "./dom.ts";
+import { woundedEdge } from "./hurtFeedback.ts";
+import { costumeColor } from "../view/costume.ts";
+import { portraitUrl } from "./portraits.ts";
+
+/** The rounds count turns to the warning color at this part of the magazine. */
+const LOW_AMMO = 0.25;
+/** The timer turns to the warning color in the last seconds. */
+const LOW_TIME_SECONDS = 30;
+
+/** One player in the roster. `team` is undefined when each player plays alone. */
+export interface RosterEntry {
+  readonly id: number;
+  /** Character id (`game/data/characters.json`): the token shows its portrait. */
+  readonly character: string;
+  readonly alive: boolean;
+  /** Multiplayer: the costume color of the player (`costumes.json`). */
+  readonly costume?: number;
+  readonly team?: "a" | "b";
+  /** Multiplayer: the score of the mode. */
+  readonly score?: number;
+}
+
+/** What the HUD shows about the match. The mode system (milestone M2) fills this later. */
+export interface MatchView {
+  readonly secondsLeft?: number;
+  readonly roster: readonly RosterEntry[];
+  /** Multiplayer: a line under the clock. */
+  readonly line?: string;
+}
+
+/** The special button of a module (`special` in the input), for example a pet that attacks. */
+export interface Special {
+  /** The address of a square picture. */
+  readonly icon: string;
+  /** What the button does, for a screen reader. */
+  readonly label: string;
+  /** 0 to 1. At 1, the button works. */
+  readonly charge: number;
+}
+
+/** Shows the player values during play. The elements are in index.html. */
+export class Hud {
+  private readonly root = byId("hud");
+  private readonly ammo = byId("ammo");
+  private readonly ammoSize = byId("ammo-size");
+  private readonly ammoBox = byId("ammo-box");
+  private readonly tools = byId("tools");
+  private toolsKey = "";
+  private readonly timer = byId("timer");
+  private readonly versusLine = byId("versus-line");
+  private readonly rosterPanel = byId("roster-panel");
+  private readonly rosterA = byId("roster-a");
+  private readonly rosterB = byId("roster-b");
+  private readonly notice = byId("notice");
+  private readonly marker = byId("marker");
+  private readonly damage = byId("damage");
+  private readonly damageDirection = byId("damage-direction");
+  private readonly wounded = byId("wounded");
+  private readonly usePrompt = byId("use-prompt");
+  /** The kind of the controller, for the button names. */
+  padKind: PadKind = "xbox";
+  private readonly useKey = byId("use-key");
+  private readonly useText = byId("use-text");
+  private readonly whiteFlash = byId("white-flash");
+  private readonly objective = byId("objective");
+  /** The objective line: the next goal of a level (`goals.ts` in the sim), the line of the win, or the text of a module. */
+  goal: { readonly text: string; readonly won: boolean } | undefined;
+  private readonly specialCall = byId("special-call");
+  private readonly specialKey = byId("special-key");
+  private readonly specialDark = byId<HTMLImageElement>("special-dark");
+  private readonly specialColor = byId<HTMLImageElement>("special-color");
+  private specialIcon: string | undefined;
+  private flashTime = 0;
+  private messageText = "";
+  private messageTime = 0;
+  /** The blocked shots of the own player that the HUD has seen. A new one shows why the shot did not fire. */
+  private blockedSeen = 0;
+  private markerTime = 0;
+  private damageTime = 0;
+  private directionTime = 0;
+  private rosterKey = "";
+
+  /** The HUD theme of the adventure: paper, ink and accent of the map. */
+  set theme(theme: string) {
+    this.root.dataset.theme = theme;
+  }
+
+  hit(zone: HitZone, killed: boolean): void {
+    this.marker.dataset.zone = killed ? "kill" : zone;
+    this.markerTime = killed ? feedback.killMarkerSeconds : feedback.hitMarkerSeconds;
+  }
+
+  /** `bearing`: the screen angle to the shooter (see `hurtBearing`). Undefined when the shooter is not known. */
+  hurt(bearing?: number): void {
+    this.damageTime = feedback.damageFlashSeconds;
+    if (bearing === undefined) return;
+    this.damageDirection.style.setProperty("--angle", `${bearing}rad`);
+    this.directionTime = feedback.damageDirectionSeconds;
+  }
+
+  /**
+   * The prompt. `offer`: what `interact` does now, with its key. `note`: a line without a key, only when there is no
+   * offer. Without both, the prompt hides. Gives the offer: the touch button shows exactly this text.
+   */
+  prompt(offer: string | undefined, note: string | undefined, input: InputType): string | undefined {
+    const text = offer ?? note;
+    this.usePrompt.hidden = text === undefined;
+    if (text !== undefined) setText(this.useText, text);
+    showButtonName(this.useKey, offer !== undefined ? this.keyName("interact", mission.keys[input], input) : "");
+    this.objective.hidden = this.goal === undefined;
+    this.objective.dataset.done = String(this.goal?.won === true);
+    setText(this.objective, this.goal?.text ?? "");
+    return offer;
+  }
+
+  /** The name of a button for the player: a controller shows the names of its own kind. */
+  private keyName(action: "interact" | "special", name: string, input: InputType): string {
+    return input === "controller" ? padButtonName(this.padKind, action) : name;
+  }
+
+  /**
+   * The special button. Its dark icon fills with color with the charge. When it is full, the icon lights up and the key
+   * shows. An empty charge hides it.
+   */
+  special(special: Special | undefined, input: InputType): void {
+    const ready = special?.charge === 1;
+    this.specialCall.hidden = !special?.charge;
+    this.specialCall.dataset.ready = String(ready);
+    this.specialCall.style.setProperty("--charge", String(special?.charge ?? 0));
+    showButtonName(this.specialKey, ready ? this.keyName("special", mission.specialKeys[input], input) : "");
+    if (special && special.icon !== this.specialIcon) {
+      this.specialIcon = this.specialDark.src = this.specialColor.src = special.icon;
+      this.specialCall.ariaLabel = special.label;
+    }
+  }
+
+  /** A white flash over the whole picture, for example of a camera. */
+  flash(): void {
+    this.flashTime = mission.flashSeconds;
+    this.messageTime = 0;
+  }
+
+  /** A short message in the notice plaque, for example "You need them as evidence!". */
+  message(text: string, seconds: number): void {
+    this.messageText = text;
+    this.messageTime = seconds;
+  }
+
+  /** True when no message shows, so a friend can speak. */
+  get quiet(): boolean {
+    return this.messageTime === 0;
+  }
+
+  update(player: PlayerState, match: MatchView, seconds: number, levelId: string): void {
+    if (player.blockedShots > this.blockedSeen) this.message(blockedMessage(player, levelId), mission.blockedSeconds);
+    this.blockedSeen = player.blockedShots;
+    this.messageTime = Math.max(0, this.messageTime - seconds);
+    this.flashTime = Math.max(0, this.flashTime - seconds);
+    this.whiteFlash.style.opacity = String(this.flashTime / mission.flashSeconds);
+    this.root.hidden = false;
+    this.markerTime = Math.max(0, this.markerTime - seconds);
+    this.damageTime = Math.max(0, this.damageTime - seconds);
+    this.directionTime = Math.max(0, this.directionTime - seconds);
+    // The marker is an SVG element. It has the attribute "hidden" but not the property.
+    this.marker.toggleAttribute("hidden", this.markerTime === 0);
+    this.damage.style.opacity = String((feedback.damageFlashStrength * this.damageTime) / feedback.damageFlashSeconds);
+    this.damageDirection.hidden = this.directionTime === 0;
+    this.damageDirection.style.opacity = String(Math.min(1, (2 * this.directionTime) / feedback.damageDirectionSeconds));
+    this.wounded.style.opacity = String(player.alive ? woundedEdge(player.health / getCharacter(player.character).health) : 0);
+
+    const magazine = getWeapon(player.weapon).magazine;
+    setText(this.ammo, String(player.ammo));
+    setText(this.ammoSize, `/ ${magazine}`);
+    this.ammoBox.hidden = getWeapon(player.weapon).hold === true;
+    this.root.dataset.lowered = String(player.lowered === true);
+    this.ammoBox.dataset.low = String(player.ammo <= magazine * LOW_AMMO);
+
+    this.showTools(player);
+
+    this.timer.hidden = match.secondsLeft === undefined;
+    if (match.secondsLeft !== undefined) {
+      setText(this.timer, clock(match.secondsLeft));
+      this.timer.dataset.low = String(match.secondsLeft <= LOW_TIME_SECONDS);
+    }
+    this.versusLine.hidden = match.line === undefined;
+    setText(this.versusLine, match.line ?? "");
+    this.showRoster(match.roster, player.id);
+
+    const notice = !player.alive ? "You are down" : this.messageTime > 0 ? this.messageText : player.reloadTicks > 0 ? "Reloading" : "";
+    setText(this.notice, notice);
+  }
+
+  /** The tools by slot. The one in the hand is marked. A player with one tool sees no list. */
+  private showTools({ tools = [], weapon }: PlayerState): void {
+    const key = tools.length < 2 ? "" : [weapon, ...tools.map((tool) => tool.weapon)].join();
+    if (key === this.toolsKey) return;
+    this.toolsKey = key;
+    this.tools.hidden = key === "";
+    this.tools.replaceChildren(
+      ...tools.map((tool) => {
+        const item = document.createElement("li");
+        item.className = "plaque";
+        item.textContent = getWeapon(tool.weapon).displayName;
+        if (tool.weapon === weapon) item.ariaCurrent = "true";
+        return item;
+      }),
+    );
+  }
+
+  /** Two lists for two teams. Without teams, one list holds all players. The roster shows from 2 players. */
+  private showRoster(roster: readonly RosterEntry[], ownId: number): void {
+    const visible = roster.length >= 2 ? roster : [];
+    const key = JSON.stringify(visible);
+    if (key === this.rosterKey) return;
+    this.rosterKey = key;
+    const teams = visible.some((entry) => entry.team !== undefined);
+    // A token is the slot frame of the map, the portrait of the character, a band in the team color and,
+    // when down, a red cross.
+    const token = (entry: RosterEntry) => {
+      const item = document.createElement("li");
+      item.className = "token";
+      item.dataset.alive = String(entry.alive);
+      item.dataset.own = String(entry.id === ownId);
+      if (entry.team) item.dataset.team = entry.team;
+      const portrait = document.createElement("img");
+      portrait.className = "portrait";
+      const face = portraitUrl(entry.character);
+      if (face) portrait.src = face;
+      // The costume color stands behind the face, so two players with one character differ at this small size.
+      portrait.style.backgroundColor = costumeColor(entry.character, entry.costume) ?? "";
+      portrait.alt = "";
+      portrait.width = 160;
+      portrait.height = 160;
+      const cross = document.createElement("span");
+      cross.className = "cross";
+      item.append(portrait, cross);
+      if (entry.score !== undefined) {
+        const score = document.createElement("span");
+        score.className = "token-score";
+        score.textContent = String(entry.score);
+        item.append(score);
+      }
+      return item;
+    };
+    this.rosterA.replaceChildren(...visible.filter((entry) => !teams || entry.team === "a").map(token));
+    this.rosterB.replaceChildren(...visible.filter((entry) => teams && entry.team === "b").map(token));
+    this.rosterB.hidden = !teams;
+    this.rosterPanel.hidden = visible.length === 0;
+    this.rosterA.setAttribute("aria-label", teams ? "Team A" : "Players");
+  }
+}
+
+/** A sample match for `?hud=preview`: 4 players in 2 teams, one player down. */
+export function previewMatch(ownId: number, elapsedSeconds: number): MatchView {
+  const others = characterIds("villain");
+  const other = (index: number) => others[index % others.length]!;
+  return {
+    secondsLeft: Math.max(0, 272 - elapsedSeconds),
+    roster: [
+      { id: ownId, character: DEFAULT_CHARACTER, alive: true, team: "a" },
+      { id: -1, character: other(1), alive: true, team: "a" },
+      { id: -2, character: other(0), alive: false, team: "b" },
+      { id: -3, character: other(3), alive: true, team: "b" },
+    ],
+  };
+}
+
+function clock(totalSeconds: number): string {
+  const whole = Math.ceil(totalSeconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function setText(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
+}

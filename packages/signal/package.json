@@ -1,0 +1,14 @@
+{
+  "name": "@kit/signal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "try": "wrangler dev --port 8787 --ip 127.0.0.1",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "wrangler": "4.177.0"
+  }
+}

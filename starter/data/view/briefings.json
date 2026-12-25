@@ -1,0 +1,9 @@
+{
+  "_": "The card on the loading screen: what the player has to do. missions: the ids of adventures.json. modes: the ids of versus.json. note: a small second line. The pictures: assets/ui/briefing/<id>.webp.",
+  "missions": { "start": {"goal": "Repair the machine, open the door and reach the light square.", "note": ""} },
+  "modes": {
+    "team": { "goal": "You are one team. Beat all opponents and reach the goal.", "note": "" },
+    "deathmatch": { "goal": "Everyone for themselves. First to {target} knockouts wins.", "note": "" },
+    "last": { "goal": "{lives} lives each. The last one on their feet wins.", "note": "" }
+  }
+}

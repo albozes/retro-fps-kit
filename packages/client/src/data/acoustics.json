@@ -1,0 +1,19 @@
+{
+  "about": "Room sound. Read by packages/client/src/audio/acoustics.ts. The game casts rays from the listener into the level boxes. A roof makes a room. The mean distance of the hits gives the size of the room. Each reverb has its own impulse response and send level.",
+  "probe": {
+    "everySeconds": 0.25,
+    "rangeMeters": 40,
+    "sideRays": 12,
+    "upRays": 6,
+    "upElevationDegrees": 55
+  },
+  "indoorFromRoofShare": [0.3, 0.85],
+  "hallFromMeters": [5, 16],
+  "sends": { "outdoor": 0.1, "courtyard": 0.22, "room": 0.32, "hall": 0.45 },
+  "smoothSeconds": 0.35,
+  "reverbs": {
+    "outdoor": { "seconds": 0.6, "preDelayMs": 35, "dampingHz": 1800, "density": 0.004 },
+    "room": { "seconds": 0.7, "preDelayMs": 8, "dampingHz": 3500, "density": 1 },
+    "hall": { "seconds": 2.2, "preDelayMs": 22, "dampingHz": 2200, "density": 1 }
+  }
+}

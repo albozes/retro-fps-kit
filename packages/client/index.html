@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <!-- The parts of a page are in game/client/page/ or, without one there, in packages/client/parts/ (tools/build/gamePage.ts). -->
+    <!-- part: head -->
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="hud" data-theme="plain" hidden>
+      <div id="guard-marks" aria-hidden="true"></div>
+      <!-- The place of the film in the mode Exclusive (view/filmMark.ts). -->
+      <span id="film-mark" aria-hidden="true" hidden>Film</span>
+      <div id="wounded"></div>
+      <div id="damage"></div>
+      <div id="damage-direction" hidden></div>
+      <svg id="crosshair" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="edge" d="M12 3v5M12 16v5M3 12h5M16 12h5" />
+        <path d="M12 3v5M12 16v5M3 12h5M16 12h5" />
+      </svg>
+      <svg id="marker" viewBox="0 0 24 24" aria-hidden="true" hidden>
+        <path class="edge" d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5" />
+        <path d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5" />
+      </svg>
+      <div class="hud-top">
+        <div class="roster-panel" id="roster-panel" hidden>
+          <ol class="roster" id="roster-a" aria-label="Players"></ol>
+          <ol class="roster" id="roster-b" aria-label="Other team" hidden></ol>
+        </div>
+        <p class="plaque timer" id="timer" hidden></p>
+        <!-- Multiplayer: who has the film, the step of the ladder, or the lives (Hud.versusLine). -->
+        <p class="plaque versus-line" id="versus-line" hidden></p>
+        <!-- The objective: the next goal of the level, or the text of a module. -->
+        <p class="plaque objective" id="objective" role="status" hidden></p>
+      </div>
+      <!-- The mini-map and the guards left (ui/guardFinder.ts). It shows only in a mode with guards. -->
+      <div class="guard-finder" id="guard-finder" hidden>
+        <div class="map-frame"><canvas id="mini-map" role="img" aria-label="Map"></canvas></div>
+        <p class="plaque guard-count" id="guard-count"></p>
+      </div>
+      <p class="plaque notice" id="notice" role="status"></p>
+      <p class="plaque use-prompt" id="use-prompt" hidden><kbd id="use-key"></kbd><span id="use-text"></span></p>
+      <!-- The special button of a module: its icon fills with color with the charge (`Hud.special`). -->
+      <p class="special-call" id="special-call" role="img" hidden>
+        <span class="special-face"><img id="special-dark" alt="" /><img id="special-color" alt="" /></span><kbd id="special-key"></kbd>
+      </p>
+      <!-- The words of a person in the level: a bubble over the head (ui/speechBubble.ts). -->
+      <div class="speech" id="speech" role="status" hidden>
+        <svg aria-hidden="true"><path id="speech-line" /></svg>
+        <p><b id="speech-name"></b><span id="speech-text"></span></p>
+      </div>
+      <div id="white-flash"></div>
+      <!-- The tools of a player who carries more than one, with their number keys. -->
+      <ol class="tools" id="tools" aria-label="Tools" hidden></ol>
+      <div class="ammo" id="ammo-box">
+        <p class="ammo-count"><span id="ammo"></span><span class="ammo-size" id="ammo-size"></span></p>
+        <div class="ammo-icon" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- part: end -->
+
+    <!-- Touch controls: only a touch device shows them (ui/touchControls.ts). -->
+    <div id="touch" hidden>
+      <div class="touch-zone touch-move" data-role="move"></div>
+      <div class="touch-zone touch-look" data-role="look"></div>
+      <div class="touch-stick" id="touch-stick" hidden><div class="touch-knob" id="touch-knob"></div></div>
+      <button class="touch-button touch-fire" data-role="fire" type="button">Fire</button>
+      <button class="touch-button touch-jump" data-role="jump" type="button">Jump</button>
+      <button class="touch-button touch-reload" data-role="reload" type="button">Reload</button>
+      <button class="touch-button touch-crouch" data-role="crouch" type="button">Crouch</button>
+      <button class="touch-button touch-melee" data-role="melee" type="button">Hit</button>
+      <!-- Only for a player who carries more than one tool. -->
+      <button class="touch-button touch-tool" id="touch-tool" data-role="tool" type="button" aria-label="Next tool" hidden>Next</button>
+      <!-- The special button of a module. It shows when the charge is full. -->
+      <button class="touch-button touch-special" id="touch-special" data-role="special" type="button" hidden><img id="touch-special-face" alt="" /></button>
+      <!-- On a phone, the prompt is this button. It takes the place of the HUD prompt. -->
+      <button class="touch-button touch-prompt" id="touch-interact" data-role="interact" type="button" hidden></button>
+      <button class="touch-button touch-pause" id="touch-pause" type="button" aria-label="Pause">II</button>
+    </div>
+
+    <!-- The loading screen (ui/loadingScreen.ts): it covers the game until the whole level shows. -->
+    <!-- The dip to black between the arrival of the hero and the first-person view (cinema/arrival.ts). -->
+    <div id="arrival-fade" aria-hidden="true"></div>
+
+    <section id="loading" aria-label="Loading" hidden>
+      <div class="loading-photos" id="loading-photos"></div>
+      <div class="grain" aria-hidden="true"></div>
+      <!-- What the player has to do (ui/briefing.ts). -->
+      <article class="briefing" id="briefing" hidden>
+        <img class="briefing-picture" id="briefing-picture" alt="" width="960" height="640" />
+        <div class="briefing-text">
+          <h2 id="briefing-title"></h2>
+          <p class="briefing-goal" id="briefing-goal"></p>
+          <p class="briefing-note" id="briefing-note"></p>
+        </div>
+      </article>
+      <div class="loading-bar" id="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="loading-fill" id="loading-fill"></div>
+      </div>
+    </section>
+
+    <!-- part: front -->
+
+    <!-- After Esc on the pause sheet: the game waits for a click or a key, because the browser gives the mouse lock only then. -->
+    <button class="action plate" id="resume-hint" type="button" hidden>Click to play</button>
+    <!-- The film grain of the pause sheet: over the game, under the journal. -->
+    <div class="grain grain-menu" aria-hidden="true"></div>
+    <main id="menu" hidden>
+      <!-- The pause and settings sheet is an open travel journal. Each bookmark opens one page of settings. -->
+      <div class="sheet journal">
+        <section class="journal-page journal-left">
+          <h1 id="menu-title">Paused</h1>
+          <div class="sheet-actions">
+            <button class="action plate" id="play" type="button" disabled>Resume</button>
+            <button class="action quiet" id="leave" type="button">Leave adventure</button>
+            <button class="action plate" id="settings-back" type="button" hidden>Back</button>
+            <!-- A Home Screen app has no browser reload button (ui/homeScreen.ts). -->
+            <button class="action quiet" id="reload" type="button">Reload game</button>
+          </div>
+          <p id="status" role="status"></p>
+        </section>
+
+        <section class="journal-page journal-right">
+          <div class="bookmarks" role="tablist" aria-label="Settings" aria-orientation="vertical">
+            <button class="bookmark" id="tab-controls" type="button" role="tab" aria-controls="page-controls" data-color="red">Controls</button>
+            <button class="bookmark" id="tab-game" type="button" role="tab" aria-controls="page-game" data-color="blue">Game</button>
+            <button class="bookmark" id="tab-sound" type="button" role="tab" aria-controls="page-sound" data-color="ochre">Sound</button>
+            <button class="bookmark" id="tab-picture" type="button" role="tab" aria-controls="page-picture" data-color="green">Picture</button>
+            <span class="bookmark-keys" aria-hidden="true"><span class="key" data-pad-key="previousPage">LB</span><span class="key" data-pad-key="nextPage">RB</span></span>
+          </div>
+
+          <div class="journal-entry" id="page-controls" role="tabpanel" aria-labelledby="tab-controls">
+            <h2>Controls</h2>
+            <table>
+              <thead>
+                <tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Controller</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Move</th><td>W A S D</td><td>Left stick</td></tr>
+                <tr><th scope="row">Look</th><td>Mouse</td><td>Right stick</td></tr>
+                <tr><th scope="row">Fire</th><td>Left button</td><td>Right trigger or RB</td></tr>
+                <tr><th scope="row">Melee</th><td>V</td><td>Right stick click</td></tr>
+                <!-- part: controls -->
+                <tr><th scope="row">Interact</th><td>E</td><td>B or Circle</td></tr>
+                <tr><th scope="row">Jump</th><td>Space</td><td>Y or Triangle</td></tr>
+                <tr><th scope="row">Run</th><td>Shift (hold)</td><td>A or Cross (hold)</td></tr>
+                <tr><th scope="row">Crouch</th><td>C (on and off)</td><td>Left stick click (on and off)</td></tr>
+                <tr><th scope="row">Reload</th><td>R</td><td>X or Square</td></tr>
+                <!-- tools: change tool -->
+                <tr><th scope="row">Pause</th><td>Esc</td><td>Menu or Options</td></tr>
+              </tbody>
+            </table>
+            <div class="settings">
+              <!-- The same speed turns the view with a finger (input/devices.ts). -->
+              <label for="mouse-speed"><span class="for-mouse">Mouse speed</span><span class="for-touch">Look speed</span></label>
+              <input id="mouse-speed" type="range" />
+              <output id="mouse-speed-value" for="mouse-speed"></output>
+              <label for="controller-speed">Controller speed</label>
+              <input id="controller-speed" type="range" />
+              <output id="controller-speed-value" for="controller-speed"></output>
+              <label for="rumble">Controller rumble</label>
+              <input id="rumble" type="checkbox" />
+            </div>
+          </div>
+
+          <div class="journal-entry" id="page-game" role="tabpanel" aria-labelledby="tab-game">
+            <h2>Game</h2>
+            <div class="settings">
+              <label for="difficulty">Difficulty</label>
+              <select id="difficulty"></select>
+              <label for="aim-assist">Aim assist</label>
+              <select id="aim-assist"></select>
+            </div>
+          </div>
+
+          <div class="journal-entry" id="page-sound" role="tabpanel" aria-labelledby="tab-sound">
+            <h2>Sound</h2>
+            <div class="settings">
+              <label for="music-volume">Music volume</label>
+              <input id="music-volume" type="range" min="0" max="1" step="0.05" />
+              <output id="music-volume-value" for="music-volume"></output>
+              <label for="sound-volume">Sound volume</label>
+              <input id="sound-volume" type="range" min="0" max="1" step="0.05" />
+              <output id="sound-volume-value" for="sound-volume"></output>
+            </div>
+          </div>
+
+          <div class="journal-entry" id="page-picture" role="tabpanel" aria-labelledby="tab-picture">
+            <h2>Picture</h2>
+            <div class="settings">
+              <label for="quality">Picture quality</label>
+              <select id="quality">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+              <label for="flashes">Muzzle flashes</label>
+              <select id="flashes"></select>
+              <label for="retro">Retro mode</label>
+              <input id="retro" type="checkbox" />
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Multiplayer: the door, the lobby of a room and the results (ui/lobby.ts). It uses the travel journal. -->
+    <section id="lobby" aria-labelledby="lobby-title" hidden>
+      <div class="sheet journal">
+        <section class="journal-page journal-left">
+          <!-- The cast of the comic, with the character and weapon pickers (ui/castPicker.ts), moves in here. -->
+          <div class="lobby-you" data-pages="door room">
+            <h2>The cast</h2>
+            <div class="lobby-cast" id="lobby-cast"></div>
+          </div>
+          <div class="lobby-part" data-pages="results" hidden>
+            <h2>The score</h2>
+            <p class="lobby-winner" id="lobby-winner" role="status"></p>
+            <table>
+              <thead>
+                <tr><th scope="col">Player</th><th scope="col" id="lobby-score-label"></th><th scope="col">Knockouts</th><th scope="col">Down</th><th scope="col">Room total</th></tr>
+              </thead>
+              <tbody id="lobby-scores"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="journal-page journal-right">
+          <h1 id="lobby-title">Multiplayer</h1>
+          <!-- A phone shows the room and the rules of the match on two tabs, so nothing scrolls. -->
+          <div class="lobby-tabs" role="tablist" aria-label="Room" data-pages="room" hidden>
+            <button type="button" role="tab" id="lobby-tab-room" aria-controls="lobby-who" aria-selected="true">Room <small id="lobby-tab-room-note"></small></button>
+            <button type="button" role="tab" id="lobby-tab-match" aria-controls="lobby-match" aria-selected="false">Match <small id="lobby-tab-match-note"></small></button>
+          </div>
+          <div class="lobby-body">
+            <div class="lobby-part" data-pages="door">
+              <div class="settings">
+                <label for="lobby-name">Your name</label>
+                <input class="lobby-field" id="lobby-name" type="text" enterkeyhint="done" autocomplete="off" spellcheck="false" />
+              </div>
+              <button class="action plate" id="lobby-host" type="button">Host a room</button>
+              <form class="lobby-join" id="lobby-join">
+                <div class="settings">
+                  <label for="lobby-code-input">Room code</label>
+                  <input class="lobby-field lobby-code-field" id="lobby-code-input" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" />
+                </div>
+                <button class="action plate" id="lobby-join-button" type="submit">Join the room</button>
+              </form>
+              <p class="lobby-note" id="lobby-ip-note"></p>
+              <!-- The link of a friend skips the title screen, so the age rating and the AI notice stand here too. -->
+              <div class="lobby-marks">
+                <p id="lobby-age-label" aria-label="Alterseinstufung"></p>
+                <p><span class="ai-mark">AI</span> <span>AI-generated content</span></p>
+              </div>
+            </div>
+
+            <!-- The invitation: the code, and beside it the button that sends the link. -->
+            <div class="invite" id="lobby-code-box" hidden>
+              <p class="invite-code"><span>Room code</span> <strong id="lobby-code"></strong></p>
+              <button class="share-slip invite-slip" id="lobby-invite" type="button" aria-live="polite">
+                <span class="share-slip-label" id="lobby-invite-label"></span>
+                <span class="share-slip-note" id="lobby-invite-note"></span>
+              </button>
+            </div>
+
+            <div class="lobby-part" id="lobby-who" data-pages="room" hidden>
+              <!-- One seat for each player, then the open seats. -->
+              <div class="seats">
+                <ul id="lobby-players" role="list" aria-label="Players"></ul>
+                <ul id="lobby-open-seats" role="list" aria-label="Open seats"></ul>
+              </div>
+            </div>
+
+            <div class="lobby-part" id="lobby-match" data-pages="room" hidden>
+              <h2>The match</h2>
+              <fieldset class="lobby-setup" id="lobby-setup">
+                <label>Mode <select id="lobby-mode"></select></label>
+                <label>Map <select id="lobby-level"></select></label>
+                <p class="lobby-rule" id="lobby-rule"></p>
+                <label hidden>Difficulty <select id="lobby-difficulty"></select></label>
+                <label>Time <select id="lobby-minutes"></select></label>
+                <label>Weapons <select id="lobby-weapons"></select></label>
+                <label class="lobby-check"><input id="lobby-one-hit" type="checkbox" /> One-hit knockouts</label>
+              </fieldset>
+            </div>
+
+            <div class="lobby-part" data-pages="results" hidden>
+              <h2>In the evening edition</h2>
+              <ul class="lobby-awards" id="lobby-awards"></ul>
+            </div>
+          </div>
+
+          <p class="lobby-status" id="lobby-status" role="status"></p>
+          <div class="sheet-actions lobby-actions">
+            <button class="action quiet" id="lobby-back" type="button">Back</button>
+            <button class="action quiet" id="lobby-change" type="button" hidden>Change match</button>
+            <button class="action plate" id="lobby-start" data-pages="room results" type="button" hidden>Start match</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- An iPhone browser hides its bars only after a swipe (ui/fullScreen.ts). -->
+    <section id="swipe-sheet" aria-labelledby="swipe-title" hidden>
+      <svg class="swipe-arrow" viewBox="0 0 48 72" width="48" height="72" aria-hidden="true"><path d="M24 68V8M6 26 24 8l18 18" /></svg>
+      <h2 id="swipe-title">Swipe up to fill the screen</h2>
+      <button class="swipe-skip" id="swipe-skip" type="button">Close warning</button>
+      <button class="maker-close swipe-close" id="swipe-close" type="button" aria-label="Close warning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8" /></svg></button>
+    </section>
+
+    <!-- The keyboard on the screen for a controller (ui/padKeyboard.ts). -->
+    <section id="pad-keyboard" aria-labelledby="pad-keyboard-title" hidden>
+      <h2 id="pad-keyboard-title"></h2>
+      <p id="pad-keyboard-value" role="status"></p>
+      <div id="pad-keyboard-keys"></div>
+    </section>
+
+    <!-- What the controller buttons do in the open menu (ui/padHints.ts). -->
+    <p class="hints" id="pad-hints" aria-hidden="true" hidden></p>
+
+    <button id="legal-button" type="button" aria-label="Imprint, privacy, licenses and AI content" aria-haspopup="dialog">
+      <span class="legal-mark" aria-hidden="true">i</span><span class="legal-pad" data-pad-key="info" aria-hidden="true">View</span>
+    </button>
+    <dialog id="legal" aria-labelledby="legal-title">
+      <h2 id="legal-title">Legal information</h2>
+      <div class="legal-tabs">
+        <button type="button" data-page="imprint">Imprint</button>
+        <button type="button" data-page="privacy">Privacy</button>
+        <button type="button" data-page="licenses">Licenses</button>
+        <button type="button" data-page="ai">AI content</button>
+        <button type="button" id="legal-close">Close</button>
+      </div>
+      <div id="legal-body" tabindex="0"></div>
+      <p id="legal-version"></p>
+    </dialog>
+
+    <p id="load-error" role="alert" hidden></p>
+    <p id="error" role="alert" hidden></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

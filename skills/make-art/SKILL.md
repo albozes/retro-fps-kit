@@ -1,0 +1,95 @@
+---
+name: make-art
+description: Make the art of the game - textures, props, weapon and tool models, skies, the finished look of a level - with Blender and an image or 3D generator. Use before each task with a texture, a model, Blender or image generation. For people use make-character.
+---
+
+# Art
+
+## Pages of this skill
+
+| Page | For |
+|---|---|
+| this one | The rules, a texture, a prop, a weapon, a sky |
+| `level-art.md` | The finished look of a level |
+| `generators.md` | What an image or 3D generator must do, and how to ask for money |
+| `magnific.md` | Magnific, the generator that is tested with this kit |
+
+## Rules
+
+1. Grey first. Make art only for things that are fun already.
+2. The person decides the look. Agree on one style picture for the whole game first (`art/reference/`). Use it for each prompt.
+3. Show the picture, get a yes, then make the 3D model. A picture is cheap, a model is not.
+4. The style of this kind of game: strong simple shapes, few triangles, small painted textures with clear light and dark parts. A real console of that time had less. Do not add detail that nobody sees at play distance.
+5. Sizes and triangles: `assets` in `game/data/budgets.json`. The export stops above them. Do not raise a limit to pass.
+6. No text, logos or known brands in a texture. Ask before you add a sign or a joke.
+7. Write each prompt, its cost and the result in `art/prompts/<name>.md`. The next picture then fits.
+
+## Where files go
+
+| File | Folder |
+|---|---|
+| Blender source | `art/blender/<type>/<name>.blend` |
+| Generated model, unchanged | `art/generated/<type>/<name>_raw.glb` |
+| Large texture and its game size | `art/textures/<group>/<name>/` |
+| Finished model | `game/assets/models/<type>/<name>.glb`. Only the export writes here |
+| Picture that the data names (sky, skin) | `game/assets/textures/...` |
+
+`<type>`: `characters`, `weapons`, `props`, `plants`, `level_parts`, `levels`, `vehicles`, `animals`.
+
+## Blender
+
+You control the open Blender with its MCP add-on.
+
+- Before you open a file: is the open one saved? Ask the person when it is not. Never throw away open work.
+- Run the scripts of the kit: `runpy.run_path("<kit>/tools/blender/<script>.py")["<function>"](...)`. `<kit>` is the full path of `kit/`. The top of each script says how to use it.
+- Load a file, work and render in separate calls. In one call, the picture is empty or the export fails.
+- Meters. The game (x, y, z) is Blender (x, -z, y). North is +y.
+- Names: letters, digits, `_` and `-`. No dots. Put the asset into a collection with its name. Cameras, lights and guides stay outside.
+- Export: `...export_glb.py` `["run"]("<type>", "<name>")`. It checks first and names each fault. Correct the fault, not the check.
+- No render or bake of more than 5 minutes.
+- No answer from Blender: ask the person to open it and to start the add-on.
+
+## A texture for walls, floors, ground
+
+1. Prompt: the material, "seamless, tileable, straight from the front, flat even light, no shadows, no frame", and the style picture as a reference "only for the painting style and the colors". 1024 px.
+2. `python3 -I kit/tools/textures/tile.py check <image> --out review/textures/<name>.png`. Look at the grid of 3 x 3 too.
+3. A seam: `tile.py blendedges` for earth, grass, bark. `tile.py soften` when the edge is in a joint of stones. `tile.py flatten` for a bright side.
+4. `tile.py resize <image> <out> 512`.
+5. Normal map: `python3 -I kit/tools/textures/normal.py fromcolor <texture> <name>_normal_512.png`. It makes flat walls look rich.
+6. One tile covers 3 m.
+
+Marks (moss, dirt, cracks, leaves): a picture with a transparent background, then `decal.py prep`. In Blender, a flat quad 2 cm in front of the surface.
+Fire, sparks, glow: a picture on pure black. The game adds it to what is behind.
+
+## A prop
+
+Simple shapes (crate, table, pipe, shelf): build in Blender and use the textures of the level. Complex shapes (statue, machine): generate from a picture, then reduce.
+
+1. Origin on the floor, in the middle. Real size.
+2. A prop that stands in one level only belongs into the model of that level (`level-art.md`).
+3. Holes in a generated model: `kit/tools/blender/hole_view.py` draws them red.
+
+## A weapon or a tool
+
+1. Picture: exactly from the right side, the whole thing, plain grey background, no hand. Realistic proportions and working parts. Yes from the person.
+2. 3D model from it. Save as `art/generated/weapons/<name>_raw.glb`.
+3. In Blender, `kit/tools/blender/prep_weapon.py`, each step in its own call, first an empty file:
+   - `load(name, length in meters, <path for the texture>)` sets the size and the triangles.
+   - Shell: `tile.py resize` to 512 into `art/textures/weapons/<name>/`.
+   - `side_view(name, png)`, then `side_grid.py` draws a centimeter grid on it. Read three points: the middle of the right hand on the grip, the wrist of the left hand, the end of the barrel.
+   - `finish(name, texture, grip, grip_l, muzzle)`.
+   - `close_holes(name)`, then look at it with `hole_view.py`.
+4. Export: `run("weapons", name)`.
+5. `"model": "weapons/<name>"` in `game/data/weapons.json`.
+6. Look at both views: `npm run look -- --weapon <name>`, and a second person who holds it.
+7. A long gun, or a hand that looks wrong: `kit/tools/grip/README.md`.
+
+A tool like a wrench goes the same way. Its `muzzle` is the end that works.
+
+## A sky
+
+1. Picture as wide as possible (21:9), 360 degrees, the horizon exactly in the middle, one even color at the top.
+2. `python3 -I kit/tools/textures/sky.py fit <raw> <out> 2048`, then `sky.py pole <out> <out2>`. Check left and right: `tile.py check <out2> --axis x`.
+3. Save as `game/assets/textures/sky/<name>.jpg`.
+4. `game/data/view/sky.json`: `"<name>": { "image": "sky/<name>.jpg", "sunU": 0.3, "fog": "#9bac97", "rings": [] }`. `sunU` is the place of the sun from left (0) to right (1). `fog` is the color of the horizon.
+5. Name it in `docs/levels/<id>.art.json` (`level-art.md`). Space, sea and night skies work the same way.

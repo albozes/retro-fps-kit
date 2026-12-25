@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flash lab</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #eee; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #bar { position: fixed; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+      #bar[hidden] { display: none; }
+      .row { display: flex; gap: 4px; align-items: center; }
+      .row span { width: 64px; opacity: 0.7; }
+      button { font: inherit; padding: 4px 9px; border: 1px solid #555; border-radius: 4px; background: #222c; color: #eee; cursor: pointer; }
+      button[aria-pressed="true"] { background: #e8b04a; color: #111; border-color: #e8b04a; }
+      #fire { font-weight: 600; }
+      #help { opacity: 0.6; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="bar">
+      <div class="row" id="weapons"><span>Weapon</span></div>
+      <div class="row" id="styles"><span>Style</span></div>
+      <div class="row" id="views"><span>View</span></div>
+      <div class="row" id="grounds"><span>Light</span></div>
+      <div class="row" id="speeds"><span>Speed</span></div>
+      <div class="row"><span></span><button id="fire" type="button">Fire</button><button id="hold" type="button" aria-pressed="false">Hold fire</button></div>
+      <p id="help">Space: fire. H: hold fire. Slow speeds show the frames of a flash.</p>
+    </div>
+    <script type="module" src="/src/fxlab.ts"></script>
+  </body>
+</html>

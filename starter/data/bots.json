@@ -1,0 +1,157 @@
+{
+  "navigation": {
+    "cellMeters": 0.5,
+    "maxDropMeters": 1.3,
+    "maxExpandedNodes": 6000,
+    "repathSeconds": 0.6,
+    "waypointReachMeters": 0.45,
+    "lookAheadNodes": 12,
+    "stuckSeconds": 0.6,
+    "steerPerSecond": 5
+  },
+  "spacing": { "bodyMeters": 0.8, "avoidMeters": 1.8, "avoidWeight": 0.9 },
+  "senses": {
+    "thinkEveryTicks": 6,
+    "sightMeters": 34,
+    "guardFieldOfViewDegrees": 120,
+    "alertFieldOfViewDegrees": 200,
+    "hearShotsMeters": 32,
+    "hearErrorShare": 0.1,
+    "shoutMeters": 8,
+    "hearWaterMeters": 10,
+    "splashEverySeconds": 0.4,
+    "hearRunMeters": 6,
+    "forgetSeconds": 16
+  },
+  "reaction": {
+    "spotSeconds": 1.1,
+    "spotSecondsNear": 0.65,
+    "nearMeters": 8,
+    "suspiciousWaitSeconds": 1.4,
+    "blinkSeconds": 0.4,
+    "holdSeconds": [1.0, 2.2],
+    "guessSeconds": 0.6,
+    "hearSeconds": [0.25, 0.8],
+    "searchSeconds": 9,
+    "lookSeconds": 1.4,
+    "glanceSeconds": [2.5, 6.0]
+  },
+  "aim": {
+    "turnRadiansPerSecond": 5.5,
+    "turnEasePerSecond": 9,
+    "driftPerSecond": 7,
+    "chestHeight": 1.15,
+    "headHeight": 1.6,
+    "headShare": 0,
+    "startErrorDegrees": 9,
+    "settledErrorDegrees": 2.4,
+    "settleSeconds": 2.5,
+    "moveErrorDegreesPerMeterPerSecond": 0.35,
+    "fireWithinDegrees": 2.5,
+    "shotPauseSeconds": [0.9, 1.5],
+    "burstShots": [1, 2]
+  },
+  "combat": {
+    "preferMeters": [7, 16],
+    "backOffMeters": 3.5,
+    "standSeconds": [1.8, 3.6],
+    "stayPenalty": 2,
+    "standRadii": [2, 3.5, 5],
+    "moveSeconds": 2.5,
+    "allyMeters": 2.5,
+    "coverRadii": [1.5, 3, 4.5, 6],
+    "coverSeconds": [1.5, 3.0],
+    "huntSpeed": 0.65,
+    "runMeters": 10,
+    "huntersPerTarget": 2,
+    "holdShare": 0.5,
+    "holdMeters": 7,
+    "roamMeters": 22,
+    "retreatHealth": 35,
+    "retreatsPerFight": 1,
+    "hideAfterTurn": false,
+    "runToStand": false,
+    "shootersPerTarget": 1,
+    "fireTokenSeconds": [2.0, 3.5],
+    "tokenRestSeconds": 1.2,
+    "handoverSeconds": 0.6
+  },
+  "shots": {
+    "_": "A head hit of a bot counts as a body hit. A bot shot on a player does `damageScale` of the weapon damage (the difficulty sets it), so a player feels several hits before a death. Player against player keeps the weapon rules.",
+    "headHitsAs": "body",
+    "damageScale": 0.7
+  },
+  "bodies": {
+    "_": "A dead bot lies on its back (death clip): from `fromMeters` in front of its feet point to `toMeters` behind it. At a death, the sim turns the body in steps of `stepDegrees` until it keeps `clearMeters` from each other lying body and from walls. Without a free turn, the body may slide up to `slideMeters` to a walkable place. The turn and the slide take `turnSeconds`.",
+    "fromMeters": -0.3,
+    "toMeters": 1.6,
+    "clearMeters": 0.6,
+    "stepDegrees": 20,
+    "slideMeters": 1.0,
+    "turnSeconds": 0.6
+  },
+  "styles": {
+    "_": "Fighting styles. A guard gets one from the open view at its post (botStyles.ts): `shares` of the guards with the longest view are marksmen, the shortest view gives rushers, the middle is nervous. `style=<id>` on an enemy of the level sets it by hand. `combat` and `reaction` replace the values above. `aimScale` multiplies the aim values of the difficulty. `retreatShare`: the guard hides below this share of its start health.",
+    "shares": { "marksman": 0.3, "rusher": 0.4 },
+    "view": { "rays": 13, "halfAngleDegrees": 60, "maxMeters": 34 },
+    "kinds": {
+      "rusher": {
+        "combat": {
+          "preferMeters": [3, 7],
+          "backOffMeters": 1.5,
+          "standSeconds": [0.7, 1.4],
+          "stayPenalty": 0.5,
+          "standRadii": [3, 5, 7],
+          "holdShare": 0,
+          "huntSpeed": 0.9,
+          "runMeters": 4,
+          "runToStand": true
+        },
+        "reaction": { "holdSeconds": [0.3, 0.7] },
+        "aimScale": { "startErrorDegrees": 1.15, "settledErrorDegrees": 1.25 },
+        "retreatShare": 0
+      },
+      "marksman": {
+        "combat": { "preferMeters": [15, 30], "backOffMeters": 7, "standSeconds": [4, 7], "stayPenalty": 4, "holdShare": 1, "holdMeters": 6 },
+        "reaction": {},
+        "aimScale": { "turnRadiansPerSecond": 0.7, "settledErrorDegrees": 0.55, "settleSeconds": 1.3, "shotPauseSeconds": 1.6 },
+        "retreatShare": 0.5
+      },
+      "nervous": {
+        "combat": {
+          "preferMeters": [9, 20],
+          "standSeconds": [0.8, 1.6],
+          "coverRadii": [3, 5, 7, 10],
+          "coverSeconds": [2, 4],
+          "retreatsPerFight": 3,
+          "hideAfterTurn": true,
+          "runToStand": true
+        },
+        "reaction": {},
+        "aimScale": { "settledErrorDegrees": 1.9, "shotPauseSeconds": 0.7 },
+        "retreatShare": 0.99
+      }
+    }
+  },
+  "difficulty": {
+    "_": "The values above are `normal`. A difficulty changes only the values it gives. `health` is the health of each bot (without it, the character health). The first values were far too hard. `hard` keeps them.",
+    "default": "normal",
+    "levels": {
+      "easy": {
+        "health": 50,
+        "shots": { "damageScale": 0.55 },
+        "senses": { "shoutMeters": 6 },
+        "reaction": { "spotSeconds": 1.4, "spotSecondsNear": 0.9 },
+        "aim": { "startErrorDegrees": 14, "settledErrorDegrees": 5, "settleSeconds": 3.5, "shotPauseSeconds": [1.8, 3.0], "burstShots": [1, 1] }
+      },
+      "normal": { "health": 60 },
+      "hard": {
+        "senses": { "shoutMeters": 14 },
+        "reaction": { "spotSeconds": 0.55, "spotSecondsNear": 0.3 },
+        "aim": { "startErrorDegrees": 6, "settledErrorDegrees": 1.8, "settleSeconds": 1.6, "shotPauseSeconds": [0.8, 1.4] },
+        "combat": { "shootersPerTarget": 2, "handoverSeconds": 0.4 },
+        "shots": { "damageScale": 0.85 }
+      }
+    }
+  }
+}

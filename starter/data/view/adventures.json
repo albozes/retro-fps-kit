@@ -1,0 +1,13 @@
+{
+  "_": "The missions, in the order of the front screen. mission.id: the key of targetTimes.json. mission.mode: a mode of modes.json. mission.level: a level of data/levels. The own screens of a game can use label, coverText, cover, hudTheme and photo.",
+  "adventures": [
+    {
+      "id": "start",
+      "label": "Start",
+      "coverText": "Start",
+      "cover": "start",
+      "hudTheme": "plain",
+      "mission": { "id": "start", "mode": "mission", "title": "The grey room", "level": "start", "photo": 1, "brief": "Repair the machine, open the door and reach the light square." }
+    }
+  ]
+}

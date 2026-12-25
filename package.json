@@ -1,0 +1,37 @@
+{
+  "name": "retro-fps-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "starter"
+  ],
+  "scripts": {
+    "dev": "vite --config packages/client/vite.config.ts --port 5190 --open",
+    "build": "vite build --config packages/client/vite.config.ts",
+    "starter": "vite build --config packages/client/vite.config.ts --logLevel warn && vite preview --config packages/client/vite.config.ts --open",
+    "new": "node tools/new/create.mjs",
+    "check": "node tools/check.ts",
+    "look": "node tools/look.ts",
+    "cert": "node tools/cert.ts",
+    "host": "npm run build && node packages/server/src/main.ts --lan",
+    "typecheck": "tsc -p packages/sim && tsc -p packages/sim/tsconfig.test.json && tsc -p packages/client && tsc -p packages/server && tsc -p packages/signal && tsc -p .",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm run check && npm test && node tools/new/try.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
+    "meshoptimizer": "1.1.1",
+    "sharp": "0.35.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

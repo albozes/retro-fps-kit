@@ -1,0 +1,41 @@
+{
+  "style": "comic",
+  "choices": ["soft", "comic"],
+  "styles": {
+    "comic": { "atlas": "hard", "flashBlend": "add", "sizeScale": 1 },
+    "inked": { "atlas": "ink", "flashBlend": "normal", "sizeScale": 1.05 },
+    "soft": { "atlas": "soft", "flashBlend": "add", "sizeScale": 1.35 }
+  },
+  "firstPersonScale": 0.75,
+  "lights": 2,
+  "tiles": { "starA": 0, "starB": 1, "flame": 2, "puff": 3, "streak": 4, "twinkle": 5, "ring": 6, "glow": 7 },
+  "weapons": {
+    "default": {
+      "light": { "color": "#ffb35c", "intensity": 5, "distance": 7, "seconds": 0.06 },
+      "layers": [
+        {
+          "render": "billboard",
+          "blend": "flash",
+          "tiles": ["starA", "starB"],
+          "count": [1, 1],
+          "life": [0.05, 0.05],
+          "size": [0.16, 0.2],
+          "grow": [0.7, 1.1],
+          "color": "#fff4d2",
+          "fade": "#ffa040"
+        },
+        {
+          "render": "cross",
+          "blend": "flash",
+          "tiles": ["flame"],
+          "count": [1, 1],
+          "life": [0.05, 0.05],
+          "size": [0.2, 0.24],
+          "grow": [0.6, 1.1],
+          "color": "#ffd27a",
+          "fade": "#ff6a1a"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "_": "Shots that fly as a visible thing: the part \"load\" of the weapon model. metersPerSecond: for a rocket, the same speed as `rocket` in game/data/weapons.json (a test compares them). A harpoon hits at once in the rules, so its flight is short.",
+  "bursts": 4,
+  "waitForBurstSeconds": 0.6,
+  "weapons": {}
+}

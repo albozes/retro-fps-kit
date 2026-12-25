@@ -1,0 +1,19 @@
+{
+  "_": "The multiplayer match (versus.ts, room.ts). switches: rules that a rule module of the game reads (VersusSetup.switches), each with a check box in the lobby. A mission does not have them. modes: goal is what scores. target: the score that ends the match (0: only the timer). weapons 'own': each player brings the picked weapon and the weapon spots work. ladder: the weapons of the Weapon Ladder in order. levels: four spawn points and the place of the film, from tools/levels/versus_spawns.ts. missionPoints: Press Corps, the points for each guard (guard) and for the player who wins the mission (goal). The scoreboard of a room counts the same in each mode: guard for each knockout, goal for the mission or the win. nearMeters: a random spawn avoids points with a player this near. protectSeconds: no damage after a spawn, until the first shot. film: distances in meters, times in seconds.",
+  "defaults": { "mode": "deathmatch", "level": "start", "minutes": 5, "weapons": "own", "oneHit": false, "switches": {}, "difficulty": "normal" },
+  "switches": [],
+  "minutes": [3, 5, 10],
+  "modes": { "team": {"goal": "mission", "target": 0}, "deathmatch": {"goal": "knockouts", "target": 15}, "last": {"goal": "lives", "target": 0, "lives": 3} },
+  "missionPoints": { "guard": 100, "goal": 200 },
+  "nearMeters": 12,
+  "protectSeconds": 1.5,
+  "film": { "reachMeters": 1.3, "reachHeightMeters": 1.6, "dropWaitSeconds": 0.6, "homeSeconds": 20 },
+  "nameLength": 14,
+  "ladder": ["blaster"],
+  "levels": {
+    "start": {
+      "spawns": [{"position": [-5, 0, 6], "yaw": 0}, {"position": [5, 0, 6], "yaw": 0}, {"position": [-5, 0, -14], "yaw": 3.14}, {"position": [5, 0, -14], "yaw": 3.14}],
+      "film": [0, 0, -4]
+    }
+  }
+}

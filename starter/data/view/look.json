@@ -1,0 +1,72 @@
+{
+  "verticalFieldOfView": 56,
+  "maxAspect": 2.4,
+  "wallMetersPerTile": 3,
+  "stoneBlocks": {
+    "_": "Block walls without a visible repeat (view/stoneBlocks.ts). maxStretch: how far a block picture may stretch to fit on another block. splitWidth: a block at least this wide (parts of the 3 m tile) can become two blocks. splitChance: the part of these blocks that do. splitShift: the largest shift of the new joint from the middle, in parts of the block. sootBlock: this block has soot in the second texture that goes over its joint. The soot shows at its own place only. light and warm: the largest random change of brightness and color per block.",
+    "maxStretch": 1.3,
+    "splitWidth": 0.35,
+    "splitChance": 0.4,
+    "splitShift": 0.08,
+    "sootBlock": 10,
+    "light": 0.16,
+    "warm": 0.03,
+    "materials": []
+  },
+  "unfinishedGlow": 0.3,
+  "fogStartPart": 0.45,
+  "fog": "#b9c0c2",
+  "light": {
+    "sky": "#ffffff",
+    "ground": "#77705f",
+    "ambient": 2.5,
+    "sun": 1.7,
+    "sunPosition": [5, 12, 3],
+    "shadowRadius": 20,
+    "shadowEdgeMeters": 0.12,
+    "bounce": {
+      "_": "Light from below, as from a sunlit floor. Only faces that look down get it (ceilings, lintels), so roofed rooms do not go black. Walls and floors stay the same.",
+      "color": "#f2dcbc",
+      "intensity": 1.1
+    }
+  },
+  "levelColors": { "floor": "#8d8d88", "wall": "#a5a8a8", "cover": "#74797c", "crate": "#94826a", "platform": "#7f8785", "step": "#969c99" },
+  "levelModels": {},
+  "gridColor": "#7b7b77",
+  "weaponColor": "#3b4046",
+  "clothTint": {
+    "_": "Each villain in a level gets one of these colors on its clothes. The tint multiplies the texture color. Skin, leather and red cloth keep their color: a texel counts as cloth when its red minus green, relative to its brightest channel, is below `warmFrom`, and as skin above `warmTo` (linear color).",
+    "colors": ["#8f9298"],
+    "warmFrom": 0.18,
+    "warmTo": 0.32
+  },
+  "weaponTints": {
+    "_": "Slight color changes of the weapons for each enemy group. The color multiplies the texture. characters: the start of the character ids. share: how much of the change a weapon gets (default 1). The Baby Blue stays blue for each player. The main characters have own paint and get no tint.",
+    "groups": [],
+    "share": {}
+  },
+  "weaponViewOffsets": {},
+  "firstPerson": {
+    "weaponPosition": [0.16, -0.15, -0.52],
+    "bodyOffset": [0, 0, -0.08],
+    "handScale": 0.85,
+    "elbowDownWeight": 0.3,
+    "triggerFinger": [
+      { "bone": "index_01_r", "axis": [1, 0, 0], "degrees": -35 },
+      { "bone": "index_02_r", "axis": [1, 0, 0], "degrees": -30 },
+      { "bone": "index_03_r", "axis": [1, 0, 0], "degrees": -20 }
+    ],
+    "stances": {}
+  },
+  "tracerColor": "#fff1b8",
+  "hitColor": "#ffffff",
+  "impactColor": "#d8d3c4",
+  "woundColor": "#f2d544",
+  "levelMerge": {
+    "_": "Static level meshes merge by material into grid cells when the level loads (levelMerge.ts). Smaller view cells cull better, larger cells give fewer draw calls. The opaque shadow casters merge in larger cells. keep: the start of the names of the objects that a module or a film moves, so they stay separate.",
+    "chunkMeters": 16,
+    "shadowChunkMeters": 64,
+    "keep": []
+  },
+  "thirdPerson": { "holds": {} }
+}

@@ -1,0 +1,8 @@
+{
+  "socketPath": "/ws",
+  "signalPath": "/signal",
+  "maxMessageBytes": 2048,
+  "maxBufferedBytes": 1000000,
+  "pingSeconds": 5,
+  "loopMilliseconds": 4
+}

@@ -1,0 +1,59 @@
+{
+  "_": "Texts of multiplayer (ui/lobby.ts, ui/awards.ts). invite: the label and the small line of the invite button in each state. message: the text beside the link in a share sheet. modes: the ids of game/data/versus.json. line: what the HUD says under the clock. {n}: the score, {steps}: the steps of the ladder, {name}: a player. awards: the player with the highest value of `field` gets the award, when it is at least `least` and nobody else has the same value. One award for each player. None of them changes the score.",
+  "modes": {
+    "team": { "name": "Team", "rule": "One team against the opponents of the level.", "score": "Points" },
+    "deathmatch": { "name": "Deathmatch", "rule": "Everyone for themselves. The most knockouts win.", "score": "Knockouts" },
+    "last": { "name": "Last One Standing", "rule": "Three lives each. The last one on their feet wins.", "score": "Lives" }
+  },
+  "line": {
+    "race": "All clear! Go to the goal!",
+    "back": "Back with the team in {n}",
+    "ownFilm": "You have the film!",
+    "film": "{name} has the film",
+    "freeFilm": "Get the film!",
+    "ladder": "Weapon {n} of {steps}",
+    "lives": "Lives left: {n}",
+    "out": "You are out. Enjoy the show!"
+  },
+  "quiet": "No awards this time.",
+  "ipShown": "Players connect directly, which reveals your IP. Play with people you know.",
+  "ipHidden": "Other players can't see your IP.",
+  "localLink": "This address works only on this computer. Start the game with \"npm run host\" to invite other devices.",
+  "invite": {
+    "ask": ["Invite friends", "Send them a link to this room"],
+    "sent": ["Invite sent!", "They tap the link and join"],
+    "copied": ["Link copied!", "Now paste it to a friend"],
+    "failed": ["Copy it by hand", "The link is below"],
+    "message": "Join my room! The code is {code}. The game is free and runs in your browser.",
+    "byHand": "The browser did not copy the link. Send this to your friends:",
+    "showSeconds": 5
+  },
+  "friendsRoom": "Your friend's room",
+  "openSeat": "Open seat",
+  "players": "{n} of {all} players",
+  "waiting": "Waiting for {name}",
+  "leave": "Leave room",
+  "closeRoom": "Close for all?",
+  "closeRoomWhy": "You are the host. When you leave, the room closes for everybody. Press again to leave.",
+  "ownWeapons": "Your own weapon",
+  "teamWinner": { "own": "You have the most points!", "one": "{name} has the most points!", "draw": "The most points: {names}" },
+  "scoresButton": "See the points",
+  "ladderWeapons": "The ladder hands out the weapons.",
+  "oneWeapon": "Everybody carries the {name}.",
+  "down": "{name} is down",
+  "resultsSeconds": 2.5,
+  "ends": {
+    "noRoom": "No room has this code. Check the code with your friend.",
+    "full": "This room is full. Four players can play together.",
+    "hostLeft": "The host closed the room.",
+    "noService": "The room service does not answer. Check your internet connection and try again.",
+    "noPath": "The two devices cannot reach each other. Try the same Wi-Fi, or let another player host.",
+    "lost": "The room stopped because of a fault. Host a new room.",
+    "version": "You and your friend have different versions of the game. Reload the page on both devices.",
+    "badMessage": "The room did not understand your game. Reload the page."
+  },
+  "awards": [
+    { "field": "knockouts", "least": 3, "title": "Most knockouts", "text": "{n} knockouts" },
+    { "field": "heads", "least": 2, "title": "Best aim", "text": "{n} hits on the head" }
+  ]
+}

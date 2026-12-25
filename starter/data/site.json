@@ -1,0 +1,9 @@
+{
+  "_": "The public place of the game, for `npm run release`. url: the web address of the game folder, with https:// and a slash at the end. The preview of a shared link needs it. Empty: the release has no preview. picture: the file of the preview picture in public/ (1200 x 630 px). alt: what the picture shows, in words. genre: for search engines.",
+  "url": "",
+  "picture": "share.jpg",
+  "alt": "",
+  "genre": [
+    "First-person shooter"
+  ]
+}

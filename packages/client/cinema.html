@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cinema</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #error { position: fixed; inset: 0 0 auto; margin: 0; padding: 8px; background: #700; color: #fff; font: 14px system-ui, sans-serif; white-space: pre-wrap; }
+      #error:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <!-- The page for a film tool: it plays scenes of the game frame by frame (src/cinema/api.ts). Dev only: the build of the game does not contain it. -->
+    <canvas id="view"></canvas>
+    <p id="error"></p>
+    <script type="module" src="/src/cinema/page.ts"></script>
+  </body>
+</html>

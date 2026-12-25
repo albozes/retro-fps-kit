@@ -1,0 +1,54 @@
+{
+  "flashSeconds": 0.12,
+  "tracerSpeed": 220,
+  "tracerLength": 3,
+  "tracerWidth": 0.035,
+  "particleSeconds": 0.45,
+  "particleSpeed": 3.2,
+  "particleGravity": 9,
+  "impactParticles": 5,
+  "hitParticles": { "head": 14, "body": 8, "limb": 5 },
+  "weaponKickSeconds": 0.13,
+  "weaponKickMeters": 0.07,
+  "weaponKickRadians": 0.14,
+  "viewKickRadians": 0.012,
+  "weaponKickScale": { "_": "The kick of each weapon, as a factor of the three kick values above. A weapon without an entry has 1. It moves the view only." },
+  "deathViewDrop": 1.25,
+  "stairView": { "smoothSeconds": 0.07, "airSettleSeconds": 0.05, "snapMeters": 1.0 },
+  "hitMarkerSeconds": 0.18,
+  "killMarkerSeconds": 0.5,
+  "damageFlashSeconds": 0.6,
+  "damageFlashStrength": 0.9,
+  "damageDirectionSeconds": 1.1,
+  "miniMap": {
+    "_": "radiusMeters: from the player to the border. floorMeters: a floor with less height difference than this is bright. fogMeters: the player discovers the floor that it sees within this distance. looksPerFrame: the sight tests for it in each frame. alertSeconds: a guard that shoots or spots the player shows for this time. markShare: the size of a mark, as a part of the map. areaMeters: the side of the square of floor around the player that the map knows; a worker makes it from the walk grid (a large level has millions of cells). askAheadMeters: the next area is asked this far before the player needs it.",
+    "areaMeters": 96,
+    "askAheadMeters": 8,
+    "radiusMeters": 18,
+    "fogMeters": 14,
+    "looksPerFrame": 12,
+    "floorMeters": 2,
+    "pixelsPerMeter": 8,
+    "otherFloorOpacity": 0.3,
+    "alertSeconds": 3,
+    "markShare": 0.045
+  },
+  "guardMark": {
+    "_": "The red triangle over a leftover guard: the height of its tip above the feet. nameMeters: the name of a teammate.",
+    "heightMeters": 1.98,
+    "nameMeters": 2.05,
+    "crouchDropMeters": 0.6
+  },
+  "woundedEdge": {
+    "_": "A red edge that grows as health drops. No health number. from: the health part where it starts. strength: opacity at no health.",
+    "from": 0.9,
+    "strength": 0.9
+  },
+  "loweredWeapon": {
+    "_": "The pose of the weapon while the player is not allowed to fight (`lowered` in the sim): offset from the home place in meters, nose down by pitchDegrees, turned to the left by yawDegrees: a low hold across the body. A turn straight down lifts the stock of a long gun into the view.",
+    "offset": [0.05, -0.08, -0.08],
+    "pitchDegrees": 24,
+    "yawDegrees": 58,
+    "seconds": 0.7
+  }
+}

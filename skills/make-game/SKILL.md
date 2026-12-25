@@ -1,0 +1,108 @@
+---
+name: make-game
+description: Change what happens in the game and what it says - weapons, tools, doors, machines, goals, enemies, characters as data, missions, difficulty, multiplayer, texts, menus, own rules. Use before each change in game/data, game/rules or game/client.
+---
+
+# Rules, data and screens
+
+Most changes are data. Write code only when data cannot say it.
+
+Each data file explains its own fields in the entry `"_"` at its top. Read that entry before you change a file. `npm run check` finds wrong fields and names that do not exist.
+
+## The model
+
+Everything in the hand is a tool. A weapon is a tool that does damage.
+
+- A **tool** has an effect: `damage`, `repair`, or any word that you choose.
+- An **object** in a level accepts one effect. A door accepts `operate`, which is the empty hand.
+- A **goal** of a level watches: an object is done, all enemies are down, or a player reaches a place.
+
+A new effect needs no code. Give the same word to a tool and to an object.
+
+## Where to change what
+
+| Wish | File |
+|---|---|
+| Weapon or tool: damage, speed, magazine, range, effect | `data/weapons.json` |
+| Person: health, speed, start weapon, look | `data/characters.json` |
+| Door, machine, switch: which effect, how much work | `data/objects.json` |
+| Its texts, its color | `data/view/objects.json` |
+| Goals, enemies, things in a level | the layout file (`make-level`) |
+| Gravity, jump, run, crouch | `data/movement.json` |
+| How the enemies see, aim and move, and the levels of difficulty | `data/bots.json` |
+| Game modes, health that comes back, checkpoints | `data/modes.json` |
+| Multiplayer: maps, points, time | `data/versus.json` |
+| How many tools a player carries, the name of the game | `data/game.json` |
+| The list of missions | `data/view/adventures.json`, `briefings.json`, `targetTimes.json` |
+| Aim, light, colors of plain things | `data/view/look.json` |
+| Sky and fog | `data/view/sky.json` |
+| Sounds of events | `data/view/sfx.json` (`make-sound`) |
+| Colors and fonts of the screens | `data/theme.css` |
+
+## A new weapon
+
+1. Add an entry to `weapons` in `data/weapons.json`. Copy `blaster` and change it. All possible fields with an explanation: `WeaponData` in `kit/packages/sim/src/catalog.ts`. Special ones: `rocket` (a slow shot that bursts), `chargeSeconds`, `falloff`, `bloom`, `hands: 2` (a long gun), `knockback`.
+2. Give it to somebody: `weapon` or `tools` in `characters.json`, or a line `weapon <id> ...` in a layout.
+3. Try it: `?weapon=<id>`. Compare it with the others: `node kit/tools/bots/weapons.ts` prints how long each one needs for an opponent, by distance.
+4. Without a model, a gun is a plain box and each tool is a plain wrench. Tell the person, so they do not wonder. The model comes later (`make-art`, "A weapon or a tool").
+
+**A start without a weapon:** give the person `"weapon": "hands"` (in `weapons.json`: empty hands, a punch with the melee button). The first weapon or tool that they take replaces the hands. Other people see the empty hands in the pose of a gun until the art has its own move.
+
+**More than one:** `carry` in `game.json` is the number of slots. With full slots, a new one takes the place of the one in the hand.
+
+A weapon needs a reason to exist: a distance or a situation where it is the best one, and one where it is bad.
+
+## A new tool and its object
+
+Example: an extinguisher that puts out a fire.
+
+1. `data/weapons.json`: copy `wrench`. Set `"effect": "extinguish"`. `"hold": true` means that the work counts in seconds while the trigger is down. `range` is the reach in meters.
+2. `data/objects.json`, `kinds`: `"fire": { "accepts": "extinguish", "work": 4, "blocks": "closed" }`. `blocks: "closed"` stops people until it is done.
+3. `data/view/objects.json`, `kinds`: the texts and the color. Write the prompt as an order that names the button: "Press trigger to put out the fire: {part} %".
+4. In the layout: `object fire kitchen_fire 6,2 1.5,1.5,1.5`, `weapon extinguisher 2,2 s`, `goal done kitchen_fire Put out the fire`.
+
+An object with `needs=<id>` waits for another object, for example a door for a generator. The player then still opens the door. A door that opens by itself has a kind with `"accepts": "auto", "blocks": "closed"`: it is done as soon as all that it needs is done.
+
+## A new person
+
+1. Add an entry to `data/characters.json` with `"extends": "player"` or `"opponent"`. Give only what differs. `opponent` itself extends `player`: a change of the health or the speed of the player changes the opponents too, until they have their own value.
+2. `faction`: enemies of the player have another faction than the player.
+3. Stronger enemies: an entry that extends the normal one, with `spawnEvery: 10` (1 of 10), `botHealthScale: 1.2`, `botAimErrorScale: 0.85`.
+4. People who do not fight are `npc` lines in the layout. They stand calmly (`stand`), talk (`talk`), or loop another move. `say=` gives their words.
+5. The look: `make-character`.
+
+## A new mission
+
+1. Make the level (`make-level`) and add it to `data/levels.ts`.
+2. Add an entry to `adventures` in `data/view/adventures.json`. `id` is the key in `briefings.json`. `mission.id` is the key in `targetTimes.json`.
+3. Add its text to `missions` in `briefings.json`.
+4. The first mission of a new project is a sample. To remove it: delete its entries in `adventures.json`, `briefings.json` and `targetTimes.json`, and set `defaultLevel` in `game.json` to your level. The grey room can stay as the multiplayer map (`versus.json`). To remove it there too, add your own map first, then take `start` out of `versus.json` and `levels.ts`.
+5. Check: it shows in the menu (`npm run look -- --title`), it starts, and you can win it. `node kit/tools/bots/mission.ts <level>` plays the fights 20 times as an average player and prints how often it wins. That shows if they are too hard. It uses no tools and picks nothing up: a machine counts as done, and without a start weapon it gets the first one of the level.
+
+## Multiplayer
+
+Each level in `levels` of `data/versus.json` is a multiplayer map. `spawns` are the start places. The modes there are `team` (together), `deathmatch` and `last`.
+
+- In one home: `npm run cert` once, then `npm run host`. The other devices open the address that it prints.
+- The same rules run on the server and in the browser. Never put a rule into `game/client/`, or players see different things.
+
+## Texts and screens
+
+- The words of the engine are plain on purpose. Those of the game are in the files of `data/view/`.
+- Colors, fonts and roundness: set the tokens of `kit/packages/client/src/ui/tokens.css` again in `data/theme.css`. Try this before own screens.
+- Own screens: put `front.html`, `end.html`, `controls.html`, `cast-picker.html` or `head.html` into `game/client/page/`. Each one replaces the plain part of `kit/packages/client/parts/`. The code of own screens is registered in `game/client/index.ts` (`GameScreens` in `kit/packages/client/src/screens.ts`). Copy the plain part and `plainFront.ts` as a start.
+- Check each screen as a phone too: `npm run look -- --title --phone`.
+
+## Own rules
+
+When data cannot say it, write a rule module. Read `module.md` in this folder. It has a complete small example.
+
+## Before the game is public
+
+The person decides these. Ask for each one:
+
+1. The name of the game: `title` in `data/game.json`.
+2. The imprint and the privacy policy in `game/legal/`. Some countries demand them.
+3. The age rating in `data/view/ageRating.json`.
+4. The AI notice in `game/legal/ai.md`: what an AI made.
+5. The licenses of fonts, sounds and models of others: `game/client/licenses.ts`.

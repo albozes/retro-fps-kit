@@ -1,0 +1,20 @@
+<!-- The choice of character and weapon (ui/castPicker.ts). It moves into the multiplayer journal when that is open. -->
+<div class="cast-picker" id="cast-picker">
+  <div class="cast-frame"><canvas class="cast-stage" id="cast-stage" role="img" aria-label="The cast"></canvas></div>
+  <div class="pickers">
+    <div class="picker" id="pick-character" role="spinbutton" tabindex="0" aria-label="Character">
+      <button class="picker-step" type="button" tabindex="-1" data-step="-1" aria-label="Previous character"></button>
+      <span class="picker-text"><span class="picker-label">Character</span><span class="picker-value" id="pick-character-value"></span></span>
+      <button class="picker-step" type="button" tabindex="-1" data-step="1" aria-label="Next character"></button>
+    </div>
+    <!-- A row of weapon icons (ui/castPicker.ts), the chosen one framed, its name below. A phone shows the arrows and the chosen icon only. -->
+    <div class="picker weapon-picker" id="pick-weapon" role="spinbutton" tabindex="0" aria-label="Weapon">
+      <button class="picker-step" type="button" tabindex="-1" data-step="-1" aria-label="Previous weapon"></button>
+      <div class="weapon-icons" id="weapon-icons"></div>
+      <button class="picker-step" type="button" tabindex="-1" data-step="1" aria-label="Next weapon"></button>
+      <span class="picker-value" id="pick-weapon-value"></span>
+    </div>
+    <!-- In a room whose rules choose the weapon: the text takes the place of the icons. -->
+    <p class="weapon-rule" id="weapon-rule" hidden></p>
+  </div>
+</div>

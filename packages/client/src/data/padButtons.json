@@ -1,0 +1,17 @@
+{
+  "_buttons": "A name with a drawing (`shapes` in ui/padHints.ts) shows as that drawing. The name on each button, by its index in the browser standard gamepad. The browser counts by place: 0 is the lowest of the four face buttons.",
+  "kinds": {
+    "playstation": {
+      "match": "054c|^54c-|dualsense|dualshock|playstation",
+      "names": { "0": "✕", "1": "○", "2": "□", "3": "△", "4": "L1", "5": "R1", "6": "L2", "7": "R2", "8": "Create", "9": "Options", "10": "L3", "11": "R3" }
+    },
+    "nintendo": {
+      "match": "057e|^57e-|pro controller|joy-con",
+      "names": { "0": "B", "1": "A", "2": "Y", "3": "X", "4": "L", "5": "R", "6": "ZL", "7": "ZR", "8": "−", "9": "+", "10": "L3", "11": "R3" }
+    },
+    "xbox": {
+      "match": "",
+      "names": { "0": "A", "1": "B", "2": "X", "3": "Y", "4": "LB", "5": "RB", "6": "LT", "7": "RT", "8": "View", "9": "Menu", "10": "LS", "11": "RS" }
+    }
+  }
+}

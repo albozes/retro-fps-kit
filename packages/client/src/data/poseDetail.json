@@ -1,0 +1,10 @@
+{
+  "_": "How exactly the guards move (view/poseDetail.ts). The arm search of a pose is expensive, and a large level has 46 guards. nearMeters: a guard this near always gets a pose in each frame, also behind the camera (his shadow). marginMeters: a guard counts as in the picture when a ball of this radius around him touches it (long shadows of a low sun). drawMeters: a guard farther away does not draw. steps: from this distance (m), the guard gets a new pose only in each n-th frame. His place moves in each frame.",
+  "nearMeters": 12,
+  "marginMeters": 9,
+  "drawMeters": 220,
+  "steps": [
+    { "fromMeters": 25, "every": 2 },
+    { "fromMeters": 60, "every": 4 }
+  ]
+}

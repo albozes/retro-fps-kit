@@ -1,0 +1,12 @@
+{
+  "_": "The looks and the texts of the object kinds (game/data/objects.json). prompt: the interact button does something now, or the tool in the hand works on the object. waiting: an object that this one needs is not done. missing: the player stands near, but holds the wrong tool ({part} is the work so far in percent). color and doneColor: the plain placeholder box. slides: the box moves up by its height when it is done. far: the right tool, but too far away or not in the aim. nearMeters: the distance for `missing` and `far`. won: the goal line after the win. endSeconds: a mission that has only goals shows its end screen this long after the win.",
+  "nearMeters": 3,
+  "far": "Go nearer and aim at it",
+  "won": "Mission complete",
+  "endSeconds": 2.5,
+  "slideSeconds": 0.7,
+  "kinds": {
+    "door": { "prompt": "Open the door", "waiting": "The door has no power", "color": "#8b8f94", "doneColor": "#8b8f94", "slides": true },
+    "generator": { "prompt": "Press trigger to repair: {part} %", "waiting": "", "missing": "You need a wrench", "color": "#6b6f75", "doneColor": "#b9bdc2" }
+  }
+}

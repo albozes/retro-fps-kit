@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+certs/
+review/
+.env*
+.DS_Store
+*.blend1
+__pycache__/

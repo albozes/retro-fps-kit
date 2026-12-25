@@ -1,0 +1,18 @@
+{
+  "_": "Light through moving water, on the materials with the property `caustics`. The pattern: a water surface of plane waves bends the light. Where rays meet, it is bright. The waves repeat at the tile edge, so the pattern has no seam.",
+  "size": 256,
+  "waves": {
+    "_": "[cells in x, cells in y, height, phase]. Whole numbers of cells only.",
+    "list": [
+      [1, 2, 1.0, 5.06], [2, -1, 1.0, 5.08], [-2, 2, 0.8, 3.24], [3, 1, 0.62, 1.82], [-1, 3, 0.62, 0.34],
+      [3, -3, 0.42, 3.77], [4, 2, 0.34, 2.17], [-4, 3, 0.3, 4.62], [2, 5, 0.26, 1.1], [5, -2, 0.24, 0.7]
+    ],
+    "speed": 0.75
+  },
+  "depth": { "_": "How far the light runs after the surface: more gives thinner, brighter lines. One value each for red, green and blue: the lines get soft colored edges.", "rgb": [0.044, 0.05, 0.057] },
+  "softness": 0.14,
+  "floor": 0.38,
+  "gain": 0.3,
+  "fade": { "_": "The loss over the distance (exponent). 2 is physical. Less keeps the far wall lit.", "power": 1.15 },
+  "edge": { "_": "The soft border of the light patch: share of the half window, at the glass and far away.", "near": 0.35, "far": 0.8 }
+}

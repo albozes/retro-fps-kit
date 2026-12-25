@@ -1,0 +1,22 @@
+{
+  "halfWidth": 0.35,
+  "height": 1.8,
+  "eyeHeight": 1.62,
+  "stepHeight": 0.45,
+  "players": {
+    "_": "Players are solid for each other. meters: the smallest distance between two of them. headShare: feet over this share of the height of another player are on its head. slideSpeed: a player slides off a head this fast (m/s), so nobody climbs over a wall that way.",
+    "meters": 0.8,
+    "headShare": 0.6,
+    "slideSpeed": 3
+  },
+  "groundAcceleration": 70,
+  "airAcceleration": 22,
+  "gravity": 21,
+  "jumpSpeed": 7.2,
+  "jumpForgiveness": { "bufferSeconds": 0.1, "coyoteSeconds": 0.1 },
+  "maxFallSpeed": 30,
+  "maxPitch": 1.45,
+  "run": { "speedMultiplier": 1.35, "minForward": 0.3 },
+  "water": { "speedMultiplier": 0.7, "splashFromSpeed": 1.0 },
+  "crouch": { "height": 1.2, "eyeHeight": 1.02, "speedMultiplier": 0.5, "seconds": 0.16, "hitZoneScale": 0.66 }
+}

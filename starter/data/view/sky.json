@@ -1,0 +1,4 @@
+{
+  "default": "plain",
+  "skies": { "plain": {"sunU": 0, "fog": "#c3c8ce", "rings": []} }
+}

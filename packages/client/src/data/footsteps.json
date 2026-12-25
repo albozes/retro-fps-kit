@@ -1,0 +1,22 @@
+{
+  "about": "Footstep tuning. Read by packages/client/src/audio/footsteps.ts. Curves are [x, y] points with straight lines between them. The walk speed where steps start is walkFromSpeed in animation.json, so the steps start with the walk clip.",
+  "surfaces": {
+    "about": "The base rate (speed and pitch) of each surface. The game names the sounds: steps in sfx.json.",
+    "default": { "rate": 1 },
+    "water": { "rate": 1 }
+  },
+  "stepsPerSecond": [[0.6, 1.5], [2.5, 2.1], [6.6, 3.35]],
+  "volumeBySpeed": [[0.6, 0.35], [2.5, 0.6], [6.6, 1.0]],
+  "stopBelowSpeed": 0.4,
+  "firstStepPhase": 0.55,
+  "settle": { "minPhase": 0.35, "volume": 0.6, "delaySeconds": 0.07 },
+  "land": {
+    "minAirSeconds": 0.25,
+    "volumeByAirSeconds": [[0.25, 0.55], [0.7, 0.9], [1.4, 1.0]],
+    "secondFootSeconds": 0.035,
+    "secondFootVolume": 0.7,
+    "phaseAfter": 0.3
+  },
+  "variation": { "gainDb": 2, "rate": 0.04 },
+  "otherPlayers": { "fullVolumeMeters": 3, "silentFromMeters": 30, "fadeShare": 0.3 }
+}

@@ -1,0 +1,73 @@
+{
+  "camera": {
+    "_": "From the knees up: the chosen figure and the held weapon fill the panel.",
+    "verticalFieldOfView": 30,
+    "position": [0, 1.4, 2.9],
+    "target": [0, 1.22, 0]
+  },
+  "light": { "sky": "#ffffff", "ground": "#8a8a8a", "ambient": 1.5, "key": 2.2, "keyPosition": [-3, 5, 4] },
+  "fog": { "color": "#c9ccd0", "near": 3.2, "far": 7.6 },
+  "lineup": { "spacing": 1.05, "depthPerStep": 1.4, "turnPerStep": 0.3, "frontYaw": 3.4, "moveRate": 7, "reach": 2, "titleReach": 1 },
+  "maxPixelRatio": 2,
+  "joinDelaySeconds": 0.4,
+  "clearance": {
+    "_": "The pose check moves a placed hand out of the body in the first `frames` frames of a figure: until no arm lies deeper than `depth` m inside the body, by `share` of the depth each frame, at most `maxMove` m.",
+    "depth": 0.01,
+    "share": 0.5,
+    "maxMove": 0.15,
+    "frames": 40
+  },
+  "pool": ["easy", "hand on hip", "wary", "swagger", "explain"],
+  "poseOf": {},
+  "poses": [
+    { "name": "easy", "hangIn": 15, "lean": [-2, 0], "head": [0, 3], "gunHand": {"at": [0.24, 0.88, 0.06], "pitch": -70} },
+    {
+      "name": "hand on hip",
+      "lean": [0, -3],
+      "head": [-12, 0],
+      "gunHand": { "at": [0.25, 0.86, 0.08], "pitch": -60, "yaw": 10 },
+      "freeHand": { "at": [0.19, 1.0, 0.0], "pitch": -20, "yaw": -60, "elbow": [1, 0.4, 0.3] }
+    },
+    { "name": "wary", "hangIn": 15, "lean": [5, 2], "head": [14, -4], "gunHand": {"at": [0.22, 0.92, 0.16], "pitch": -45, "elbow": [0.2, 1, 0.6]} },
+    { "name": "swagger", "hangIn": 15, "lean": [-5, -4], "head": [-6, 6], "gunHand": {"at": [0.27, 0.86, 0.02], "pitch": -80, "yaw": 15} },
+    {
+      "name": "explain",
+      "lean": [2, 0],
+      "head": [-6, 2],
+      "gunHand": { "at": [0.24, 0.88, 0.06], "pitch": -70 },
+      "freeHand": { "at": [0.2, 1.05, 0.32], "pitch": 10, "yaw": -30, "elbow": [0.3, 1, 0.2] }
+    },
+    {
+      "name": "steady",
+      "lean": [-3, 0],
+      "head": [0, -6],
+      "low": { "pitchDegrees": -50, "turnDegrees": [0, 25, 0] },
+      "gunHand": { "at": [0.24, 0.88, 0.06], "pitch": -70 },
+      "hangIn": 15
+    },
+    {
+      "name": "port arms",
+      "lean": [-2, -3],
+      "head": [-8, 2],
+      "low": { "pitchDegrees": -10, "turnDegrees": [50, 45, 0] },
+      "gunHand": { "at": [0.25, 0.86, 0.08], "pitch": -60, "yaw": 10 },
+      "hangIn": 15
+    },
+    {
+      "name": "eager",
+      "lean": [6, 4],
+      "head": [-8, 4],
+      "low": { "pitchDegrees": -32, "turnDegrees": [0, 10, 15] },
+      "gunHand": { "at": [0.22, 0.92, 0.16], "pitch": -45, "elbow": [0.2, 1, 0.6] },
+      "hangIn": 15
+    },
+    {
+      "name": "muzzle up",
+      "lean": [0, -4],
+      "head": [10, 3],
+      "low": { "pitchDegrees": 0, "turnDegrees": [75, 10, 0] },
+      "gunHand": { "at": [0.27, 0.86, 0.02], "pitch": -80, "yaw": 15 },
+      "hangIn": 15
+    }
+  ]
+}

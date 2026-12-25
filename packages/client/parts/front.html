@@ -1,0 +1,25 @@
+<!-- The plain front screens of the engine (src/ui/plainFront.ts). A game replaces them with its own page part front.html. -->
+<div id="front" data-input="keys" hidden>
+  <section class="screen plain-screen" id="title-screen">
+    <h1>{title}</h1>
+    <nav class="plain-list" id="missions" aria-label="Missions"></nav>
+    <nav class="plain-list" aria-label="Main menu">
+      <button class="plate" id="title-multiplayer" type="button">Multiplayer</button>
+      <button class="plate" id="title-settings" type="button">Settings</button>
+    </nav>
+    <p class="plain-status" id="front-status" role="status"></p>
+    <p class="age-label" id="age-label"></p>
+    <button class="ai-label" id="ai-label" type="button" aria-haspopup="dialog"><span class="ai-mark">AI</span> AI-generated content</button>
+  </section>
+  <section class="screen plain-screen" id="mission-screen" hidden>
+    <h1 id="mission-title"></h1>
+    <p class="plain-brief" id="mission-brief"></p>
+    <div class="plain-cast" id="cast-page"><!-- part: cast-picker --></div>
+    <p id="mission-times" hidden></p>
+    <p class="plain-status" id="mission-status" role="status"></p>
+    <nav class="plain-row">
+      <button class="plate" id="mission-back" type="button">Back</button>
+      <button class="plate" id="start" type="button" aria-disabled="true">Start</button>
+    </nav>
+  </section>
+</div>

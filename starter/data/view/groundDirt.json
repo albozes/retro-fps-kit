@@ -1,0 +1,61 @@
+{
+  "_": "Dirt at the foot of walls and small debris near walls and objects, one rule for all maps (view/groundDirt.ts, places in view/groundDirtPlan.ts). The rule reads the collision boxes of the level. All lengths are in meters.",
+  "seed": 71,
+  "rule_": "sampleMeters: step along each wall foot. wallMeters: a box this much higher than the floor is a wall (also the lowest step of a stair). under: how far the dirt goes on under a low object, because a round barrel is smaller than its box. foot, deep: the floor must be free at these distances from the wall, so stair treads stay clean. corner: extra dirt at an inner corner, up to cornerMeters from it. noiseMeters: size of the dirty and clean parts. edgeMeters: step of the uneven inner edge. cornerPieces, objectPieces: how many times more pieces lie in a corner and beside a crate.",
+  "rule": {
+    "sampleMeters": 0.25,
+    "wallMeters": 0.2,
+    "under": 0.25,
+    "foot": 0.05,
+    "deep": [0.3, 0.55],
+    "corner": 0.4,
+    "cornerMeters": 0.5,
+    "noiseMeters": 2.4,
+    "edgeMeters": 0.42,
+    "cornerPieces": 2,
+    "objectPieces": 1.7,
+    "shortest": 0.35,
+    "longest": 1.7,
+    "stripMeters": 2.6,
+    "stripLift": 0.005,
+    "pieceLift": 0.006,
+    "stepUp": 0.55,
+    "dropDown": 3.5,
+    "headroom": 1,
+    "reachCell": 0.7
+  },
+  "doorway_": "No dirt in a doorway: a place below a lintel (its underside is this high over the floor), where the ceiling is higher at one of the `reach` distances on two opposite sides. margin: also no dirt this near to it.",
+  "doorway": { "lintel": [1.5, 3.4], "reach": [0.9, 1.5], "margin": 0.3 },
+  "keepClear_": "No piece within this distance of a weapon spot, a lucky crate, the tripod or a cage door. A piece must not look like a pickup.",
+  "keepClear": 1,
+  "budget_": "For one level. The two meshes of a level are 2 draw calls, always in view. More pieces than the budget: the rule drops a seeded share of them.",
+  "budget": { "triangles": 14900, "strips": 1000, "pieces": 1700 },
+  "pieces_": "cells: cells of the atlas floor-bits (row by row). shape: sheet (a bent card) or chip (a low solid piece with the picture of the cell). size: the long side. high: the height of a chip, or the raised edge of a sheet.",
+  "pieces": {
+    "leaf": { "cells": [0, 1, 2, 3], "shape": "sheet", "size": [0.1, 0.18], "high": [0.004, 0.022] },
+    "paper": { "cells": [4, 5, 6, 7], "shape": "sheet", "size": [0.14, 0.25], "high": [0.004, 0.02] },
+    "straw": { "cells": [8, 9], "shape": "sheet", "size": [0.2, 0.4], "high": [0.003, 0.01] },
+    "rope": { "cells": [10], "shape": "sheet", "size": [0.22, 0.38], "high": [0.006, 0.012] },
+    "twig": { "cells": [11], "shape": "sheet", "size": [0.18, 0.34], "high": [0.006, 0.014] },
+    "splinter": { "cells": [12, 13], "shape": "sheet", "size": [0.14, 0.32], "high": [0.004, 0.014] },
+    "chip": { "cells": [14], "shape": "chip", "size": [0.05, 0.17], "high": [0.015, 0.045] }
+  },
+  "looks_": "strips: rows of the atlas dirt-strips (0 earth, 1 leaves, 2 pale dust, 3 grime with straw) with their share. amount: the share of the wall foot with dirt, 0 to 1. trim: how far the drawn baseboard or plinth stands in front of the collision wall. depth: how far a strip reaches from there. alpha: strength of the picture alpha. More than 1 makes the thin parts dense. tint: the color of strips and chips. light: the strength of that color (more than 1 for a dark floor at night). pieces: pieces for each meter of dirty wall foot, with the share of each kind. spread: distance of the pieces from the wall.",
+  "looks": {
+    "dust": {
+      "strips": { "2": 0.7, "0": 0.3 },
+      "amount": 0.8,
+      "depth": [0.3, 0.5],
+      "alpha": 1.2,
+      "tint": "#cfc4b2",
+      "light": 1,
+      "trim": 0,
+      "perMeter": 1.8,
+      "spread": 0.2,
+      "pieces": { "chip": 1 }
+    }
+  },
+  "levels_": "inside: the look below a roof (a box above the floor). outside: the look without a roof. zones: other looks in a part of the level ([west, north, east, south], optional floor heights), the first one that fits counts. onlyZones: nothing outside the zones (a level with land). hanging: a point (x, z) in each object that hangs clear of the floor, such as a net on a rack. It gets no dirt, because the player sees the floor under it. A level without an entry gets `default`.",
+  "default": { "inside": "dust", "outside": "dust" },
+  "levels": {}
+}

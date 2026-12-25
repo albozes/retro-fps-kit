@@ -1,0 +1,27 @@
+{
+  "_": "The limits that the export and the level tools check. assets: for each type of tools/blender/export_glb.py, the most triangles (null: no limit) and the largest texture side in px. largerTextures: single textures that may be larger. level (tools/levels/measure.py, meters): maxSightline, areaSightline (most sightlines in one area, from and to), maxCoverDistance (from open floor to cover), lowCover (the player can jump on it), fullCover (between the jump height and this height an obstacle looks climbable but is not, so do not use it), arenaWalkSeconds and arenaFloor (square meters) for multiplayer maps, timerFactor (first timer divided by the par time), missionMinutes.",
+  "assets": {
+    "characters": { "triangles": 15000, "texture": 1024 },
+    "weapons": { "triangles": 1500, "texture": 512 },
+    "props": { "triangles": 800, "texture": 256 },
+    "plants": { "triangles": 1000, "texture": 512 },
+    "levels": { "triangles": null, "texture": 512 },
+    "level_parts": { "triangles": null, "texture": 512 },
+    "terrain": { "triangles": null, "texture": 512 },
+    "terrain_props": { "triangles": 1000, "texture": 512 },
+    "vehicles": { "triangles": 30000, "texture": 1024 },
+    "animals": { "triangles": 5000, "texture": 1024 }
+  },
+  "largerTextures": {},
+  "level": {
+    "maxSightline": 40,
+    "areaSightline": [10, 25],
+    "maxCoverDistance": 6,
+    "lowCover": [1.0, 1.2],
+    "fullCover": 1.5,
+    "arenaWalkSeconds": [5, 8],
+    "arenaFloor": [600, 1200],
+    "timerFactor": 2,
+    "missionMinutes": [3, 6]
+  }
+}

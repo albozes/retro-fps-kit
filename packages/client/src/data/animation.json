@@ -1,0 +1,143 @@
+{
+  "walkFromSpeed": 0.6,
+  "runFromSpeed": 2.5,
+  "walkClipSpeed": 1.0,
+  "runClipSpeed": 6.1,
+  "crouch": {
+    "_": "A character with a crouch value from `from` plays crouch_idle and crouch_walk. crouch_walk moves the foot on the ground at `walkClipSpeed` m/s (measured in Blender). The crouch speed of the game (3.3 m/s) is far above it, so the clip may play up to `maxRate` times faster.",
+    "from": 0.5,
+    "walkClipSpeed": 0.67,
+    "maxRate": 3.5
+  },
+  "minRate": 0.6,
+  "maxRate": 1.5,
+  "fadeSeconds": 0.15,
+  "airSeconds": 0.1,
+  "variation": {
+    "_": "Each character with a seed (the player id) gets its own clip speed (1 plus or minus `rate`), a random start time in each looping clip, and a fixed small turn of these bones (up to the degrees, on each axis). Slight.",
+    "rate": 0.06,
+    "boneDegrees": { "spine_01": 2, "spine_03": 2.5, "neck_01": 4, "Head": 6 }
+  },
+  "aimPitchParts": { "spine_02": 0.4, "spine_03": 0.6 },
+  "legTurn": {
+    "maxDegrees": 70,
+    "backFromDegrees": 105,
+    "forwardFromDegrees": 85,
+    "rate": 12,
+    "spineParts": { "spine_01": 0.3, "spine_02": 0.3, "spine_03": 0.4 }
+  },
+  "gun": {
+    "parts": [
+      { "size": [0.04, 0.26, 0.05], "offset": [-0.01, 0.085, 0.08] },
+      { "size": [0.035, 0.05, 0.11], "offset": [-0.01, 0.005, 0.01] }
+    ],
+    "muzzle": [-0.01, 0.215, 0.08],
+    "grips": {
+      "l": { "position": [-0.08, -0.05, -0.05], "rotation": [0.0263, -0.095, -0.2656, 0.959] }
+    },
+    "twistShare": 0.5,
+    "reach": { "arm": 0.97, "clavicleDegrees": 25 },
+    "holdFadeSeconds": 0.15,
+    "freeArm": { "downDegrees": 58, "forwardDegrees": 0, "elbowDegrees": 25, "legSwing": 0.4 },
+    "socketOffset": [-0.025, 0, 0],
+    "gripKnuckles": {
+      "_": "The middle of the four knuckle bones (index_01_r to pinky_01_r) of the hand that the third-person grips were solved on, in the space of hand_r, in meters. view/socketFit.ts moves the weapon socket of each character by its knuckle middle minus this one. Measured from characters/reporter.glb.",
+      "middle": [0.0155, 0.0646, -0.0051]
+    },
+    "wristLimits": { "flexion": 35, "extension": 30, "radial": 12, "ulnar": 22, "twist": 20 },
+    "armClearance": {
+      "_": "The third-person arm IK keeps the elbow and the forearm out of the torso (view/bodyShape.ts). weight: cost per squared meter of depth (5 cm costs as much as about 30 degrees of wrist excess). swivelDegrees: how far the elbow search turns from 'down' to each side. A hold whose hands lie in the torso moves forward in steps of pushStepMeters, by at most maxPushMeters. When a forearm still lies deeper than retryDepthMeters in the torso after the arm search, the weapon moves retryStepMeters further and the arms solve again, at most `retries` times. The right forearm also stays out of the weapon in the hand: weaponWeight is its cost per squared meter of depth. Weapon points nearer than gripMeters to the wrist are the grip inside the hand and do not count.",
+      "weight": 1500000,
+      "weaponWeight": 1500000,
+      "gripMeters": 0.07,
+      "swivelDegrees": 150,
+      "pushStepMeters": 0.01,
+      "maxPushMeters": 0.2,
+      "retries": 4,
+      "retryStepMeters": 0.03,
+      "retryDepthMeters": 0.01
+    }
+  },
+  "toolHold": {
+    "_": "The right hand of another player with a tool (kind tool in weapons.json). socket: the place of the fist (chest frame: x right, y up, z back). leanDegrees: the handle leans to the front. fingers: the index finger closes, because a tool has no trigger.",
+    "socket": [0.2, -0.24, -0.36],
+    "leanDegrees": 25,
+    "fingers": [
+      { "bone": "index_01_r", "axis": [1, 0, 0], "degrees": 50 },
+      { "bone": "index_02_r", "axis": [1, 0, 0], "degrees": 60 },
+      { "bone": "index_03_r", "axis": [1, 0, 0], "degrees": 40 }
+    ]
+  },
+  "calm": {
+    "_": "A calm bot (`calm` in RemotePlayer: it has not noticed a player) holds its weapon low and looks around. It lowers the weapon in `lowerSeconds` and raises it in `raiseSeconds` when it notices a player. Two-hand weapons: the hold of look.json with the chest frame turned down by `twoHandPitchDegrees`. One-hand weapons: the right-hand socket goes to `oneHand.socket` (chest frame: x right, y up, -z forward, in meters) with the nose `oneHand.noseDownDegrees` down and `oneHand.outDegrees` to the right. `look`: the head holds a direction for `holdSeconds`, then turns to a new one in `turnSeconds`. `neckShare` of the turn goes to neck_01, the rest to Head.",
+    "lowerSeconds": 0.9,
+    "raiseSeconds": 0.2,
+    "twoHandPitchDegrees": -42,
+    "oneHand": { "socket": [0.2, -0.42, -0.16], "noseDownDegrees": 62, "outDegrees": 10 },
+    "look": {
+      "yawDegrees": 55,
+      "minChangeDegrees": 25,
+      "pitchDegrees": [-14, 6],
+      "holdSeconds": [1.2, 3.6],
+      "turnSeconds": 0.55,
+      "centerEvery": 3,
+      "neckShare": 0.4
+    }
+  },
+  "dazed": {
+    "_": "A beaten guard does not die: he faints flat on his back (clip death) or sits down (view/dazed.ts), and stars go round his head (view/dizzyStars.ts). sitShare: the part of the guards that sits down. limbs: the direction from a joint to the next, in character space (x right, y up, -z forward). Meters, seconds, degrees.",
+    "sitShare": 0.5,
+    "fallSeconds": 0.42,
+    "hopSeconds": 0.2,
+    "hopMeters": 0.06,
+    "seatHeight": 0.13,
+    "backMeters": 0.12,
+    "pelvisBackDegrees": 12,
+    "slumpDegrees": 34,
+    "headForwardDegrees": 14,
+    "wobble": { "turnsPerSecond": 0.45, "bodyDegrees": 9, "headDegrees": 22 },
+    "limbs": [
+      ["thigh_l", "calf_l", [-0.3, 0.05, -1]],
+      ["calf_l", "foot_l", [-0.2, -0.16, -1]],
+      ["foot_l", "ball_l", [-0.35, 0.9, -0.45]],
+      ["thigh_r", "calf_r", [0.32, 0.42, -1]],
+      ["calf_r", "foot_r", [0.12, -0.68, -1]],
+      ["foot_r", "ball_r", [0.3, 0.55, -0.8]],
+      ["upperarm_l", "lowerarm_l", [-0.42, -1, 0.05]],
+      ["lowerarm_l", "hand_l", [-0.15, -0.85, -0.6]],
+      ["hand_l", "middle_01_l", [-0.12, -0.6, -0.8]],
+      ["upperarm_r", "lowerarm_r", [0.42, -1, 0.05]],
+      ["lowerarm_r", "hand_r", [0.15, -0.85, -0.6]],
+      ["hand_r", "middle_01_r", [0.12, -0.6, -0.8]]
+    ],
+    "stars": { "count": 4, "afterSeconds": 0.45, "growSeconds": 0.35, "radius": 0.31, "above": 0.32, "bobMeters": 0.03, "turnsPerSecond": 0.55, "size": 0.25, "color": "#ffd23c", "outline": "#5a2f08" }
+  },
+  "bail": {
+    "_": "A beaten person rolls away and sits down (view/bail.ts, a module gives the times). headLimbs: the hands hold the dizzy head. tuckLimbs: the ball of the somersaults, its middle at tuckHeight. turns: whole somersaults. sitFrom: the share of the tumble after which he opens into the seat. Directions as in dazed.limbs.",
+    "turns": 3,
+    "sitFrom": 0.7,
+    "tuckHeight": 0.45,
+    "headLimbs": [
+      ["upperarm_l", "lowerarm_l", [-0.75, 0.25, -0.6]],
+      ["lowerarm_l", "hand_l", [0.62, 0.72, 0.3]],
+      ["hand_l", "middle_01_l", [0.5, 0.8, 0.3]],
+      ["upperarm_r", "lowerarm_r", [0.75, 0.25, -0.6]],
+      ["lowerarm_r", "hand_r", [-0.62, 0.72, 0.3]],
+      ["hand_r", "middle_01_r", [-0.5, 0.8, 0.3]]
+    ],
+    "tuckLimbs": [
+      ["spine_01", "spine_02", [0, 0.85, -0.5]],
+      ["spine_02", "spine_03", [0, 0.6, -0.8]],
+      ["spine_03", "neck_01", [0, 0.35, -0.95]],
+      ["neck_01", "Head", [0, -0.1, -1]],
+      ["thigh_l", "calf_l", [-0.2, 0.45, -1]],
+      ["calf_l", "foot_l", [0.05, -0.8, 0.6]],
+      ["thigh_r", "calf_r", [0.2, 0.45, -1]],
+      ["calf_r", "foot_r", [-0.05, -0.8, 0.6]],
+      ["upperarm_l", "lowerarm_l", [-0.35, -0.5, -0.8]],
+      ["lowerarm_l", "hand_l", [0.5, -0.5, -0.7]],
+      ["upperarm_r", "lowerarm_r", [0.35, -0.5, -0.8]],
+      ["lowerarm_r", "hand_r", [-0.5, -0.5, -0.7]]
+    ]
+  }
+}

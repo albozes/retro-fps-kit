@@ -1,0 +1,92 @@
+# Own rules: a rule module
+
+A module adds rules to the engine without a change of `kit/`. It has two halves:
+
+- `game/rules/<name>.ts`: the rule. It runs on the server too. It must not use the page, the screen, `Math.random` or the clock. Use `match.tick` for the time.
+- `game/client/<name>.ts`: what the rule shows. It must not decide anything.
+
+All parts that a module can have, with explanations: `GameModule` in `kit/packages/sim/src/module.ts` and `ClientModule` in `kit/packages/client/src/module.ts`. Read them first. Use the smallest part that does the work.
+
+## Example: healing pads
+
+A player who stands on a pad gets health back. A level says where the pads are.
+
+`game/rules/healPads.ts`:
+
+```ts
+import { getCharacter, inside } from "@kit/sim";
+import type { GameModule, LevelZone } from "@kit/sim";
+import values from "@game/data/healPads.json" with { type: "json" };
+
+// The module adds a field to the level file.
+declare module "@kit/sim" {
+  interface Level {
+    readonly healPads?: readonly LevelZone[];
+  }
+}
+
+export const healPads: GameModule = {
+  name: "healPads",
+  checkLevel(level, fail) {
+    if (level.healPads?.length === 0) fail("its healPads list is empty");
+  },
+  start(match) {
+    const pads = match.base.healPads;
+    if (!pads) return undefined;
+    return {
+      afterPlayers() {
+        if (match.tick % values.everyTicks !== 0) return;
+        for (const { state } of match.seats.values()) {
+          if (!state.alive || !pads.some((pad) => inside(pad, [state.x, state.y, state.z]))) continue;
+          state.health = Math.min(getCharacter(state.character).health, state.health + values.health);
+        }
+      },
+    };
+  },
+};
+```
+
+`game/data/healPads.json` has the values: `{ "everyTicks": 30, "health": 5 }`. There are 60 ticks in a second.
+
+`game/rules/index.ts`:
+
+```ts
+import type { GameModule } from "@kit/sim";
+import { healPads } from "./healPads.ts";
+
+export const modules = (): readonly GameModule[] => [healPads];
+```
+
+`game/client/healPads.ts` shows the pads:
+
+```ts
+import { BoxGeometry, Mesh, MeshBasicMaterial } from "three";
+import type { ClientModule } from "@kit/client/parts";
+
+export const healPadsView: ClientModule = {
+  name: "healPads",
+  view: () => ({
+    showLevel({ level, group }) {
+      for (const { min, max } of level.healPads ?? []) {
+        const pad = new Mesh(new BoxGeometry(max[0] - min[0], 0.03, max[2] - min[2]), new MeshBasicMaterial({ color: "#5fbf7f" }));
+        pad.position.set((min[0] + max[0]) / 2, min[1] + 0.02, (min[2] + max[2]) / 2);
+        group.add(pad);
+      }
+    },
+  }),
+};
+```
+
+`game/client/modules.ts`: add `healPadsView` to its list in the same way.
+
+In the level file: `"healPads": [{ "name": "pad", "min": [-1, 0, 3], "max": [1, 2, 5] }]`.
+
+A layout does not know the own fields of a game, and `greybox.py` writes the level file again. So a script of the game must add the fields after it. Put the script into `game/tools/`.
+
+## Rules for a module
+
+1. Put all values into a data file.
+2. The state that the screen needs goes into the snapshot: `state()` and `ModuleState`. Keep it small, because it goes over the network 30 times a second.
+3. Tell the client about a moment with `match.emit` and `ModuleEvents`, for example to play a sound.
+4. A thing that moves with people on it, like a lift or a train, needs `Carrier` in the rule and `Prediction` in `game/client/predict.ts`. This is the hardest kind of module. Make everything else first.
+5. Test with two players before you call it done: `npm run host`, and open the address on two devices.

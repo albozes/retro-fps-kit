@@ -1,0 +1,19 @@
+{
+  "_": "Texts and times of a mission in the client.",
+  "blocked": { "_": "Why a shot did not fire: the reason of a protected person (npcs.ts). A level can have its own text (levels).", "friend": "Careful! That is a friend." },
+  "blockedSeconds": 2.2,
+  "specialKeys": { "mouse": "Q", "controller": "", "touch": "" },
+  "keys": { "mouse": "E", "controller": "", "touch": "" },
+  "guards": {
+    "_": "The number under the mini-map, and the messages of the clean-up phase (cleanup in game/data/modes.json).",
+    "many": "{n} opponents left",
+    "one": "1 opponent left",
+    "none": "All clear",
+    "hunt": "A opponent is hunting you!",
+    "huntOne": "The last one is hunting you!",
+    "cleared": "All opponents down!",
+    "seconds": 3
+  },
+  "flashSeconds": 0.7,
+  "levels": {}
+}

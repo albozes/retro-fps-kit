@@ -1,0 +1,3401 @@
+/* Use only the semantic tokens of tokens.css here. */
+@import "./ui/tokens.css";
+@import "@game/data/theme.css";
+
+:root {
+  color-scheme: dark;
+  accent-color: var(--accent);
+  font-family: var(--font-text);
+  /* The HUD and the screens grow with the window. */
+  font-size: clamp(14px, 1.1vh + 8px, 26px);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface-desk);
+  color: var(--text-on-dark);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--text-on-paper);
+}
+
+:focus-visible {
+  outline: 0.15rem solid var(--accent);
+  outline-offset: 0.25rem;
+}
+
+/* While the mouse works the front screens, only the item under the mouse is marked. A key brings the focus marks back. */
+#front[data-pointer] :focus-visible {
+  outline: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+#view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Film grain on the background of the screens in front of the game: a tile of clumped grain
+   (tools/textures/grain.py). It lies on the desk, the loading photos and the paused game, under the comics, the
+   journal and all UI. The order in index.html puts each grain layer in its place. */
+
+.grain {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--grain-strength);
+  mix-blend-mode: overlay;
+  background: var(--art-grain) 0 0 / var(--grain-tile) repeat;
+  animation: grain-jump var(--duration-grain) steps(1) infinite;
+}
+
+/* The grain tile jumps to a new place 24 times a second, like the grain of each frame of a projected film. */
+@keyframes grain-jump {
+  0.0% {
+    background-position: 8% 59%;
+  }
+  8.33% {
+    background-position: -44% -35%;
+  }
+  16.67% {
+    background-position: -48% -41%;
+  }
+  25.0% {
+    background-position: -47% 81%;
+  }
+  33.33% {
+    background-position: 84% -67%;
+  }
+  41.67% {
+    background-position: -52% -18%;
+  }
+  50.0% {
+    background-position: -87% 22%;
+  }
+  58.33% {
+    background-position: 29% 72%;
+  }
+  66.67% {
+    background-position: -61% -83%;
+  }
+  75.0% {
+    background-position: 42% -47%;
+  }
+  83.33% {
+    background-position: 35% 23%;
+  }
+  91.67% {
+    background-position: 84% -13%;
+  }
+}
+
+/* The grain of the pause sheet lies under the journal, so it has the place of the sheet in the stack. */
+.grain-menu {
+  z-index: 1;
+}
+
+/* A touch device (a phone) gets no grain: the blend of a full-screen layer 24 times a second costs too much there.
+   The grain tile then does not load either. The grain in #front and #loading hides with its screen. The settings
+   sheet over the title screen gets no second grain: the desk has one. */
+body:not([data-touch]) #front .grain,
+body:not([data-touch]) #loading .grain,
+body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) .grain-menu {
+  display: block;
+}
+
+/* HUD. The frames, plaques and slots are generated art of the map theme (tokens.css). */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-text);
+}
+
+/* All guards are down: the weapon is lowered (hud.ts). */
+#hud[data-lowered="true"] :is(#crosshair, #ammo-box) {
+  visibility: hidden;
+}
+
+#crosshair,
+#marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2rem;
+  translate: -50% -50%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hud-line);
+  stroke-width: 2;
+}
+
+/* A dark edge keeps the lines visible on a light wall. */
+#hud .edge {
+  stroke: var(--outline);
+  stroke-width: 4.5;
+  stroke-linecap: square;
+}
+
+#marker {
+  width: 2.6rem;
+  stroke-width: 2.5;
+}
+
+#marker[data-zone="head"] {
+  stroke: var(--accent);
+}
+
+#marker[data-zone="kill"] {
+  width: 3.6rem;
+  stroke: var(--danger);
+}
+
+#damage,
+#wounded {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse, transparent 45%, var(--damage) 110%);
+}
+
+#wounded {
+  background: radial-gradient(ellipse, transparent 22%, var(--damage) 100%);
+}
+
+/* An arc around the crosshair that points to the shooter. --angle 0 is ahead, positive is clockwise. */
+#damage-direction {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46vmin;
+  height: 46vmin;
+  border-radius: 50%;
+  border-top: 1.4vmin solid var(--damage);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--angle, 0rad));
+  filter: drop-shadow(0 0 0.6vmin var(--damage));
+}
+
+/* Painted HUD lettering: cream text with a dark ink edge. */
+.plaque,
+.ammo-count {
+  margin: 0;
+  color: var(--hud-text);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.08em var(--hud-text-edge);
+  text-shadow: 0 0.12rem 0.35rem var(--shadow);
+}
+
+/* A wooden plaque in a metal frame. Only the middle of the art stretches. */
+.plaque {
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-image: var(--hud-plaque) var(--slice-hud-plaque) fill / 0.9rem;
+}
+
+.hud-top {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.roster-panel {
+  display: flex;
+  gap: 1.4rem;
+  padding: 0.95rem var(--hud-panel-inset);
+  border: 0 solid transparent;
+  border-image: var(--hud-panel) var(--slice-hud-panel) fill / 1.7rem 3.9rem;
+  filter: drop-shadow(0 0.3rem 0.5rem var(--shadow-soft));
+}
+
+.roster {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster:empty {
+  display: none;
+}
+
+.token {
+  position: relative;
+  width: 3.1rem;
+  height: 3.1rem;
+  background: var(--hud-slot) center / 100% 100% no-repeat;
+}
+
+/* The portrait of the character (cut from its four-view sheet). A band at the bottom shows the team color. */
+.token .portrait {
+  position: absolute;
+  inset: 0.42rem;
+  width: calc(100% - 0.84rem);
+  height: calc(100% - 0.84rem);
+  object-fit: cover;
+}
+
+.token::after {
+  content: "";
+  position: absolute;
+  right: 0.42rem;
+  bottom: 0.42rem;
+  left: 0.42rem;
+  height: 0.24rem;
+  background: var(--team-color, var(--team-none));
+}
+
+.token[data-team="a"] {
+  --team-color: var(--team-a);
+}
+
+.token[data-team="b"] {
+  --team-color: var(--team-b);
+}
+
+.token[data-own="true"] .portrait {
+  filter: drop-shadow(0 0 0.2rem var(--hud-text));
+}
+
+.token .cross {
+  position: absolute;
+  inset: 0.25rem;
+  display: none;
+  background: var(--art-cross) center / contain no-repeat;
+}
+
+.token[data-alive="false"] .cross {
+  display: block;
+}
+
+.token[data-alive="false"] .portrait {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.timer {
+  position: relative;
+  margin-top: -0.55rem;
+  min-width: 4.4ch;
+  padding: calc(0.45rem - var(--cap-lift)) 1.3rem calc(0.45rem + var(--cap-lift));
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer[data-low="true"] {
+  color: var(--hud-warn);
+}
+
+/* The mini-map hangs in the frame of the roster slot. The number of guards hangs below it. */
+.guard-finder {
+  --map-size: 13rem;
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(1.25rem, env(safe-area-inset-left));
+  display: grid;
+  justify-items: center;
+}
+
+.guard-finder[hidden] {
+  display: none;
+}
+
+.map-frame {
+  box-sizing: border-box;
+  width: var(--map-size);
+  height: var(--map-size);
+  /* The inner edge of the frame art. */
+  padding: calc(var(--map-size) * 0.145);
+  background: var(--hud-slot) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.3rem 0.5rem var(--shadow-soft));
+}
+
+#mini-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.guard-count {
+  position: relative;
+  margin-top: -0.5rem;
+  padding: calc(0.45rem - var(--cap-lift)) 1.2rem calc(0.45rem + var(--cap-lift));
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* In the clean-up phase the count shows the same red triangle as the marks over the guards. */
+.guard-count[data-cleanup="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.85em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  background: var(--hud-guard-mark);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* A red triangle that points down at the head of a leftover guard. Its tip is at the origin. */
+.guard-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0.6;
+}
+
+/* A mark of a module over a thing to fetch, for example a camera on its tripod: the same mark in the color of the goal. */
+.guard-mark[data-kind="tripod"]::after {
+  background: var(--hud-map-goal);
+}
+
+.guard-mark[data-seen="true"] {
+  opacity: 1;
+}
+
+/* The name over a teammate, in place of the triangle. */
+.guard-mark[data-kind="friend"] {
+  color: var(--hud-text);
+  font: 700 0.85rem / 1 var(--font-text);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 0 0.2rem var(--hud-text-edge), 0 0 0.2rem var(--hud-text-edge);
+  translate: -50% -100%;
+}
+
+.guard-mark[data-kind="friend"]::before,
+.guard-mark[data-kind="friend"]::after {
+  content: none;
+}
+
+.guard-mark::before,
+.guard-mark::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -0.7rem;
+  width: 1.4rem;
+  height: 1.15rem;
+  background: var(--outline);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.guard-mark::after {
+  bottom: 0.26rem;
+  left: -0.46rem;
+  width: 0.92rem;
+  height: 0.75rem;
+  background: var(--hud-guard-mark);
+}
+
+.notice {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  translate: -50% 0;
+  padding: calc(0.55rem - var(--cap-lift)) 1.6rem calc(0.55rem + var(--cap-lift));
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.notice:empty {
+  display: none;
+}
+
+/* The objective line: the last line at the top of the HUD, under the players and the time. */
+.objective {
+  margin-top: 0.3rem;
+  padding: calc(0.45rem - var(--cap-lift)) 1.4rem calc(0.45rem + var(--cap-lift));
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.objective[hidden] {
+  display: none;
+}
+
+.objective[data-done="true"] {
+  opacity: 0.75;
+}
+
+/* The compass to one place, under the objective line (ui/compass.ts). */
+.compass {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  margin: 0.35rem auto 0;
+  color: var(--hud-text);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 0.2rem var(--hud-text-edge), 0 0 0.2rem var(--hud-text-edge);
+  animation: pop-in 0.45s ease-out;
+}
+
+.compass[hidden] {
+  display: none;
+}
+
+.compass svg {
+  width: 3.8rem;
+  height: 3.8rem;
+  overflow: visible;
+  stroke: var(--outline);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.compass-ring {
+  fill: var(--hud-map-goal);
+}
+
+.compass-face,
+.compass-tail {
+  fill: var(--hud-map-floor);
+}
+
+.compass-tip {
+  fill: var(--hud-guard-mark);
+}
+
+/* The prompt with the key, a white flash, and the end screen. */
+.use-prompt {
+  position: absolute;
+  top: 70%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0;
+  padding: calc(0.475rem - var(--cap-lift)) 1.4rem calc(0.475rem + var(--cap-lift));
+  color: var(--hud-text);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.use-prompt[hidden] {
+  display: none;
+}
+
+.use-prompt kbd,
+.special-call kbd {
+  min-width: 1.6em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(0.1em - var(--cap-lift)) 0.35em calc(0.1em + var(--cap-lift));
+  border: 0.12rem solid var(--hud-text);
+  border-radius: 0.3rem;
+  font-family: inherit;
+  text-align: center;
+}
+
+.use-prompt kbd:empty,
+.special-call kbd:empty {
+  display: none;
+}
+
+/* The special button, lower left. Its icon is dark at first and fills with color from below (`--charge`). */
+.special-call {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1.1rem, env(safe-area-inset-left));
+  display: flex;
+  gap: 0.35rem;
+  align-items: flex-end;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  transform-origin: left bottom;
+}
+
+.special-call[hidden] {
+  display: none;
+}
+
+.special-face {
+  position: relative;
+  width: 4.6rem;
+  height: 4.6rem;
+}
+
+.special-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#special-dark {
+  filter: grayscale(1) brightness(0.32);
+  opacity: 0.75;
+}
+
+#special-color {
+  clip-path: inset(calc((1 - var(--charge)) * 100%) 0 0 0);
+}
+
+.special-call kbd {
+  margin-bottom: 0.3rem;
+  background: var(--shade-strong);
+  color: var(--hud-text);
+}
+
+.special-call[data-ready="true"] {
+  animation: pop-in 0.45s ease-out;
+}
+
+.special-call[data-ready="true"] .special-face {
+  width: 6.2rem;
+  height: 6.2rem;
+  animation: eager 1.6s ease-in-out infinite;
+}
+
+/* The full face needs no cut. A clip here also cuts the glow at the edge of the picture. */
+.special-call[data-ready="true"] #special-color {
+  clip-path: none;
+  filter: drop-shadow(0 0 0.1rem var(--gold-100)) drop-shadow(0 0 0.55rem var(--accent));
+}
+
+.special-call[data-ready="true"] #special-dark {
+  display: none;
+}
+
+/* It cannot wait: two small hops, then a rest. */
+@keyframes eager {
+  0%,
+  36%,
+  100% {
+    translate: 0 0;
+  }
+  9%,
+  27% {
+    translate: 0 -0.3rem;
+  }
+  18% {
+    translate: 0 0;
+  }
+}
+
+/*
+ * The words of a person: a bubble like in European comics of the 1940s to 1960s. White paper, one ink line with the
+ * tail in it (ui/speechBubbleRules.ts draws it), capitals of a hand letterer. No shadow and no name: the tail tells
+ * who speaks.
+ */
+.speech {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(18.5rem, 70vw);
+  box-sizing: border-box;
+  padding: 0.7rem 1rem 0.65rem;
+  color: var(--ink-950);
+  pointer-events: none;
+}
+
+.speech[hidden] {
+  display: none;
+}
+
+.speech[data-leaving="true"] {
+  opacity: 0;
+  transition: opacity 0.2s linear;
+}
+
+.speech svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.speech path {
+  fill: var(--paper-50);
+  stroke: var(--ink-950);
+  stroke-width: 0.15rem;
+  stroke-linejoin: round;
+}
+
+.speech p {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-speech);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.13;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* Only a screen reader needs the name. */
+.speech b {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes pop-in {
+  from {
+    scale: 0.8;
+  }
+  55% {
+    scale: 1.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass,
+  .special-call[data-ready="true"],
+  .special-call[data-ready="true"] .special-face {
+    animation: none;
+  }
+}
+
+/* On a touch screen, the round button takes its place. */
+body[data-touch] .special-call {
+  display: none;
+}
+
+#white-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: #fff;
+}
+
+#results {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+  gap: 2rem;
+  align-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom))
+    max(2rem, env(safe-area-inset-left));
+  background: rgb(20 14 8 / 0.82);
+}
+
+#results[hidden] {
+  display: none;
+}
+
+/* The invitation to share: a slip of paper between the wood plates, so it stands out. The room of the multiplayer
+   journal has the same slip in red, because it lies on paper there (.invite-slip). */
+.share-slip {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-height: var(--tap, 2.5rem);
+  padding: calc(0.75rem - var(--cap-lift)) 1.2rem calc(0.75rem + var(--cap-lift));
+  border: 0.14rem solid var(--accent);
+  background: var(--paper-page) var(--art-paper) center / cover;
+  color: var(--text-on-paper);
+  font-family: var(--font-text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.share-slip-label {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.share-slip-note {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.share-slip:hover,
+.share-slip:focus-visible {
+  outline: 0.14rem solid var(--accent-bright);
+  outline-offset: 0.14rem;
+}
+
+/* An x in a circle on the corner of the card, outside the text. The press area is larger than the circle. */
+.maker-close {
+  position: absolute;
+  top: calc(var(--tap, 2.5rem) / -2);
+  right: -0.75rem;
+  display: grid;
+  place-items: center end;
+  width: var(--tap, 2.5rem);
+  height: var(--tap, 2.5rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.maker-close svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  box-sizing: border-box;
+  border: 0.1rem solid currentcolor;
+  border-radius: 50%;
+  background: var(--walnut-900);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.maker-close:focus-visible svg {
+  outline: 0.12rem solid var(--accent-bright);
+  outline-offset: 0.1rem;
+}
+
+.maker-close:focus-visible {
+  outline: none;
+}
+
+/* A phone held sideways: two facts in each row, so all buttons stay on the screen. */
+@media (max-height: 480px) {
+  #results {
+    gap: 1rem;
+    padding-block: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+.ammo {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ammo-count {
+  font-family: var(--font-ammo);
+  font-size: 3.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ammo[data-low="true"] .ammo-count {
+  color: var(--hud-warn);
+}
+
+.ammo-size {
+  margin-left: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--hud-text);
+}
+
+/* The tools of a player who carries more than one, above the ammo. */
+.tools {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.4rem);
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tool;
+}
+
+.tools[hidden] {
+  display: none;
+}
+
+.tools li {
+  counter-increment: tool;
+  position: static;
+  padding: 0.3rem 0.9rem;
+  opacity: 0.55;
+}
+
+.tools li::before {
+  content: counter(tool);
+  margin-right: 0.5em;
+}
+
+.tools li[aria-current="true"] {
+  opacity: 1;
+}
+
+/* One painted cartridge marks the rounds count. It is the same for each weapon. */
+.ammo-icon {
+  height: 3.4rem;
+  aspect-ratio: 96 / 316;
+  background: var(--art-bullet) center / contain no-repeat;
+  filter: drop-shadow(0 0.2rem 0.35rem var(--shadow));
+}
+
+/* Screens in front of the game: title, adventure select, open comic */
+
+#front {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--surface-desk) var(--art-desk) center / cover no-repeat;
+  font-family: var(--font-text);
+}
+
+/* The bottom right corner of the cover curls up a little, as if the comic is about to open. --curl is the length
+   of the curled corner along each edge. The cover art loses the corner, the page under it shows, and the back of
+   the corner lies rolled over the art. */
+@property --curl {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The gold deco frame around all screens (generated art). */
+#front::after {
+  content: "";
+  position: absolute;
+  inset: 0.6rem;
+  pointer-events: none;
+  border: 0 solid transparent;
+  border-image: var(--art-frame) var(--slice-frame) / 2.4rem;
+}
+
+#front[data-input="keys"] [data-for="pad"],
+#front[data-input="pad"] [data-for="keys"] {
+  display: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  padding: max(1.6rem, env(safe-area-inset-top)) max(1.6rem, env(safe-area-inset-right))
+    max(1.6rem, env(safe-area-inset-bottom)) max(1.6rem, env(safe-area-inset-left));
+  animation: screen-in var(--duration-fade) var(--ease-out);
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.screen > * {
+  min-width: 0;
+}
+
+/* A dark wood plate with a gold edge (generated art). */
+.plate {
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-image: var(--art-plate) var(--slice-plate) fill / 0.65rem;
+  color: var(--text-on-dark);
+  font-family: var(--font-text);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 0.1rem 0.25rem var(--shadow);
+}
+
+button.plate {
+  cursor: pointer;
+}
+
+button.plate:hover,
+#front:not([data-pointer]) button.plate:focus-visible,
+#menu button.plate:focus-visible,
+#lobby button.plate:focus-visible {
+  outline: none;
+  color: var(--accent-bright);
+  filter: brightness(1.25) drop-shadow(0 0 0.5rem var(--glow));
+}
+
+button.plate:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.45;
+  filter: none;
+  cursor: default;
+}
+
+/* A cover that does not open does not curl. */
+.hints {
+  box-sizing: border-box;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 2.2rem;
+  margin-bottom: calc(-1 * max(0.6rem, env(safe-area-inset-bottom)));
+  padding: 0.55rem 3.6rem 0.7rem;
+  border: 0 solid transparent;
+  border-image-source: var(--art-hint-tab);
+  border-image-slice: var(--slice-tab) fill;
+  border-image-width: 0 3.6rem;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--text-on-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 0.1rem 0.3rem var(--shadow);
+}
+
+button.hint {
+  cursor: pointer;
+}
+
+button.hint:hover,
+#front:not([data-pointer]) button.hint:focus-visible {
+  color: var(--accent-bright);
+}
+
+/* "Click to play" after Esc on the pause sheet: low in the middle of the game view. */
+/* The labels of the controller buttons (ui/padHints.ts): one bar at the same place in each menu. */
+#pad-hints {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 22;
+  display: none;
+  width: max-content;
+  max-width: calc(100% - 9rem);
+  margin: 0;
+  padding-bottom: max(0.7rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-family: var(--font-text);
+}
+
+body[data-pad] #pad-hints:not([hidden]) {
+  display: flex;
+}
+
+/* The books and the panels end above the bar. */
+body[data-pad] :is(#menu, #lobby, #results) {
+  padding-bottom: 4.2rem;
+}
+
+body[data-pad] #legal {
+  height: min(40rem, calc(100% - 9rem));
+}
+
+/* The keyboard on the screen for a controller. It stands over the multiplayer journal, above the bar of the buttons. */
+#pad-keyboard {
+  position: fixed;
+  bottom: 4.2rem;
+  left: 50%;
+  z-index: 21;
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 1rem));
+  max-height: calc(100% - 4.7rem);
+  overflow: auto;
+  padding: 0.9rem 1.1rem 1.1rem;
+  border: 0.14rem solid var(--accent-strong);
+  background: var(--surface-panel);
+  color: var(--text-on-dark);
+  font-family: var(--font-text);
+  transform: translateX(-50%);
+}
+
+#pad-keyboard-title {
+  margin: 0;
+  color: var(--text-on-dark-muted);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#pad-keyboard-value {
+  min-height: 1.3em;
+  margin: 0.2rem 0 0.7rem;
+  border-bottom: 0.1rem solid var(--accent-strong);
+  font-size: 1.5rem;
+  line-height: 1.3;
+  white-space: pre;
+}
+
+#pad-keyboard-keys {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.pad-letters-wide {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.pad-letter {
+  flex: 1;
+  min-width: 0;
+  padding: calc(0.4rem - var(--cap-lift)) 0 calc(0.4rem + var(--cap-lift));
+  border: 0.08rem solid var(--accent-strong);
+  background: var(--surface-desk);
+  font-size: 1.1rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+#pad-keyboard .pad-letter:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--accent);
+  color: var(--text-on-paper);
+}
+
+/* A phone has less room: its own padding of the books comes later in this file, so these rules are stronger. */
+body[data-touch][data-pad] :is(#menu, #lobby, #results) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 3.4rem);
+}
+
+/* The bar must not cover the age rating. */
+body[data-touch][data-pad] .age-label {
+  bottom: calc(env(safe-area-inset-bottom) + 3.4rem);
+}
+
+#pad-hints .key {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9rem;
+  height: 1.55rem;
+  padding-block: 0;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+/* The label beside a key: a smaller lift than in a button, so icon and text have one middle line. */
+.hint-label {
+  padding-bottom: calc(1.2 * var(--cap-lift));
+}
+
+/* The shapes on the buttons of a PlayStation controller are drawings, so they stand exactly in the middle. */
+.pad-shape {
+  display: block;
+  width: 0.95em;
+  height: 0.95em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+
+:is(.use-prompt kbd, .special-call kbd):has(.pad-shape) {
+  padding-block: 0.2em;
+}
+
+.pad-directions svg {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: var(--accent);
+}
+
+#resume-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 22%;
+  z-index: 40;
+  transform: translateX(-50%);
+}
+
+#resume-hint[hidden] {
+  display: none;
+}
+
+/* The level still loads: there is nothing to play yet. */
+#resume-hint[data-waits="true"] {
+  visibility: hidden;
+}
+
+.hint:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* A keycap: the generated gold key frame around the key name. */
+.key {
+  min-width: 1.1rem;
+  padding: calc(0.175rem - var(--cap-lift)) 0.45rem calc(0.175rem + var(--cap-lift));
+  border: 0 solid transparent;
+  border-image: var(--art-key) var(--slice-key) fill / 0.4rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+/* The panel of the cast and the pickers below it. The multiplayer journal shows the same part (ui/castPicker.ts). */
+.cast-picker {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* As high as the weapon picker, so the page does not jump when the rules change. */
+.weapon-rule {
+  display: grid;
+  place-items: center;
+  min-height: clamp(4.2rem, 9vh, 5.4rem);
+  margin: 0;
+  color: var(--ink-on-paper-faded);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The cast stands in one inked comic panel. */
+/* The frame takes the free row of the page. The canvas fills the frame. A percent height on the canvas itself
+   let Safari size it against the whole page, so it grew over the pickers. */
+.cast-frame {
+  position: relative;
+  min-height: 0;
+}
+
+.cast-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0.16rem solid var(--rule-on-paper);
+  background: radial-gradient(ellipse 70% 55% at 50% 62%, transparent, var(--panel-on-paper));
+  cursor: pointer;
+}
+
+.pickers {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) 2.2rem;
+  align-items: center;
+  padding: 0.15rem 0;
+  border-radius: 0.2rem;
+  outline: none;
+}
+
+.cast-picker .picker:focus-visible {
+  box-shadow: 0 0 0 0.16rem var(--focus-on-paper);
+}
+
+.picker-text {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+}
+
+.picker-label {
+  color: var(--ink-on-paper-faded);
+  font-size: clamp(0.65rem, 1.3vh, 0.85rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.picker-value {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 2vh, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* An inked arrow head. */
+.picker-step {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: var(--text-on-paper);
+  clip-path: polygon(30% 50%, 70% 22%, 70% 78%);
+  cursor: pointer;
+}
+
+.picker-step[data-step="1"] {
+  clip-path: polygon(70% 50%, 30% 22%, 30% 78%);
+}
+
+.picker-step:hover,
+.cast-picker .picker:focus-visible .picker-step {
+  background: var(--focus-on-paper);
+}
+
+/* The weapon picker: a row of inked weapon icons (ui/weaponIcon.ts), the chosen one framed, its name below. */
+.picker.weapon-picker {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.2rem;
+}
+
+.weapon-picker .picker-step {
+  display: none;
+}
+
+.weapon-icons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.weapon-icon {
+  display: grid;
+  place-items: center;
+  min-height: clamp(2.2rem, 5.5vh, 3.2rem);
+  padding: 0.25rem 0.3rem;
+  border: 0.14rem solid transparent;
+  border-radius: 0.15rem;
+  background: none;
+  color: var(--text-on-paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A phone page has no room for the row: the arrows step through the weapons, and only the chosen icon shows. */
+body[data-touch] .picker.weapon-picker {
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+}
+
+body[data-touch] .weapon-picker .picker-step {
+  display: block;
+}
+
+body[data-touch] .weapon-picker .picker-value {
+  grid-column: 1 / -1;
+}
+
+body[data-touch] .weapon-icon:not([aria-pressed="true"]) {
+  display: none;
+}
+
+body[data-touch] .weapon-icon {
+  min-height: var(--tap);
+  padding: 0.15rem 0.6rem;
+}
+
+body[data-touch] .weapon-icon-mask {
+  max-height: 26px;
+}
+
+.weapon-icon[aria-pressed="true"] {
+  border-color: var(--text-on-paper);
+  background: var(--panel-on-paper);
+}
+
+.weapon-icon-mask {
+  display: block;
+  width: 100%;
+  aspect-ratio: 320 / 128;
+  background: var(--text-on-paper);
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+/* The chosen weapon takes the red of the chosen thing. */
+.weapon-icon[aria-pressed="true"] .weapon-icon-mask {
+  background: var(--chosen-on-paper);
+}
+
+.weapon-icon:hover .weapon-icon-mask,
+.cast-picker .weapon-picker:focus-visible .weapon-icon[aria-pressed="true"] .weapon-icon-mask {
+  background: var(--focus-on-paper);
+}
+
+/* Without the 3D cast there are no icons: the buttons show the names. */
+.weapon-icon-text {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+/*
+ * Pause and settings sheet: an open travel journal (generated art). The left page holds the title, the buttons
+ * and the status. The right page holds one page of settings. The bookmarks stick out at the right edge of the book.
+ */
+
+#menu,
+#lobby {
+  /* How far the bookmarks reach out of the book. The sheet keeps this room free at its right side. */
+  --bookmark-reach: 6.4rem;
+  /* The part of a bookmark that lies under the right page. */
+  --bookmark-tuck: 1.4rem;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  overflow: auto;
+  padding: 1rem calc(1rem + var(--bookmark-reach)) 1rem 1rem;
+  background: var(--shadow);
+  font-family: var(--font-text);
+  /* The journal changes to one column in a narrow window (see "The journal in a narrow window"). */
+  container: menu / inline-size;
+}
+
+.journal {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  width: min(60rem, 100%);
+  min-width: 0;
+  margin: auto;
+  padding: 1.1rem 1.2rem;
+  border: 0 solid transparent;
+  border-image: var(--art-journal-cover) var(--slice-journal-cover) fill / 2rem;
+  /* The cover art has rounded corners, so the shadow follows the alpha, not the box. */
+  filter: drop-shadow(0 1.2rem 1.4rem var(--shadow));
+  color: var(--text-on-paper);
+  accent-color: var(--chosen-on-paper);
+  /* The native controls (checkbox, select list, slider track) are on paper. */
+  color-scheme: light;
+}
+
+.journal-page {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1.6rem 1.8rem 1.5rem;
+  border: 0 solid transparent;
+  border-image: var(--art-journal-page) var(--slice-journal-page) fill / 1.2rem;
+}
+
+/* The fold of the pages at the spine. */
+.journal-page::after {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  width: 1.8rem;
+  pointer-events: none;
+}
+
+.journal-left::after {
+  right: 0;
+  background: linear-gradient(to left, var(--journal-fold), transparent);
+}
+
+.journal-right::after {
+  left: 0;
+  background: linear-gradient(to right, var(--journal-fold), transparent);
+}
+
+.journal-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-right: 2.2rem;
+}
+
+.journal-right {
+  display: grid;
+  padding-left: 2.2rem;
+}
+
+.journal h1,
+.journal h2 {
+  margin: 0;
+  color: var(--text-on-paper);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.journal h1 {
+  font-size: 2.4rem;
+}
+
+.journal h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.6rem;
+}
+
+.sheet-actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.action {
+  padding: calc(0.7rem - var(--cap-lift)) 1rem calc(0.7rem + var(--cap-lift));
+  font-size: 1.15rem;
+}
+
+/* A page of the journal has one wooden plate: the thing that the player came for. The other actions are ink on paper. */
+.action.quiet {
+  box-sizing: border-box;
+  border: 0.1rem solid var(--text-on-paper-muted);
+  background: transparent;
+  color: var(--text-on-paper-muted);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.action.quiet:is(:hover, :focus-visible) {
+  border-color: var(--chosen-on-paper);
+  color: var(--chosen-on-paper);
+}
+
+.journal :focus-visible {
+  outline-color: var(--focus-on-paper);
+}
+
+#status {
+  min-height: 1.45em;
+  margin: 0;
+  color: var(--text-on-paper-muted);
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+}
+
+/* All pages lie in one place. The book keeps the height of the longest page, so it does not jump. */
+.journal-entry {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.journal-entry[inert] {
+  visibility: hidden;
+}
+
+/* The bookmarks lie under the right page and over the cover. */
+.bookmarks {
+  position: absolute;
+  top: 1.4rem;
+  left: calc(100% - var(--bookmark-tuck));
+  z-index: -1;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.bookmark {
+  --art-bookmark: var(--art-bookmark-red);
+  box-sizing: border-box;
+  width: calc(var(--bookmark-reach) + var(--bookmark-tuck) + 1.2rem);
+  min-height: 2.5rem;
+  /* The label starts past the leather edge of the cover. */
+  padding: calc(0.425rem - var(--cap-lift)) 0.8rem calc(0.425rem + var(--cap-lift)) calc(var(--bookmark-tuck) + 1.6rem);
+  border: 0 solid transparent;
+  border-image: var(--art-bookmark) var(--slice-bookmark) fill / 0.5rem 0.9rem 0.5rem 0.4rem;
+  background: none;
+  color: var(--text-on-dark);
+  font: 600 0.95rem / 1.1 var(--font-text);
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  text-shadow: 0 0.08rem 0.2rem var(--shadow);
+  cursor: pointer;
+  /* A closed page: the bookmark sits a little deeper in the book and is darker. */
+  filter: brightness(0.8) saturate(0.85);
+  transform: translateX(-0.5rem);
+  transition:
+    transform var(--duration-lift) var(--ease-out),
+    filter var(--duration-lift) var(--ease-out);
+}
+
+.bookmark[data-color="blue"] {
+  --art-bookmark: var(--art-bookmark-blue);
+}
+
+.bookmark[data-color="ochre"] {
+  --art-bookmark: var(--art-bookmark-ochre);
+  color: var(--text-on-paper);
+  text-shadow: none;
+}
+
+.bookmark[data-color="green"] {
+  --art-bookmark: var(--art-bookmark-green);
+}
+
+.bookmark[aria-selected="true"] {
+  filter: none;
+  transform: none;
+}
+
+.bookmark:hover,
+.journal .bookmark:focus-visible {
+  outline: none;
+  filter: brightness(1.12) drop-shadow(0 0 0.5rem var(--glow));
+  transform: none;
+}
+
+/* The controller buttons that change the page. They hang under the last bookmark, so the bookmarks do not move. */
+.bookmark-keys {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: calc(var(--bookmark-tuck) + 1.6rem);
+  display: none;
+  gap: 0.35rem;
+}
+
+body[data-pad] .bookmark-keys {
+  display: flex;
+}
+
+.journal table {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+}
+
+.journal th,
+.journal td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-bottom: 0.06rem solid var(--rule-on-paper-soft);
+  text-align: left;
+  font-weight: 400;
+}
+
+.journal thead th {
+  color: var(--chosen-on-paper);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.journal tbody th {
+  font-weight: 600;
+}
+
+/*
+ * The journal in a narrow window. The query measures the content of the menu (the window minus 8.4rem). Below 35rem
+ * (about 43rem of window) the right page is narrower than the control table (measured: the table needs about 42rem
+ * of window). The pages then lie one above the other, the bookmarks lie in a row at the top of the settings page,
+ * and the book uses the room that the bookmarks kept free. The width is in rem, so the limit follows the root font,
+ * which grows with the window height.
+ */
+@container menu (width < 35rem) {
+  .journal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    /* Take back the room of the bookmarks at the right side of the menu. */
+    width: calc(100% + var(--bookmark-reach));
+    margin-inline: 0 calc(-1 * var(--bookmark-reach));
+    /* The book scrolls. Its end stops above the "i" button in the bottom left (#legal-button). */
+    margin-bottom: 3.2rem;
+    padding: 0.8rem;
+  }
+
+  .journal-page,
+  .journal-left,
+  .journal-right {
+    padding: 1.1rem 1.1rem 1rem;
+  }
+
+  .journal-page::after {
+    display: none;
+  }
+
+  .bookmarks {
+    position: static;
+    z-index: auto;
+    grid-area: 1 / 1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+    margin-bottom: 1rem;
+  }
+
+  body[data-pad] .bookmark-keys {
+    display: none;
+  }
+
+  .bookmark {
+    width: auto;
+    padding: calc(0.425rem - var(--cap-lift)) 0.7rem calc(0.425rem + var(--cap-lift));
+    font-size: 0.8rem;
+    transform: none;
+  }
+
+  .journal-entry {
+    grid-area: 2 / 1;
+  }
+
+  .journal table {
+    font-size: 0.9rem;
+  }
+
+  .journal thead th {
+    font-size: 0.75rem;
+  }
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.7rem 1rem;
+}
+
+.settings input,
+.settings select {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  font: inherit;
+}
+
+.settings select {
+  grid-column: 2 / -1;
+}
+
+.settings select,
+.lobby-setup select {
+  padding: 0.35rem;
+  border: 0.08rem solid var(--rule-on-paper-soft);
+  background: transparent;
+  color: var(--text-on-paper);
+}
+
+.settings option,
+.lobby-setup option {
+  background: var(--paper-page);
+  color: var(--text-on-paper);
+}
+
+#retro,
+#rumble {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The multiplayer journal (ui/lobby.ts). It is the pause journal without bookmarks. */
+
+#lobby {
+  --bookmark-reach: 0rem;
+}
+
+#lobby[hidden],
+#lobby [hidden] {
+  display: none;
+}
+
+.lobby-part {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.lobby-join {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+
+/* The link of a friend leads into one room. The other way, a room of your own, is behind "Back". */
+#lobby[data-invited] #lobby-host {
+  display: none;
+}
+
+.settings .lobby-field {
+  grid-column: 2 / -1;
+  box-sizing: border-box;
+  padding: 0.35rem 0.5rem;
+  border: 0.08rem solid var(--rule-on-paper-soft);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-on-paper);
+  caret-color: var(--chosen-on-paper);
+}
+
+.settings .lobby-code-field {
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* The invitation: the code, and the button that sends the link. They belong together, so they stand side by side. */
+.invite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+}
+
+.invite-code {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.invite-code strong {
+  color: var(--chosen-on-paper);
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
+  /* The spacing after the last letter does not count. */
+  letter-spacing: 0.1em;
+  margin-right: -0.1em;
+  user-select: all;
+}
+
+.invite-slip {
+  min-width: 0;
+  /* The slip itself answers a tap. The blue of the browser would lie over the red. */
+  -webkit-tap-highlight-color: transparent;
+  padding: calc(0.5rem - var(--cap-lift)) 0.8rem calc(0.5rem + var(--cap-lift));
+  border-color: var(--accent-strong);
+  background: var(--chosen-on-paper);
+  color: var(--text-on-dark);
+}
+
+.invite-slip:is(:hover, :focus-visible) {
+  outline-color: var(--focus-on-paper);
+}
+
+.invite-slip:is(:hover, :focus-visible, :active) {
+  filter: brightness(1.15);
+}
+
+/* With friends in the room, the start is the next step, so the invitation steps back. The results are about the match. */
+#lobby:is([data-company="friends"], [data-page="results"]) .invite-slip {
+  border-color: var(--chosen-on-paper);
+  background: transparent;
+  color: var(--chosen-on-paper);
+}
+
+.invite-link {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  user-select: all;
+}
+
+.lobby-awards {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The invitation and the seats follow the width of the page of the book, not of the window. */
+#lobby .journal-right {
+  container: lobby-page / inline-size;
+}
+
+/* Four seats, two by two. After a match, the players sit in the order of the scoreboard. */
+.seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.seats ul {
+  display: contents;
+  list-style: none;
+}
+
+.seat {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.6rem;
+  min-width: 0;
+  min-height: 3.6rem;
+  padding-right: 0.5rem;
+  border: 0.1rem solid var(--rule-on-paper);
+  line-height: 1.2;
+}
+
+.seat-face {
+  position: relative;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+}
+
+.seat img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  background: var(--panel-on-paper);
+}
+
+/* Without points, the name stands in the middle of the seat. */
+.seat-name:last-child {
+  grid-row: 1 / span 2;
+}
+
+.seat-name:not(:last-child) {
+  align-self: end;
+}
+
+.seat-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The band at the bottom of a portrait, as the team band of the HUD roster. */
+.seat-host {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--rule-on-paper);
+  color: var(--text-on-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.seat[data-own="true"] {
+  border-color: var(--chosen-on-paper);
+}
+
+.seat[data-own="true"] .seat-name,
+#lobby-scores [data-own="true"] th {
+  color: var(--chosen-on-paper);
+  font-weight: 700;
+}
+
+/* The scoreboard of the room: the points of all matches together. */
+.seat-total {
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.seat-open {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.3rem;
+  border: 0.1rem dashed var(--ink-on-paper-faded);
+  color: var(--text-on-paper-muted);
+  text-align: center;
+}
+
+@container lobby-page (width < 18rem) {
+  .invite {
+    column-gap: 0.7rem;
+  }
+
+  .invite-code strong {
+    font-size: 1.7rem;
+  }
+
+  .invite-slip {
+    padding: 0.4rem;
+  }
+
+  .invite-slip .share-slip-label {
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+  }
+
+  .invite-slip .share-slip-note {
+    display: none;
+  }
+
+  .seat {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    min-height: 3rem;
+    padding-right: 0.2rem;
+    font-size: 0.9rem;
+    line-height: 1.1;
+  }
+
+  .seat-name {
+    font-size: 1rem;
+  }
+
+  .seat-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #lobby .lobby-actions .action {
+    padding-inline: 0.4rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+[data-invites] .seat-open {
+  cursor: pointer;
+}
+
+[data-invites] .seat-open:hover {
+  border-color: var(--chosen-on-paper);
+  color: var(--chosen-on-paper);
+}
+
+#lobby-scores th {
+  overflow-wrap: anywhere;
+}
+
+#lobby-scores td {
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-status,
+.lobby-note,
+.lobby-rule {
+  grid-column: 1 / -1;
+  margin: 0;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* The age rating and the AI notice on the invitation of a friend, in ink. */
+.lobby-marks {
+  display: none;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  font: 600 0.7rem / 1.25 var(--font-text);
+}
+
+#lobby[data-invited] .lobby-marks {
+  display: flex;
+}
+
+.lobby-marks p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.lobby-marks :is(.ai-mark, .age-number) {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-color: currentcolor;
+  background: none;
+  font-size: 1rem;
+}
+
+.lobby-marks .age-source {
+  color: inherit;
+}
+
+/* The smallest phone has one row for both. The age and the reason must stay, the source of the rating can go. */
+@container lobby-page (width < 18rem) {
+  .lobby-marks {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+  }
+
+  .lobby-marks .age-source {
+    display: none;
+  }
+}
+
+/* Two choices side by side, each with its name above it. */
+.lobby-setup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lobby-setup label {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.lobby-setup select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+
+.lobby-setup:disabled select {
+  border-color: transparent;
+  appearance: none;
+  opacity: 1;
+}
+
+.lobby-setup .lobby-check {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lobby-setup input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+}
+
+#lobby {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The book has one size for all its pages. The cast stands on the left page, as in the comic. */
+#lobby .journal {
+  height: min(42rem, 100%);
+  /* The cast moves all the time, and a filter would draw the whole book again for each picture. */
+  filter: none;
+  border-radius: 1.4rem;
+  box-shadow: 0 1.2rem 1.6rem var(--shadow);
+}
+
+#lobby .journal-left {
+  min-height: 0;
+}
+
+#lobby .journal-right {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 0.6rem;
+  min-height: 0;
+}
+
+#lobby h1,
+#lobby h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+#lobby .lobby-body h2 {
+  margin-top: 0.4rem;
+  font-size: 1.15rem;
+}
+
+.lobby-body {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the focus ring inside the scroll box. */
+  padding: 0.3rem;
+  margin: 0 -0.3rem;
+}
+
+.lobby-you {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.8rem;
+  min-height: 0;
+}
+
+.lobby-cast {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The main action is the wide plate at the lower right, under the right thumb. */
+.lobby-actions {
+  display: flex;
+  align-items: stretch;
+}
+
+.lobby-actions .action {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lobby-actions .action.quiet {
+  flex-grow: 0;
+  padding-inline: 1rem;
+}
+
+#lobby[data-page="door"] .lobby-actions .action {
+  flex: 0 1 auto;
+  padding-inline: 2.4rem;
+}
+
+/* A guest cannot start. The place of the start then says who does, and does not look like a broken button. */
+#lobby #lobby-start:disabled {
+  border-image-source: none;
+  background: none;
+  color: var(--text-on-paper);
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  opacity: 1;
+}
+
+/* One column: first the room, then the cast. The book is as long as it needs and the page scrolls. */
+@container menu (width < 35rem) {
+  #lobby .journal {
+    height: auto;
+    align-self: start;
+  }
+
+  #lobby .journal-right {
+    order: -1;
+    grid-template-rows: none;
+  }
+
+  #lobby .lobby-body {
+    overflow: visible;
+  }
+
+  .lobby-cast {
+    height: 24rem;
+  }
+}
+
+.lobby-winner {
+  margin: 0;
+  color: var(--chosen-on-paper);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.lobby-awards li {
+  padding-bottom: 0.5rem;
+  border-bottom: 0.06rem solid var(--rule-on-paper-soft);
+  line-height: 1.45;
+}
+
+.lobby-awards strong {
+  display: block;
+  font-size: 1.15rem;
+}
+
+/* Multiplayer HUD: the score on each portrait, the line under the clock, and the mark over the film. */
+
+.token .token-score {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.3rem;
+  min-width: 1.1rem;
+  padding: 0.1rem 0.2rem;
+  background: var(--outline);
+  color: var(--hud-text);
+  font: 700 0.9rem / 1 var(--font-display);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+
+.versus-line {
+  margin: 0;
+  padding: calc(0.375rem - var(--cap-lift)) 1rem calc(0.375rem + var(--cap-lift));
+  font: 600 1rem / 1.1 var(--font-text);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+#film-mark {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0.15rem 0.4rem;
+  background: var(--team-none);
+  color: var(--outline);
+  font: 700 0.85rem / 1.1 var(--font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#film-mark[data-held="true"] {
+  background: var(--danger);
+  color: var(--hud-text);
+}
+
+#load-error {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--damage);
+  color: var(--text-on-dark);
+  font-weight: 600;
+  white-space: pre-line;
+  text-align: center;
+}
+
+/* Loading screen: black-and-white photos of the map fade one into the next, and a loading bar (ui/loadingScreen.ts). */
+
+/* The arrival of the hero (cinema/arrival.ts): no HUD, and a dip to black at the end. */
+body.arriving #hud {
+  visibility: hidden;
+}
+
+#arrival-fade {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s linear;
+}
+
+#arrival-fade.dark {
+  opacity: 1;
+  transition-duration: 0.22s;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--surface-desk);
+}
+
+/* The desk covers the game at once, and only the things on it fade in. When the whole screen faded in, the player saw
+   the unfinished level through it: grey boxes in place of the train and the weapon. */
+#loading:not(.leaving) > * {
+  animation: screen-in var(--duration-fade) var(--ease-out);
+}
+
+#loading[hidden] {
+  display: none;
+}
+
+#loading.leaving {
+  animation: screen-out var(--duration-fade) var(--ease-out) forwards;
+}
+
+@keyframes screen-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A dark edge holds the eye in the middle and keeps the bar readable. */
+.loading-photos::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 45%, var(--shade-strong) 100%),
+    linear-gradient(to top, var(--shade-band), transparent 30%);
+}
+
+/* Opacity and transform only: the browser animates them also while the page compiles the level. */
+.loading-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  filter: grayscale(1) contrast(1.15) brightness(0.8);
+  transition: opacity var(--duration-photo) var(--ease-in-out);
+}
+
+.loading-photo.shown {
+  opacity: 1;
+}
+
+/* The same animation name on both classes: the push-in continues while the photo fades out. */
+.loading-photo.shown,
+.loading-photo.fading {
+  animation: loading-drift var(--duration-drift) linear forwards;
+}
+
+/* A slow push in, so a still photo does not look frozen. */
+@keyframes loading-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* The briefing: a page of the journal with a printed photo, a note below it. It lies a little crooked. */
+.briefing {
+  position: absolute;
+  /* The room above the loading bar. */
+  inset: 1.5rem 1rem calc(clamp(2rem, 8vh, 4.5rem) + 2rem);
+  box-sizing: border-box;
+  width: min(30rem, 100% - 2rem);
+  height: fit-content;
+  margin: auto;
+  padding: 1.5rem 1.6rem 1.4rem;
+  border: 0 solid transparent;
+  border-image: var(--art-journal-page) var(--slice-journal-page) fill / 1.2rem;
+  filter: drop-shadow(0 1rem 1.4rem var(--shadow));
+  color: var(--text-on-paper);
+  rotate: -1deg;
+}
+
+.briefing[hidden] {
+  display: none;
+}
+
+/* A photo print: a white border, stuck on the page. */
+.briefing-picture {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 0.45rem solid var(--photo-paper);
+  box-shadow: 0 0.15rem 0.5rem var(--shadow-soft);
+  rotate: 1.8deg;
+}
+
+.briefing-text {
+  min-width: 0;
+  margin-top: 1.3rem;
+  text-align: center;
+}
+
+.briefing h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.briefing-goal,
+.briefing-note {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.briefing-goal {
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.briefing-note {
+  margin-top: 0.8rem;
+  color: var(--chosen-on-paper);
+  font-family: var(--font-speech);
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+/* A phone held sideways: the photo stands beside the text. */
+@media (max-height: 480px) {
+  .briefing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 1.2rem;
+    width: min(40rem, 100% - 2rem);
+    padding: 1.2rem 1.4rem;
+  }
+
+  .briefing-text {
+    margin-top: 0;
+    text-align: left;
+  }
+}
+
+.loading-bar {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(2rem, 8vh, 4.5rem);
+  width: min(26rem, 60vw);
+  height: 0.375rem;
+  translate: -50% 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--shade-soft);
+  box-shadow: 0 0 0 1px var(--gold-rule);
+}
+
+.loading-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--gold-500), var(--gold-100));
+  box-shadow: 0 0 0.75rem var(--gold-glow);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 400ms var(--ease-out);
+}
+
+#error {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1.5rem;
+  background: var(--surface-panel);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+}
+
+/* Touch controls. Plain shapes until the controls get their own art. */
+
+#touch {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-family: var(--font-display);
+}
+
+/* The page must not scroll, bounce or zoom on a phone. The boxes with `overflow: auto` still scroll. */
+body[data-touch] {
+  overflow: hidden;
+  overscroll-behavior: none;
+  /* No zoom with two fingers or a double tap, in each menu. */
+  touch-action: pan-x pan-y;
+}
+
+/* The page of an iPhone browser is taller than the screen, so a swipe can hide the browser bars (ui/fullScreen.ts).
+   Everything on the page is fixed, so nothing moves. */
+html[data-tall],
+html[data-tall] body {
+  height: auto;
+  overflow: visible;
+}
+
+html[data-tall] body {
+  min-height: calc(100lvh + 25rem);
+}
+
+html[data-tall] #view {
+  position: fixed;
+  inset: 0;
+}
+
+#swipe-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--shade-strong);
+  color: var(--text-on-dark);
+  text-align: center;
+}
+
+#swipe-sheet h2 {
+  margin: 0;
+  font: 700 1.7rem / 1.1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.swipe-arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: swipe-up 1.4s var(--ease-out) infinite;
+}
+
+@keyframes swipe-up {
+  from {
+    translate: 0 0.9rem;
+  }
+  to {
+    translate: 0 -0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-arrow {
+    animation: none;
+  }
+}
+
+/* The corner x of the card of the maker, at the corner of the screen: clear of the notch and of the system edge. */
+.swipe-close {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.swipe-skip {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  font: 600 1rem / 1 var(--font-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.touch-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.touch-move {
+  left: 0;
+  width: 45%;
+}
+
+.touch-look {
+  right: 0;
+  width: 55%;
+}
+
+.touch-stick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--stick-radius) * 2);
+  height: calc(var(--stick-radius) * 2);
+  margin: calc(var(--stick-radius) * -1) 0 0 calc(var(--stick-radius) * -1);
+  border: 0.15rem solid var(--hud-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--outline) 25%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.touch-stick[data-run] {
+  border-color: var(--accent);
+}
+
+.touch-knob {
+  position: absolute;
+  inset: calc(50% - 1.6rem);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hud-line) 70%, transparent);
+  box-shadow: 0 0 0 0.15rem var(--outline);
+}
+
+.touch-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  height: 4.2rem;
+  padding: 0;
+  border: 0.15rem solid var(--hud-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--outline) 40%, transparent);
+  color: var(--hud-line);
+  font: 600 0.85rem / 1 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-button[data-held] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 1;
+}
+
+/* Right thumb: fire is the largest button. The others sit around it. All stay clear of the home bar. */
+#touch {
+  --touch-right: max(1.5rem, env(safe-area-inset-right));
+  --touch-bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 1rem);
+}
+
+.touch-fire {
+  right: var(--touch-right);
+  bottom: calc(var(--touch-bottom) + 1.2rem);
+  width: 5.6rem;
+  height: 5.6rem;
+  font-size: 1rem;
+}
+
+.touch-reload {
+  right: calc(var(--touch-right) + 6.6rem);
+  bottom: var(--touch-bottom);
+}
+
+.touch-jump {
+  right: calc(var(--touch-right) + 0.7rem);
+  bottom: calc(var(--touch-bottom) + 7.8rem);
+}
+
+.touch-crouch {
+  right: calc(var(--touch-right) + 5.8rem);
+  bottom: calc(var(--touch-bottom) + 5.8rem);
+}
+
+/* Melee: left of reload, so the thumb slides to it from fire. */
+.touch-melee {
+  right: calc(var(--touch-right) + 11.4rem);
+  bottom: calc(var(--touch-bottom) + 1.6rem);
+}
+
+/* The next tool: above jump. */
+.touch-tool {
+  right: calc(var(--touch-right) + 0.7rem);
+  bottom: calc(var(--touch-bottom) + 13rem);
+}
+
+.touch-tool[hidden] {
+  display: none;
+}
+
+/* The special button: above crouch, near the right thumb. */
+.touch-special {
+  right: calc(var(--touch-right) + 6.2rem);
+  bottom: calc(var(--touch-bottom) + 11rem);
+  width: max(4.4rem, 52px);
+  height: max(4.4rem, 52px);
+  padding: 0;
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.touch-special img {
+  width: 88%;
+  height: 88%;
+  pointer-events: none;
+}
+
+.touch-special[hidden] {
+  display: none;
+}
+
+/*
+ * On a phone, the prompt is a touch button in the place of the HUD prompt. It shows only when the interact button does something.
+ * Its text names no key. It sits between the two thumbs, above the fire button.
+ */
+.touch-prompt {
+  top: 70%;
+  width: fit-content;
+  height: max(3rem, 44px);
+  padding: 0 1.4rem;
+  border-radius: 1.5rem;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.touch-prompt[hidden] {
+  display: none;
+}
+
+/* While the button shows, the HUD prompt hides. "Deal with the guards first" stays a HUD prompt that is not a button. */
+body:has(#touch:not([hidden]) #touch-interact:not([hidden])) #use-prompt {
+  display: none;
+}
+
+/* The prompt stands in the middle of the free space between the special button and the melee button. */
+.touch-prompt,
+body[data-touch] .use-prompt {
+  left: calc(max(1.1rem, env(safe-area-inset-left)) + 5.2rem);
+  right: calc(max(1.5rem, env(safe-area-inset-right)) + 16.2rem);
+  width: fit-content;
+  margin-inline: auto;
+  translate: none;
+}
+
+/* A message, for example "Reloading", stands over the prompt. */
+body[data-touch] .notice {
+  top: auto;
+  bottom: calc(30% + 0.5rem);
+}
+
+/* The players, the time and the objective stand in the middle of the free space between the map and the ammo. */
+body[data-touch] .hud-top {
+  left: calc(max(1.1rem, env(safe-area-inset-left)) + max(2.8rem, 44px) + 11.7rem);
+  right: calc(max(1.25rem, env(safe-area-inset-right)) + 8.5rem);
+  width: fit-content;
+  margin-inline: auto;
+  translate: none;
+}
+
+/* A swipe from the top edge opens the system menus. The pause button keeps a gap to that edge. */
+.touch-pause {
+  top: calc(env(safe-area-inset-top) + 1.1rem);
+  left: max(1.1rem, env(safe-area-inset-left));
+  width: max(2.8rem, 44px);
+  height: max(2.8rem, 44px);
+  font-size: 1rem;
+}
+
+/* The map stands on the right of the pause button. */
+body[data-touch] .guard-finder {
+  --map-size: 10.5rem;
+  left: calc(max(1.1rem, env(safe-area-inset-left)) + max(2.8rem, 44px) + 0.6rem);
+}
+
+/* The fire button takes the corner of the ammo count. The ammo moves to the top right. */
+body[data-touch] .ammo {
+  top: max(0.75rem, env(safe-area-inset-top));
+  bottom: auto;
+}
+
+body[data-touch] .tools {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 4rem);
+  bottom: auto;
+}
+
+/* A phone has no number keys and little space: only the tool in the hand shows. */
+body[data-touch] .tools li:not([aria-current="true"]),
+body[data-touch] .tools li::before {
+  display: none;
+}
+
+/*
+ * Menus on a touch device. A tap target is at least 44 px. No control lies under the notch, the home bar
+ * or near the top edge (system menus). The keyboard and mouse hints are hidden. A controller still shows its hints.
+ */
+
+body[data-touch] {
+  --tap: 44px;
+  --edge-top: calc(env(safe-area-inset-top) + 0.8rem);
+  --edge-bottom: calc(env(safe-area-inset-bottom) + 0.6rem);
+}
+
+body[data-touch] .screen {
+  padding-top: max(var(--edge-top), 1rem);
+  padding-bottom: var(--edge-bottom);
+}
+
+body[data-touch] .hints {
+  margin-bottom: 0;
+}
+
+body[data-touch] #front[data-input="keys"] [data-for="keys"],
+body[data-touch] #front[data-input="keys"] .hints > span.hint {
+  display: none;
+}
+
+body[data-touch] button.hint {
+  min-height: var(--tap);
+  padding: 0 0.8rem;
+  font-size: 1.05rem;
+}
+
+body[data-touch] .action {
+  min-height: var(--tap);
+}
+
+body[data-touch] .picker {
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+}
+
+body[data-touch] .picker-step {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+/* The page is narrow on a phone. A long name wraps to two lines and is not cut. */
+body[data-touch] .picker-value {
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.05;
+}
+
+body[data-touch] :is(#menu, #lobby) {
+  padding: max(1rem, var(--edge-top)) calc(max(1rem, env(safe-area-inset-right)) + var(--bookmark-reach))
+    max(1rem, var(--edge-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+body[data-touch] .bookmark {
+  min-height: var(--tap);
+}
+
+.for-touch,
+body[data-touch] .for-mouse {
+  display: none;
+}
+
+body[data-touch] .for-touch {
+  display: inline;
+}
+
+/* The table lists keys and controller buttons. The touch controls carry their own labels. */
+body[data-touch] #menu table {
+  display: none;
+}
+
+/* iOS zooms into a field with letters smaller than 16 px and stays there. */
+body[data-touch] :is(input, select, textarea) {
+  font-size: max(16px, 1rem);
+}
+
+body[data-touch] .lobby-field,
+body[data-touch] .lobby-check,
+body[data-touch] .lobby-setup select,
+body[data-touch] .settings input[type="range"],
+body[data-touch] .settings select {
+  min-height: var(--tap);
+}
+
+/* Safari keeps a native select at its own height. A plain select with a drawn arrow takes the tap height. */
+body[data-touch] :is(.settings, .lobby-setup) select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) 55%,
+    calc(100% - 0.8rem) 55%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+
+body[data-touch] #retro,
+body[data-touch] #rumble {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+body[data-touch] label[for="retro"],
+body[data-touch] label[for="rumble"] {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* The multiplayer journal uses the whole height of a phone. The code stands beside its button. */
+body[data-touch] #lobby {
+  padding-block: calc(env(safe-area-inset-top) + 0.5rem) calc(env(safe-area-inset-bottom) + 0.3rem);
+}
+
+body[data-touch] #lobby .journal {
+  padding: 0.8rem 0.9rem;
+}
+
+body[data-touch] #lobby .journal-page {
+  padding-block: 0.8rem 0.6rem;
+}
+
+body[data-touch] #lobby .cast-picker,
+body[data-touch] #lobby .lobby-you {
+  gap: 0.4rem;
+}
+
+body[data-touch] #lobby :is(h1, h2) {
+  font-size: 1.15rem;
+}
+
+body[data-touch] .lobby-join {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  margin-top: 0;
+}
+
+/* The bars of an iPhone browser take a part of the height. */
+body[data-touch] #lobby .lobby-part[data-pages="door"] {
+  gap: 0.3rem 0.5rem;
+  line-height: 1.2;
+}
+
+body[data-touch] .lobby-part[data-pages="door"] > .lobby-note {
+  line-height: 1.2;
+}
+
+/* The smallest phone has no height for a row of its own for each button. */
+@container lobby-page (width < 18rem) {
+  body[data-touch] #lobby:not([data-invited]) .lobby-part[data-pages="door"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  body[data-touch] .lobby-part[data-pages="door"] > :is(.lobby-note, .lobby-join) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A field carries its name inside, above the value, so the name takes no room of its own. */
+body[data-touch] .lobby-part[data-pages="door"] .settings {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body[data-touch] .lobby-part[data-pages="door"] :is(label, input) {
+  grid-area: 1 / 1;
+}
+
+body[data-touch] .lobby-part[data-pages="door"] label,
+body[data-touch] .lobby-setup label:not(.lobby-check) {
+  position: relative;
+  z-index: 1;
+  color: var(--ink-on-paper-faded);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body[data-touch] .lobby-part[data-pages="door"] label {
+  align-self: start;
+  padding: 0.35rem 0.55rem 0;
+  pointer-events: none;
+}
+
+body[data-touch] .lobby-setup label:not(.lobby-check) {
+  display: block;
+  padding: 0.35rem 0.55rem 0;
+}
+
+body[data-touch] .lobby-setup label > select {
+  display: block;
+  width: calc(100% + 1.1rem);
+  margin: -1.05rem -0.55rem 0;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body[data-touch] :is(.lobby-field, .lobby-setup select) {
+  height: 2.9rem;
+  padding: 1.05rem 1.4rem 0.1rem 0.5rem;
+}
+
+.lobby-tabs {
+  display: none;
+}
+
+/* The room and the match take turns on a phone. */
+body[data-touch] #lobby[data-page="room"] h1,
+body[data-touch] #lobby[data-page="room"][data-tab="room"] #lobby-match,
+body[data-touch] #lobby[data-page="room"][data-tab="match"] :is(#lobby-who, #lobby-code-box, #lobby-status),
+body[data-touch] #lobby[data-page="results"] #lobby-code-box,
+body[data-touch] #lobby #lobby-match h2 {
+  display: none;
+}
+
+body[data-touch] #lobby .lobby-tabs:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lobby-tabs button {
+  min-height: var(--tap, 2.5rem);
+  padding: 0;
+  border: 0;
+  border-bottom: 0.18rem solid var(--rule-on-paper-soft);
+  background: none;
+  color: var(--text-on-paper-muted);
+  font: 700 1.15rem / 1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Each tab tells what is behind it, so the player does not have to look. */
+.lobby-tabs small {
+  display: block;
+  overflow: hidden;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.lobby-tabs button[aria-selected="true"] {
+  border-color: var(--chosen-on-paper);
+  color: var(--chosen-on-paper);
+}
+
+body[data-touch] .lobby-setup {
+  gap: 0.4rem 0.8rem;
+  padding-top: 0.1rem;
+}
+
+body[data-touch] #lobby :is(.lobby-body, .lobby-part) {
+  gap: 0.5rem;
+}
+
+body[data-touch] #lobby .journal-right {
+  gap: 0.4rem;
+}
+
+body[data-touch] .lobby-actions .action.quiet {
+  padding-inline: 0.6rem;
+  font-size: 0.9rem;
+}
+
+/* Five columns stand on the page of a small phone. */
+body[data-touch] #lobby :is(th, td) {
+  padding-right: 0.3rem;
+}
+
+body[data-touch] #lobby thead th {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
+body[data-touch] .lobby-status:empty {
+  display: none;
+}
+
+body[data-touch] .lobby-part[data-pages="door"] .action {
+  padding-inline: 0.4rem;
+  font-size: 0.95rem;
+}
+
+/* The "i" button of the title screen would lie over the book. */
+body[data-touch]:has(#lobby:not([hidden])) #legal-button {
+  display: none;
+}
+
+@media (width < 48rem) {
+  body:has(#lobby:not([hidden])) #legal-button {
+    display: none;
+  }
+}
+
+/* A Home Screen app has no browser reload button. The sheet shows its own. */
+#reload {
+  display: none;
+}
+
+body[data-app] #reload {
+  display: block;
+}
+
+/* The comic spread and the game need a wide screen. A phone held upright gets a note. */
+@media (orientation: portrait) {
+  body[data-touch]::after {
+    content: "Turn your phone sideways to play.";
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background: var(--surface-desk);
+    color: var(--text-on-dark);
+    font: 600 1.4rem / 1.3 var(--font-display);
+    letter-spacing: 0.06em;
+    text-align: center;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+}
+
+/* The age rating in the bottom right of the title screen (ui/ageLabel.ts): the age in a frame, and the reasons. */
+.age-label {
+  position: absolute;
+  /* Inside the corner of the deco frame. */
+  right: max(2.6rem, env(safe-area-inset-right));
+  bottom: max(1.9rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: calc(100% - 8rem);
+  margin: 0;
+  color: var(--text-on-dark);
+  font: 600 0.7rem / 1.35 var(--font-text);
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-shadow: 0 0.1rem 0.25rem var(--shadow);
+}
+
+.age-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0.14rem solid var(--accent);
+  border-radius: 0.3rem;
+  background: var(--sheet-back);
+  font: 700 1.3rem / 1 var(--font-display);
+  letter-spacing: 0;
+}
+
+.age-text {
+  display: grid;
+  min-width: 0;
+}
+
+.age-step {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.age-source {
+  color: var(--text-on-dark-muted);
+}
+
+/* The AI notice stands right of the "i" button and looks like the age rating. */
+.ai-label {
+  position: absolute;
+  left: calc(max(1.2rem, env(safe-area-inset-left)) + var(--tap, 2.5rem) + 0.6rem);
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--tap, 2.5rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--text-on-dark);
+  font: 600 0.7rem / 1.35 var(--font-text);
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-shadow: 0 0.1rem 0.25rem var(--shadow);
+}
+
+.ai-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0.14rem solid var(--accent);
+  border-radius: 0.3rem;
+  background: var(--sheet-back);
+  font: 700 1.3rem / 1 var(--font-display);
+  letter-spacing: 0;
+}
+
+.ai-label:hover .ai-mark,
+.ai-label:focus-visible .ai-mark {
+  color: var(--accent-bright);
+  box-shadow: 0 0 0.6rem var(--glow);
+}
+
+#legal-version {
+  margin: 0.6rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* The "i" button in the bottom left of each menu, and its panel (ui/legal.ts). */
+#legal-button {
+  position: fixed;
+  left: max(1.2rem, env(safe-area-inset-left));
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  z-index: 21;
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: var(--tap, 2.5rem);
+  min-height: var(--tap, 2.5rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--text-on-dark);
+}
+
+body:has(#front:not([hidden]), #menu:not([hidden]), #results:not([hidden])) #legal-button {
+  display: flex;
+}
+
+.legal-mark {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0.14rem solid var(--accent);
+  border-radius: 50%;
+  background: var(--sheet-back);
+  font: 700 1.2rem / 1 var(--font-display);
+}
+
+#legal-button:hover .legal-mark,
+#legal-button:focus-visible .legal-mark {
+  color: var(--accent-bright);
+  box-shadow: 0 0 0.6rem var(--glow);
+}
+
+/* Over the "i": the AI notice of the title screen stands at its right side. */
+.legal-pad {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 0;
+  width: 100%;
+  text-align: center;
+  display: none;
+  font: 600 0.8rem / 1 var(--font-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+body[data-pad] .legal-pad {
+  display: inline;
+}
+
+#legal {
+  box-sizing: border-box;
+  width: min(46rem, calc(100% - 2rem));
+  height: min(40rem, calc(100% - 2rem));
+  padding: 1.2rem 1.4rem;
+  border: 0.14rem solid var(--accent-strong);
+  background: var(--walnut-900);
+  color: var(--text-on-dark);
+  font-family: var(--font-text);
+}
+
+#legal[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+#legal::backdrop {
+  background: var(--shade-strong);
+}
+
+#legal h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.legal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.legal-tabs button {
+  padding: calc(0.35rem - var(--cap-lift)) 0.9rem calc(0.35rem + var(--cap-lift));
+  border: 0.1rem solid var(--rule);
+  background: none;
+  cursor: pointer;
+}
+
+.legal-tabs button[aria-pressed="true"] {
+  background: var(--paper-100);
+  color: var(--text-on-paper);
+}
+
+#legal-close {
+  margin-left: auto;
+}
+
+#legal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 0.8rem;
+  line-height: 1.5;
+  user-select: text;
+}
+
+#legal-body h3 {
+  margin: 1.4rem 0 0.3rem;
+  color: var(--accent);
+}
+
+#legal-body h4,
+#legal-body h5 {
+  margin: 1rem 0 0.2rem;
+}
+
+#legal-body p {
+  margin: 0.3rem 0 0.6rem;
+}
+
+#legal-body pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
