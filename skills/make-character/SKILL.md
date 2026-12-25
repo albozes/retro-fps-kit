@@ -30,6 +30,7 @@ Make the person as data first (`make-game`, "A new person"), with the model `cha
 One square picture, 2 x 2: front, right, back, left. The same person, the same size, arms away from the body (an A), hands open and free.
 
 - **Leave out everything that a texture can carry:** tie, buttons, belt, patches, pockets. The 3D generator turns each of them into geometry, and it stays in each later variant. Paint them later (step 5).
+- Say where each side view looks. The right side of a person shows when the person faces the **right** edge of the picture, the left side when it faces the left edge. Check it with a thing that is only on one side, and give each tile to the 3D generator under its true name.
 - Compare the size of the four figures: `python3 -I kit/tools/textures/four_views.py <sheet>`. From the second person on, add `--ref <sheet of the first person>`. Height and width differ by 2 % at most, so all moves fit.
 - Show the sheet and the cost of the 3D model. Wait for a yes.
 
