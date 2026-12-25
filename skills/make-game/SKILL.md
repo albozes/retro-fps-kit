@@ -61,6 +61,10 @@ Example: an extinguisher that puts out a fire.
 3. `data/view/objects.json`, `kinds`: the texts and the color. Write the prompt as an order that names the button: "Press trigger to put out the fire: {part} %".
 4. In the layout: `object fire kitchen_fire 6,2 1.5,1.5,1.5`, `weapon extinguisher 2,2 s`, `goal done kitchen_fire Put out the fire`.
 
+The player looks straight ahead at 1.6 m. Make a thing for a tool at least 1.8 m high, or it is easy to miss.
+
+Without a model, an object is a box with a frame: yellow is ready, red is locked, no frame is done.
+
 An object with `needs=<id>` waits for another object, for example a door for a generator. The player then still opens the door. A door that opens by itself has a kind with `"accepts": "auto", "blocks": "closed"`: it is done as soon as all that it needs is done.
 
 ## A new person
@@ -85,6 +89,10 @@ Each level in `levels` of `data/versus.json` is a multiplayer map. `spawns` are 
 
 - In one home: `npm run cert` once, then `npm run host`. The other devices open the address that it prints.
 - The same rules run on the server and in the browser. Never put a rule into `game/client/`, or players see different things.
+
+## Who the player is
+
+Each player is `defaultCharacter` of `game.json`. No screen asks for a character. Add `"chooseFrom": ["player", "second"]` only when the person wants a choice. Never put enemies into it without a yes.
 
 ## Texts and screens
 

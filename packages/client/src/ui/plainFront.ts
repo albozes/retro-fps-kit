@@ -40,6 +40,7 @@ export class PlainFront implements FrontView {
       return button;
     });
     byId("missions").append(...this.missions);
+    byId("cast-page").hidden = !picker.offered;
     byId("title-multiplayer").hidden = !ROOMS_AVAILABLE;
     byId("title-multiplayer").addEventListener("click", () => handlers.onMultiplayer());
     byId("title-settings").addEventListener("click", () => handlers.onSettings());

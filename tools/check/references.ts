@@ -59,6 +59,7 @@ async function check(): Promise<string[]> {
   const effects = ["operate", "auto", "damage", ...new Set(Object.values(weapons).flatMap(({ effect }) => effect ?? []))];
 
   need("data/game.json", "defaultCharacter", game.defaultCharacter, characterIds, "characters.json");
+  (game as { chooseFrom?: readonly string[] }).chooseFrom?.forEach((id, i) => need("data/game.json", `chooseFrom[${i}]`, id, characterIds, "characters.json"));
   need("data/game.json", "defaultLevel", game.defaultLevel, levelIds, "the list in levels.ts");
   for (const [id, entry] of Object.entries(characters)) {
     need("data/characters.json", `${id}.extends`, entry.extends, characterIds, "characters.json");

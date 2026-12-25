@@ -153,7 +153,7 @@ function start(): void {
   } catch (error) {
     showLoadError(error instanceof Error ? error.message : String(error));
   }
-  // Debug launch flag `beaten`: each guard shows as beaten (it sits or lies with stars). The match does not change.
+  // Debug launch flag `beaten`: each guard shows as beaten (it sits or lies). The match does not change.
   const beatenGuards = params.has("beaten");
   // `skin=<id>` shows that texture variant on each weapon that has it (a test of the weapon skins).
   const skinParam = params.get("skin") ?? undefined;
@@ -1363,7 +1363,6 @@ function start(): void {
         figures: view.characterFigures(),
         people: view.people.shown,
         calm: view.weapon.calm,
-        stars: view.stars.count,
         rightHands: view.characterBones("hand_r"),
         bones: (name: string) => view.characterBones(name),
         leftArms: {

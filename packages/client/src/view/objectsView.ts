@@ -1,10 +1,13 @@
-// The objects of a level that have no own model (`Level.objects`): plain boxes. A box takes its second color with the
-// work on it, and a door slides up. Looks: game/data/view/objects.json.
-import { BoxGeometry, Color, Group, Mesh } from "three";
+// The objects of a level that have no own model (`Level.objects`): plain boxes with a bright frame. The frame says that
+// a player can do something here, so nobody takes a door for a decoration: one color for "use it now", one for "locked".
+// Without a frame, it is done. A door also has a seam and a bar. The box takes its second color with the work on it, and
+// a door slides up. Looks: game/data/view/objects.json.
+import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial } from "three";
 import type { MeshLambertMaterial } from "three";
-import { objectKind } from "@kit/sim";
-import type { LevelObject, ObjectState } from "@kit/sim";
+import { AUTO, objectKind, objectReady } from "@kit/sim";
+import type { Level, ObjectState } from "@kit/sim";
 import data from "@game/data/view/objects.json" with { type: "json" };
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createMaterial } from "./materials.ts";
 
 interface Look {
@@ -15,32 +18,71 @@ interface Look {
 
 interface Shown {
   readonly mesh: Mesh<BoxGeometry, MeshLambertMaterial>;
+  readonly frame: Mesh<BoxGeometry, MeshBasicMaterial>;
   readonly from: Color;
   readonly to: Color;
   /** The middle and the height of the closed box. A door slides by the height. */
   readonly y: number;
   readonly slide: number;
   readonly work: number;
+  /** It opens by itself, so a player can never use it. */
+  readonly auto: boolean;
   open: number;
+}
+
+const frames = (data as { readonly frame?: { readonly ready: string; readonly locked: string } }).frame ?? { ready: "#ffe14a", locked: "#ff4038" };
+const READY = new Color(frames.ready);
+const LOCKED = new Color(frames.locked);
+/** The width of the bars of the frame, and how far they stand out of the box, in meters. */
+const BAR = 0.07;
+const OUT = 0.015;
+/** The part of its own color that a box shows without light. */
+const GLOW = 0.3;
+
+/** The 12 edges of a box. A door also gets a seam in the middle and a bar at the height of a hand, on both faces. */
+function frameOf([w, h, d]: readonly [number, number, number], door: boolean): BoxGeometry {
+  const bars: BoxGeometry[] = [];
+  const bar = (size: readonly [number, number, number], x: number, y: number, z: number) => bars.push(new BoxGeometry(...size).translate(x, y, z) as BoxGeometry);
+  const [x, y, z] = [w / 2 + OUT - BAR / 2, h / 2 + OUT - BAR / 2, d / 2 + OUT - BAR / 2];
+  for (const a of [-1, 1]) {
+    for (const b of [-1, 1]) {
+      bar([w + OUT * 2, BAR, BAR], 0, a * y, b * z);
+      bar([BAR, h + OUT * 2, BAR], a * x, 0, b * z);
+      bar([BAR, BAR, d + OUT * 2], a * x, b * y, 0);
+    }
+  }
+  if (door) {
+    const wide = w > d;
+    bar(wide ? [BAR, h, d + OUT * 2] : [w + OUT * 2, h, BAR], 0, 0, 0);
+    bar(wide ? [w, BAR * 2, d + OUT * 2] : [w + OUT * 2, BAR * 2, d], 0, Math.min(0, 1.05 - h / 2), 0);
+  }
+  const merged = mergeGeometries(bars) as BoxGeometry;
+  for (const one of bars) one.dispose();
+  return merged;
 }
 
 export class ObjectsView {
   readonly group = new Group();
   private readonly shown: Shown[];
+  private readonly level: Level;
 
-  constructor(objects: readonly LevelObject[]) {
+  constructor(level: Level) {
+    this.level = level;
     this.group.name = "objects";
-    this.shown = objects.map(({ id, kind, min, max }) => {
+    this.shown = (level.objects ?? []).map(({ id, kind, min, max }) => {
       const look = (data.kinds as Readonly<Record<string, Look | undefined>>)[kind];
       if (!look?.color) throw new Error(`The object kind "${kind}" has no color in view/objects.json.`);
       const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]] as const;
-      const mesh = new Mesh(new BoxGeometry(...size), createMaterial({ color: look.color }));
+      const mesh = new Mesh(new BoxGeometry(...size), createMaterial({ color: look.color, emissive: look.color, emissiveIntensity: GLOW }));
       mesh.name = id;
       mesh.castShadow = mesh.receiveShadow = true;
       const y = (min[1] + max[1]) / 2;
       mesh.position.set((min[0] + max[0]) / 2, y, (min[2] + max[2]) / 2);
+      const frame = new Mesh(frameOf(size, look.slides === true), new MeshBasicMaterial());
+      mesh.add(frame);
       this.group.add(mesh);
-      return { mesh, from: new Color(look.color), to: new Color(look.doneColor ?? look.color), y, slide: look.slides ? size[1] : 0, work: objectKind(kind).work ?? 0, open: 0 };
+      const { work = 0, accepts } = objectKind(kind);
+      return { mesh, frame, from: new Color(look.color), to: new Color(look.doneColor ?? look.color), y, slide: look.slides ? size[1] : 0, work, auto: accepts === AUTO, open: 0 };
     });
   }
 
@@ -49,7 +91,12 @@ export class ObjectsView {
     this.shown.forEach((one, index) => {
       const state = states?.[index];
       const part = state?.done ? 1 : one.work > 0 ? (state?.work ?? 0) / one.work : 0;
-      one.mesh.material.color.lerpColors(one.from, one.to, part);
+      const { material } = one.mesh;
+      material.color.lerpColors(one.from, one.to, part);
+      material.emissive.copy(material.color);
+      // A machine that starts by itself needs no frame: nobody can use it. A door that opens by itself is locked until then.
+      one.frame.visible = !state?.done && (!one.auto || one.slide > 0);
+      one.frame.material.color.copy(!one.auto && states && objectReady(this.level, states, index) ? READY : LOCKED);
       one.open = state?.done ? Math.min(1, one.open + seconds / data.slideSeconds) : 0;
       one.mesh.position.y = one.y + one.slide * one.open;
       if (one.slide > 0) one.mesh.visible = one.open < 1;
@@ -58,9 +105,10 @@ export class ObjectsView {
 
   dispose(): void {
     this.group.removeFromParent();
-    for (const { mesh } of this.shown) {
-      mesh.geometry.dispose();
+    for (const { mesh, frame } of this.shown) {
+      for (const part of [mesh, frame]) part.geometry.dispose();
       mesh.material.dispose();
+      frame.material.dispose();
     }
   }
 }

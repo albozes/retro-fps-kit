@@ -14,6 +14,7 @@
     "materials": []
   },
   "unfinishedGlow": 0.3,
+  "greyGlow": 0.12,
   "fogStartPart": 0.45,
   "fog": "#b9c0c2",
   "light": {

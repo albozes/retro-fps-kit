@@ -104,6 +104,7 @@ The limits that the tool checks are in `game/data/budgets.json`, `level`.
 |---|---|
 | "not reachable" in the report | A door is missing, or two floors differ by more than a step |
 | The player sees over a wall | Give the area `wall=<rows>` |
+| Decoration looks like a door | A flat, door-sized block on a wall does. Use small, uneven blocks. Only objects have a frame |
 | A room is black | Give it a `lamp`. Lamps work in the grey level |
 | The enemies stand still | They have not seen the player. Use `patrol=<letter>` |
 | "Visible floor that is not reachable" names the top of a machine | Fine, when nobody should stand there |

@@ -149,6 +149,14 @@ export function createLevelView(level: Level, onError: (message: string) => void
         material.emissiveIntensity = look.unfinishedGlow;
       }
     }
+    // Colored lamps hide the colors of the boxes. A little own glow keeps them apart, so a grey level is easy to read.
+    else if (level.lamps?.length && !level.parts?.length) {
+      for (const mesh of grey) {
+        const material = mesh.material as MeshLambertMaterial;
+        material.emissive.copy(material.color);
+        material.emissiveIntensity = (look as { readonly greyGlow?: number }).greyGlow ?? 0.12;
+      }
+    }
     if (grey.length) group.add(...grey);
     // Boxes of different sizes meet in T-junctions. Retro mode opened gaps there.
     // Only the grey boxes: the finished parts of the level (added to this group later) split their own seams.

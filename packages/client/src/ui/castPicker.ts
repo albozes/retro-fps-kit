@@ -27,6 +27,8 @@ function withCharacter(character: string): Loadout {
  */
 export class CastPicker {
   readonly pickers: Readonly<Record<PickerKind, HTMLElement>> = { character: byId("pick-character"), weapon: byId("pick-weapon") };
+  /** The game lets the player choose (`chooseFrom` in game.json). Without it, the picker does not show and loads no models. */
+  readonly offered = characterChoices().length > 0;
   private readonly root = byId("cast-picker");
   private readonly rule = byId("weapon-rule");
   private readonly lists: Readonly<Record<PickerKind, readonly string[]>> = { character: characterChoices(), weapon: weaponChoices() };
@@ -41,6 +43,10 @@ export class CastPicker {
     // Only these two fields: the caller can hand in a `Choice`, and its empty level then replaced the level of the comic
     // at the next weapon change.
     this.current = { character: loadout.character, weapon: loadout.weapon };
+    if (!this.offered) {
+      this.root.hidden = true;
+      return;
+    }
     try {
       const stage = byId<HTMLCanvasElement>("cast-stage");
       this.cast = new CastView(stage, loadout.character, loadout.weapon, (message) => events.onError(message));
@@ -122,6 +128,7 @@ export class CastPicker {
   }
 
   private show(): void {
+    if (!this.offered) return;
     const { character, weapon } = this.current;
     const characterName = getCharacter(character).displayName;
     const weaponName = getWeapon(weapon).displayName;

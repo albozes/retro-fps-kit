@@ -362,6 +362,7 @@ export class Lobby {
     this.showInvitation("ask");
     for (const part of this.root.querySelectorAll<HTMLElement>("[data-pages]")) part.hidden = !part.dataset.pages!.split(" ").includes(page);
     if (page === "door") this.setupBox.disabled = false;
+    byId("lobby-cast").hidden = !this.picker.offered;
     if (page !== "results") this.picker.showIn(byId("lobby-cast"));
     this.picker.setActive(page !== "results");
     this.showWeaponRule();

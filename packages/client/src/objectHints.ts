@@ -1,5 +1,5 @@
 // What the HUD says about the objects of a level (`objects.ts` in the sim): the same reach rules as the sim.
-import { directionFrom, eyePosition, getWeapon, levelObjects, objectInAim, objectInReach, objectKind, objectReady } from "@kit/sim";
+import { AUTO, directionFrom, eyePosition, getWeapon, levelObjects, objectInAim, objectInReach, objectKind, objectReady } from "@kit/sim";
 import type { Level, ObjectState, PlayerState } from "@kit/sim";
 import data from "@game/data/view/objects.json" with { type: "json" };
 
@@ -18,6 +18,8 @@ export interface ObjectHint {
 
 const texts = data.kinds as Readonly<Record<string, ObjectText | undefined>>;
 export const goalWon = data.won;
+/** The line for a tool that the player carries, but not in the hand. */
+const carriedText = (data as { readonly carried?: string }).carried ?? "Switch to: {tool}";
 
 /** The line for the object in reach of the empty hand, else in the aim of the tool, else the one that needs another tool. */
 export function objectHint(level: Level, states: readonly ObjectState[] | undefined, player: PlayerState, look: { readonly yaw: number; readonly pitch: number }): ObjectHint {
@@ -39,13 +41,21 @@ export function objectHint(level: Level, states: readonly ObjectState[] | undefi
       return note(textOf(aimed)?.prompt.replace("{part}", String(part)));
     }
   }
-  const near = all.findIndex(({ kind, min, max }, index) => {
+  const isNear = ({ kind, min, max }: (typeof all)[number], index: number): boolean => {
     const { accepts } = objectKind(kind);
     // A damage tool works from far away. A tool with an own effect must come near.
-    if (states[index]!.done || accepts === "operate" || (accepts === "damage" && !tool.effect)) return false;
+    if (states[index]!.done || accepts === AUTO || accepts === "operate" || (accepts === "damage" && !tool.effect)) return false;
     const [dx, dy, dz] = [player.x, player.y, player.z].map((value, axis) => Math.max(min[axis]! - value, 0, value - max[axis]!));
     return Math.hypot(dx!, dz!) <= data.nearMeters && dy! <= data.nearMeters;
-  });
+  };
+  // An object that is ready comes before one that still waits for another.
+  const ready = all.findIndex((object, index) => isNear(object, index) && objectReady(level, states, index));
+  const near = ready >= 0 ? ready : all.findIndex(isNear);
   if (near < 0) return {};
-  return note(objectKind(all[near]!.kind).accepts === tool.effect ? data.far : textOf(near)?.missing);
+  if (ready < 0) return note(textOf(near)?.waiting);
+  const { accepts } = objectKind(all[near]!.kind);
+  if (accepts === tool.effect) return note(data.far);
+  // The right tool is in another slot. "You need a wrench" is wrong then.
+  const carried = player.tools?.find(({ weapon }) => (getWeapon(weapon).effect ?? "damage") === accepts);
+  return note(carried ? carriedText.replace("{tool}", getWeapon(carried.weapon).displayName) : textOf(near)?.missing);
 }

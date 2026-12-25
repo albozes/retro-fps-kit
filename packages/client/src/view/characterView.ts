@@ -22,7 +22,6 @@ import type { BodyAct, HitZone, RemotePlayer } from "@kit/sim";
 import tuning from "../data/animation.json" with { type: "json" };
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import look from "@game/data/view/look.json" with { type: "json" };
-import type { DizzyHead } from "./dizzyStars.ts";
 import type { FingerTurn } from "./firstPersonArms.ts";
 import { solveArm } from "./armIk.ts";
 import type { ArmChain, WristFit } from "./armIk.ts";
@@ -420,8 +419,8 @@ export class CharacterView {
     return this.calmness;
   }
 
-  /** The head of a beaten guard, for the stars around it. Undefined for a character that stands. */
-  dizzyHead(): DizzyHead | undefined {
+  /** The head of a beaten person, for an effect of a game: its place, the seconds since the last hit, and an own start angle. Undefined for a character that stands. */
+  downHead(): { readonly at: Vector3; readonly seconds: number; readonly phase: number } | undefined {
     if (this.downSeconds === undefined) return undefined;
     return { at: this.head.getWorldPosition(new Vector3()), seconds: this.downSeconds, phase: this.phase };
   }

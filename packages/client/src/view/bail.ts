@@ -7,7 +7,7 @@ import { findBone } from "./handPose.ts";
 
 /**
  * A beaten person who does not stay where he fell (`bail` in animation.json): he gets up, holds his dizzy head, rolls
- * away in a ball and sits down with stars. A module gives the pose of each moment (`ViewPart.leave`), for example for an
+ * away in a ball and sits down. A module gives the pose of each moment (`ViewPart.leave`), for example for an
  * enemy who hops off a train. It is a pose in code, as the sit-down in dazed.ts, so it works on each character of the
  * shared rig.
  */

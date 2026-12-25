@@ -1,5 +1,5 @@
 {
-  "_": "The name and the start values of this game. title: the name on the page and in shared links. defaultCharacter: an id of characters.json. defaultLevel: the level without a launch flag. carry: how many weapons and tools a player carries (1: a new one takes the place of the old one). A mode can have its own `carry`. storage: the name under which the browser keeps the settings and the best times. Do not change it after players have the game.",
+  "_": "The name and the start values of this game. title: the name on the page and in shared links. defaultCharacter: an id of characters.json. defaultLevel: the level without a launch flag. carry: how many weapons and tools a player carries (1: a new one takes the place of the old one). A mode can have its own `carry`. chooseFrom (optional): the characters that a player can choose, for example [\"player\", \"second\"]. Without it, everybody is defaultCharacter and no screen offers a choice. storage: the name under which the browser keeps the settings and the best times. Do not change it after players have the game.",
   "title": "My Game",
   "storage": "my-game",
   "defaultCharacter": "player",

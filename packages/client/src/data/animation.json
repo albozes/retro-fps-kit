@@ -85,7 +85,7 @@
     }
   },
   "dazed": {
-    "_": "A beaten guard does not die: he faints flat on his back (clip death) or sits down (view/dazed.ts), and stars go round his head (view/dizzyStars.ts). sitShare: the part of the guards that sits down. limbs: the direction from a joint to the next, in character space (x right, y up, -z forward). Meters, seconds, degrees.",
+    "_": "A beaten guard does not die: he faints flat on his back (clip death) or sits down (view/dazed.ts). sitShare: the part of the guards that sits down. limbs: the direction from a joint to the next, in character space (x right, y up, -z forward). Meters, seconds, degrees.",
     "sitShare": 0.5,
     "fallSeconds": 0.42,
     "hopSeconds": 0.2,
@@ -109,8 +109,7 @@
       ["upperarm_r", "lowerarm_r", [0.42, -1, 0.05]],
       ["lowerarm_r", "hand_r", [0.15, -0.85, -0.6]],
       ["hand_r", "middle_01_r", [0.12, -0.6, -0.8]]
-    ],
-    "stars": { "count": 4, "afterSeconds": 0.45, "growSeconds": 0.35, "radius": 0.31, "above": 0.32, "bobMeters": 0.03, "turnsPerSecond": 0.55, "size": 0.25, "color": "#ffd23c", "outline": "#5a2f08" }
+    ]
   },
   "bail": {
     "_": "A beaten person rolls away and sits down (view/bail.ts, a module gives the times). headLimbs: the hands hold the dizzy head. tuckLimbs: the ball of the somersaults, its middle at tuckHeight. turns: whole somersaults. sitFrom: the share of the tumble after which he opens into the seat. Directions as in dazed.limbs.",

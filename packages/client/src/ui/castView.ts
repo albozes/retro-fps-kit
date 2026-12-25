@@ -1,7 +1,8 @@
 import { DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
-import { characterIds, getCharacter, getWeapon } from "@kit/sim";
+import { getCharacter, getWeapon } from "@kit/sim";
 import type { RemotePlayer } from "@kit/sim";
 import animation from "../data/animation.json" with { type: "json" };
+import { characterChoices } from "./loadout.ts";
 import cast from "@game/data/view/cast.json" with { type: "json" };
 import { loadCharacterSkin, withCharacterSkin } from "../view/characterSkin.ts";
 import { CharacterView } from "../view/characterView.ts";
@@ -125,7 +126,7 @@ export class CastView {
     this.weapon = weapon;
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setClearColor(0x000000, 0);
-    this.figures = characterIds().map((id) => ({ id, view: undefined, poser: undefined, clearFrames: 0, clearedFor: undefined, depths: [], x: 0, z: 0, yaw: cast.lineup.frontYaw }));
+    this.figures = characterChoices().map((id) => ({ id, view: undefined, poser: undefined, clearFrames: 0, clearedFor: undefined, depths: [], x: 0, z: 0, yaw: cast.lineup.frontYaw }));
     this.setChoice(character, weapon);
     this.figures.forEach((figure, index) => this.snap(figure, index));
 

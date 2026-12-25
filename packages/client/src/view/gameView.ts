@@ -10,7 +10,6 @@ import { People } from "./people.ts";
 import { CharacterView } from "./characterView.ts";
 import { PICTURE_MARGIN, poseDetail, poseDue } from "./poseDetail.ts";
 import type { PoseDetail } from "./poseDetail.ts";
-import { DizzyStars } from "./dizzyStars.ts";
 import { Effects } from "./effects.ts";
 import { GroundDirt } from "./groundDirt.ts";
 import { stepBreeze } from "./breeze.ts";
@@ -85,8 +84,6 @@ export class GameView {
   /** The sky and the tree-line rings (`sky.json`). They draw before the level. */
   private readonly sky: SkyView;
   private readonly characters = new Map<number, CharacterView>();
-  /** The stars around the heads of the beaten guards. */
-  readonly stars = new DizzyStars();
   /** The people of the level who speak or hold a pose (`npcs.ts` in the sim). */
   readonly people = new People((character) => this.characterModel(character));
   /** Character models by name. A name without a model is loading or failed. */
@@ -154,7 +151,7 @@ export class GameView {
     // The bounce light shines straight up. Walls (normals level) and floors get none of it. It has no shadow.
     this.bounce.position.set(0, -1, 0);
     this.weapon.hands = (frame) => this.first((part) => part.hands?.(frame));
-    scene.add(this.ambient, sun, sun.target, this.bounce, this.camera, this.items.root, this.stars.points, this.people.group, ...[...this.modules.values()].flatMap(({ root }) => root ?? []));
+    scene.add(this.ambient, sun, sun.target, this.bounce, this.camera, this.items.root, this.people.group, ...[...this.modules.values()].flatMap(({ root }) => root ?? []));
     this.setLight(undefined, { center: [0, 0], radius: 0 });
     this.camera.rotation.order = "YXZ";
     this.camera.add(this.weapon.root);
@@ -384,7 +381,7 @@ export class GameView {
     }
     this.addGreyParts(level, this.levelGroup);
     this.objectsView?.dispose();
-    this.objectsView = level.objects?.length ? new ObjectsView(level.objects) : undefined;
+    this.objectsView = level.objects?.length ? new ObjectsView(level) : undefined;
     if (this.objectsView) this.levelGroup.add(this.objectsView.group);
     this.groundDirt?.dispose();
     this.groundDirt = new GroundDirt(level, this.onError);
@@ -617,7 +614,6 @@ export class GameView {
       view.dispose();
       this.characters.delete(id);
     }
-    this.stars.update([...this.characters.values()].flatMap((view) => (hidden.has(view) ? [] : (view.dizzyHead() ?? []))));
   }
 
   /** The deep water with its mist, and the lanterns of a grey level. */
