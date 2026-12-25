@@ -1,3 +1,4 @@
+import { hasAmmoKind } from "./tools.ts";
 import game from "@game/data/game.json" with { type: "json" };
 import { levelFiles } from "@game/data/levels.ts";
 import { hasCharacter, hasWeapon } from "./catalog.ts";
@@ -79,6 +80,15 @@ export interface LevelRestore {
   readonly item: string;
 }
 
+/** An ammo box (`AMMO_` in Blender). */
+export interface LevelAmmoBox {
+  readonly name: string;
+  readonly position: Vec3;
+  readonly yaw: number;
+  /** An id of `ammo.kinds` in pickups.json. */
+  readonly ammo: string;
+}
+
 /** A target zone (`ZONE_TARGET_` in Blender), a concealment box (`CONCEAL_`) or a water box (`WATER_`). */
 export interface LevelZone {
   readonly name: string;
@@ -107,6 +117,7 @@ export interface Level {
   readonly luckyCrates?: readonly LevelCrate[];
   /** Items that give health back. */
   readonly restores?: readonly LevelRestore[];
+  readonly ammoBoxes?: readonly LevelAmmoBox[];
   /**
    * Tall plants and other things that hide a player from bots (`CONCEAL_` in Blender). A box blocks bot sight,
    * but not shots and not movement. A crouched player behind or inside it is hidden. A standing head shows over it.
@@ -180,6 +191,11 @@ export function checkLevel(data: unknown): Level {
   level.restores?.forEach((spot, index) => {
     if (typeof spot.name !== "string" || !isVec3(spot.position) || typeof spot.yaw !== "number") fail(`restoring item ${index} has a bad form`);
     if (typeof spot.item !== "string" || !hasRestoreItem(spot.item)) fail(`${spot.name} is the unknown restoring item "${spot.item}". Add it to restore.items in pickups.json`);
+  });
+  if (level.ammoBoxes !== undefined && !Array.isArray(level.ammoBoxes)) fail("its ammo boxes are not a list");
+  level.ammoBoxes?.forEach((box, index) => {
+    if (typeof box.name !== "string" || !isVec3(box.position) || typeof box.yaw !== "number") fail(`ammo box ${index} has a bad form`);
+    if (typeof box.ammo !== "string" || !hasAmmoKind(box.ammo)) fail(`${box.name} has the unknown ammo "${box.ammo}". Add it to ammo.kinds in pickups.json`);
   });
   if (level.concealment !== undefined && !Array.isArray(level.concealment)) fail("its concealment is not a list");
   level.concealment?.forEach((zone, index) => {

@@ -1,13 +1,13 @@
 import { padButtonName } from "../input/padNames.ts";
 import type { PadKind } from "../input/padNames.ts";
 import { showButtonName } from "./padHints.ts";
-import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon, supplyToUse } from "@kit/sim";
+import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon, reserveOf, supplyToUse } from "@kit/sim";
 import type { HitZone, PlayerState } from "@kit/sim";
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import mission from "@game/data/view/mission.json" with { type: "json" };
 import { blockedMessage } from "../missionText.ts";
 import bindings from "../data/input.json" with { type: "json" };
-import { restoreLook } from "../view/worldItems.ts";
+import { ammoLook, restoreLook } from "../view/worldItems.ts";
 import type { InputType } from "../input/aimAssist.ts";
 import { byId } from "./dom.ts";
 import { woundedEdge } from "./hurtFeedback.ts";
@@ -115,14 +115,14 @@ export class Hud {
 
   /**
    * The prompt. `offer`: what `interact` does now, with its key. `note`: a line without a key, only when there is no
-   * offer. `strike`: what a melee swing does now, with its own key. Without all, the prompt hides. Gives the offer: the
+   * offer. `strike`: what a melee swing does now, with its own key. It comes first: an enemy is in reach. Without all, the prompt hides. Gives the offer: the
    * touch button shows exactly this text.
    */
   prompt(offer: string | undefined, note: string | undefined, input: InputType, strike?: string): string | undefined {
-    const text = offer ?? strike ?? note;
+    const text = strike ?? offer ?? note;
     this.usePrompt.hidden = text === undefined;
     if (text !== undefined) setText(this.useText, text);
-    showButtonName(this.useKey, offer !== undefined ? this.keyName("interact", mission.keys[input], input) : strike !== undefined ? this.keyName("melee", input === "touch" ? "Hit" : boundKey("melee"), input) : "");
+    showButtonName(this.useKey, strike !== undefined ? this.keyName("melee", input === "touch" ? "Hit" : boundKey("melee"), input) : offer !== undefined ? this.keyName("interact", mission.keys[input], input) : "");
     this.objective.hidden = this.goal === undefined;
     this.objective.dataset.done = String(this.goal?.won === true);
     setText(this.objective, this.goal?.text ?? "");
@@ -186,7 +186,9 @@ export class Hud {
 
     const magazine = getWeapon(player.weapon).magazine;
     setText(this.ammo, String(player.ammo));
-    setText(this.ammoSize, `/ ${magazine}`);
+    // With limited ammo, the second number is the reserve.
+    const reserve = reserveOf(player, player.weapon);
+    setText(this.ammoSize, `/ ${reserve === Infinity ? magazine : reserve}`);
     this.ammoBox.hidden = getWeapon(player.weapon).hold === true;
     this.root.dataset.lowered = String(player.lowered === true);
     this.ammoBox.dataset.low = String(player.ammo <= magazine * LOW_AMMO);
@@ -203,9 +205,14 @@ export class Hud {
     setText(this.versusLine, match.line ?? "");
     this.showRoster(match.roster, player.id);
 
-    const notice = !player.alive ? "You are down" : this.messageTime > 0 ? this.messageText : player.reloadTicks > 0 ? "Reloading" : "";
+    const notice = !player.alive ? "You are down" : this.messageTime > 0 ? this.messageText : player.reloadTicks > 0 ? "Reloading" : player.ammo === 0 && reserve === 0 ? this.emptyText.replace("{ammo}", ammoLook(getWeapon(player.weapon).ammo!).name) : "";
     setText(this.notice, notice);
   }
+
+  /** The weapon has no ammo at all (`empty` in mission.json). */
+  private readonly emptyText = (mission as { readonly empty?: string }).empty ?? "No {ammo} left";
+  /** What a swing at an enemy in reach does (`hit` in mission.json). */
+  readonly hitText = (mission as { readonly hit?: string }).hit ?? "Hit";
 
   /** What a swing from behind does (`takedown` in mission.json). */
   readonly takedownText = (mission as { readonly takedown?: string }).takedown ?? "Take down";

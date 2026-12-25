@@ -82,7 +82,7 @@ import { parseReviewCamera } from "./view/reviewCamera.ts";
 import type { ReviewCamera } from "./view/reviewCamera.ts";
 import { GameView } from "./view/gameView.ts";
 import { Moments } from "./moments.ts";
-import { itemPrompt, refusedNote, restoreLook } from "./view/worldItems.ts";
+import { ammoLook, itemPrompt, refusedNote, restoreLook } from "./view/worldItems.ts";
 import { createStairView } from "./view/stairView.ts";
 
 /** Esc on the pause sheet resumes only this long after the sheet opened. */
@@ -968,6 +968,12 @@ function start(): void {
       if (event.player === ownId || (other && !front.open && !menu.open)) sfx.pickup(other && heard(other));
       return;
     }
+    if (event.type === "ammo") {
+      const other = others.find((candidate) => candidate.id === event.player);
+      if (event.player === ownId) hud.message(`+${event.rounds} ${ammoLook(event.ammo).name}`, 1.5);
+      if (event.player === ownId || (other && !front.open && !menu.open)) sfx.pickup(other && heard(other));
+      return;
+    }
     if (event.type === "restore") {
       const other = others.find((candidate) => candidate.id === event.player);
       const { message, taken = message } = restoreLook(event.item);
@@ -1331,8 +1337,9 @@ function start(): void {
     const goal = level.goals && getMode(joinedMode).mission ? nextGoal(level, objects ?? [], others.filter((other) => other.bot && other.alive).length, [current]) : undefined;
     hud.goal = first((part) => part.objective?.(scene())) ?? (won && level.goals ? { text: goalWon, won: true } : goal && { text: goalText(level, goal, objects ?? []), won: false });
     const note = hint.note ?? (refused && refusedNote(refused, getWeapon(current.weapon).displayName)) ?? prompts.find((prompt) => prompt.note !== undefined)?.note;
-    // Behind an enemy that has noticed nobody, a swing takes it down.
-    const strike = active && !current.lowered && foes().some((other) => other.alive && other.calm && inSwing({ ...current, yaw: look.yaw }, other) && isBehind(current, other)) ? hud.takedownText : undefined;
+    // An enemy is in reach of a swing. From behind, a swing takes down one that has noticed nobody.
+    const near = active && !current.lowered ? visibleTargets(eyePosition(current), level, 3).filter((other) => inSwing({ ...current, yaw: look.yaw }, other)) : [];
+    const strike = near.some((other) => other.calm && isBehind(current, other)) ? hud.takedownText : near.length > 0 ? hud.hitText : undefined;
     hud.input = devices.inputType;
     const prompt = hud.prompt(firstOffer ?? itemOffer, note, devices.inputType, strike);
     touch?.showHeal(Object.values(current.supplies ?? {}).some((count) => count > 0));

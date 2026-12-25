@@ -239,6 +239,15 @@ def parse(text):
                 raise LayoutError(f"line {line_no}: restore knows only the option z=<m>")
             lay["markers"].append({"type": "restore", "item": args[0], "pos": _pos(args[1], line_no),
                                    "facing": _facing(args[2], line_no), "line": line_no, "z": float(opts.get("z", 0))})
+        elif key == "ammo":
+            # ammo <kind> u,v facing [z=<m>]   an ammo box: AMMO_<n>, an id of ammo.kinds in pickups.json
+            if len(args) < 3:
+                raise LayoutError(f"line {line_no}: ammo <kind> u,v facing [z=<m>]")
+            opts = _options(args[3:], line_no)
+            if set(opts) - {"z"}:
+                raise LayoutError(f"line {line_no}: ammo knows only the option z=<m>")
+            lay["markers"].append({"type": "ammo", "ammo": args[0], "pos": _pos(args[1], line_no),
+                                   "facing": _facing(args[2], line_no), "line": line_no, "z": float(opts.get("z", 0))})
         elif key == "tripod":
             # tripod u,v facing   the tripod with the press camera: TRIPOD_1 (packages/sim/src/mission.ts)
             if len(args) != 2:
@@ -864,19 +873,19 @@ class Planner:
     def result(self):
         lay, sub, story = self.lay, self.sub, self.story
         markers = []
-        n = {"spawn": 0, "enemy": 0, "target": 0, "conceal": 0, "pool": 0, "weapon": 0, "crate": 0, "restore": 0, "tripod": 0, "npc": 0}
+        n = {"spawn": 0, "enemy": 0, "target": 0, "conceal": 0, "pool": 0, "weapon": 0, "crate": 0, "restore": 0, "ammo": 0, "tripod": 0, "npc": 0}
         for m in lay["markers"]:
             out = dict(m)
             out.pop("line", None)
-            if m["type"] in ("spawn", "enemy", "weapon", "crate", "restore", "tripod", "npc", "landmark", "prop", "label", "lamp"):
+            if m["type"] in ("spawn", "enemy", "weapon", "crate", "restore", "ammo", "tripod", "npc", "landmark", "prop", "label", "lamp"):
                 x, y = self.to_world(*m["pos"])
                 out["world"] = [round(x, 4), round(y, 4), round(self.floor_z(*m["pos"]), 4) if m["type"] != "label" else 0.0]
-                if m["type"] in ("landmark", "lamp", "enemy", "npc", "restore"):
+                if m["type"] in ("landmark", "lamp", "enemy", "npc", "restore", "ammo"):
                     out["world"][2] = round(out["world"][2] + m.get("z", 0.0), 4)
             if m["type"] in n:
                 n[m["type"]] += 1
                 prefix = {"spawn": "SPAWN_PLAYER_", "enemy": "SPAWN_ENEMY_", "target": "ZONE_TARGET_",
-                          "conceal": "CONCEAL_", "pool": "WATER_", "weapon": "WEAPON_", "crate": "CRATE_", "restore": "RESTORE_", "tripod": "TRIPOD_", "npc": "NPC_"}[m["type"]]
+                          "conceal": "CONCEAL_", "pool": "WATER_", "weapon": "WEAPON_", "crate": "CRATE_", "restore": "RESTORE_", "ammo": "AMMO_", "tripod": "TRIPOD_", "npc": "NPC_"}[m["type"]]
                 out["object"] = f"{prefix}{n[m['type']]}"
             if m["type"] == "target":
                 c0, r0, c1, r1 = m["cells"]

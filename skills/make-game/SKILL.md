@@ -51,6 +51,14 @@ A new effect needs no code. Give the same word to a tool and to an object.
 
 **More than one:** `carry` in `game.json` is the number of slots. With full slots, a new one takes the place of the one in the hand.
 
+**Limited ammo:** without the field `ammo`, reloads are endless. To limit them:
+
+1. `ammo.kinds` in `data/pickups.json`: one entry for each kind, with `max` (the reserve of a player) and `box`. Its look and its word are `ammo` in `data/view/weaponItems.json`.
+2. In `data/weapons.json`: `"ammo": "<kind>"`, `reserve` (the rounds that come with the weapon) and `dropRounds` (the rounds in the one that a beaten enemy drops). Two weapons can share a kind.
+3. Boxes in the layout: `ammo <kind> 2,2 s`. A kind without boxes comes only from beaten enemies.
+
+A player takes ammo by touch: from a box, and from a weapon that they carry already, on the floor or in its place. Enemies never run out. A new life has at least `reserve` again, so nobody is stuck. Count the hits that all enemies of a level need, and give about twice as many rounds. Try a level without the limit: `?ammo=endless`.
+
 A weapon needs a reason to exist: a distance or a situation where it is the best one, and one where it is bad.
 
 ## A new tool and its object

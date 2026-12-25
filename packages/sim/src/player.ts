@@ -3,7 +3,7 @@ import type { WeaponData } from "./catalog.ts";
 import tuning from "@game/data/movement.json" with { type: "json" };
 import { TICK_SECONDS, secondsToTicks } from "./fixedClock.ts";
 import { feetInWater } from "./level.ts";
-import { selectTool } from "./tools.ts";
+import { fillMagazine, reserveOf, selectTool } from "./tools.ts";
 import type { CarriedTool } from "./tools.ts";
 import type { Level } from "./level.ts";
 import { approach, clamp, directionFrom, hash01, wrapAngle } from "./math.ts";
@@ -83,6 +83,8 @@ export interface PlayerState {
   /** Ticks until the player appears again. */
   respawnTicks: number;
   ammo: number;
+  /** The rounds for reloads by kind of ammo (`tools.ts`). Undefined: endless. */
+  reserves?: Readonly<Record<string, number>>;
   cooldownTicks: number;
   reloadTicks: number;
   /** Ticks until the shot of a weapon with `chargeSeconds`. Undefined or 0: no charge runs. */
@@ -248,7 +250,7 @@ function stepWeapon(player: PlayerState, input: PlayerInput, level: Level, aimsA
   if (player.bloom > 0) player.bloom = Math.max(0, player.bloom - (weapon.bloom?.coolDegreesPerSecond ?? Infinity) * TICK_SECONDS);
   if (player.reloadTicks > 0) {
     player.reloadTicks -= 1;
-    if (player.reloadTicks === 0) player.ammo = weapon.magazine;
+    if (player.reloadTicks === 0) fillMagazine(player);
     return false;
   }
   if (player.lowered || weapon.hold) return false;
@@ -258,8 +260,12 @@ function stepWeapon(player: PlayerState, input: PlayerInput, level: Level, aimsA
   }
   // An empty weapon reloads without a button.
   if (player.ammo === 0 || (input.reload && player.ammo < weapon.magazine)) {
-    player.reloadTicks = secondsToTicks(weapon.reloadSeconds);
-    return false;
+    if (reserveOf(player, player.weapon) === 0) {
+      if (player.ammo === 0) return false;
+    } else {
+      player.reloadTicks = secondsToTicks(weapon.reloadSeconds);
+      return false;
+    }
   }
   if (!input.fire || player.cooldownTicks > 0) return false;
   // A shot near a protected person does not fire (`npcs.ts`). A shot at an enemy there does, or the last enemy could stand there and the mission would have no end.

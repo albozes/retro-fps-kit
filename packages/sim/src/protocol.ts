@@ -10,7 +10,7 @@ import { checkSetup, cleanName } from "./versus.ts";
 import type { VersusSetup, VersusState } from "./versus.ts";
 
 /** Increase this number when a message changes. The server refuses an old client. */
-export const PROTOCOL_VERSION = 22;
+export const PROTOCOL_VERSION = 23;
 
 /**
  * The data that one player gets about another player. Without `crouch`, the player stands (menu views).

@@ -72,6 +72,18 @@ async function check(): Promise<string[]> {
     if (entry.extends === undefined) for (const field of ["displayName", "model", "faction", "moveSpeed", "health", "weapon", "hitZones"] as const) if (entry[field] === undefined) say("data/characters.json", `${id} has no "${field}". Give it, or give "extends" with another character.`);
   }
   for (const [id, entry] of Object.entries(weapons)) model("data/weapons.json", `weapons.${id}.model`, entry.model);
+  const ammo = (pickups as { ammo?: { kinds: Record<string, { max: number; box: number }> } }).ammo?.kinds ?? {};
+  const ammoLooks = (weaponItems as { ammo?: Record<string, { model?: string }> }).ammo ?? {};
+  for (const [id, entry] of Object.entries(weapons)) {
+    need("data/weapons.json", `weapons.${id}.ammo`, entry.ammo, Object.keys(ammo), "ammo.kinds in pickups.json");
+    if (entry.ammo === undefined && (entry.reserve !== undefined || entry.dropRounds !== undefined)) say("data/weapons.json", `weapons.${id} has "reserve" or "dropRounds", but no "ammo". Name its kind of ammo, or delete them.`);
+  }
+  for (const [id, { max, box }] of Object.entries(ammo)) {
+    if (!(max > 0 && box > 0)) say("data/pickups.json", `ammo.kinds.${id} needs a "max" and a "box" above 0.`);
+    if (!Object.hasOwn(ammoLooks, id)) say("data/view/weaponItems.json", `ammo has no entry "${id}". Give its name in the plural, and its model or colors.`);
+    model("data/view/weaponItems.json", `ammo.${id}.model`, ammoLooks[id]?.model);
+  }
+  for (const level of levelList) for (const box of level.ammoBoxes ?? []) need(`data/levels/${level.id}.json`, `ammo of ${box.name}`, box.ammo, Object.keys(ammo), "ammo.kinds in pickups.json");
   for (const [id, kind] of Object.entries(objects.kinds as Record<string, { accepts: string }>)) {
     // A rule module can give an effect of its own.
     if (modules().length === 0) need("data/objects.json", `kinds.${id}.accepts`, kind.accepts, effects, "the list of the effects (operate, auto, damage and each `effect` in weapons.json)");

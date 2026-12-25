@@ -167,6 +167,7 @@ export function createSceneRun(data: SceneData): SceneRun {
   const nav = navGridOf(level);
   const simulation: Simulation = createSimulation({ ...level, film: true }, {
     ...(scene.difficulty ? { difficulty: scene.difficulty } : {}),
+    endlessAmmo: true,
     ...(rules.regenerate ? { regenerate: rules.regenerate } : {}),
     ...(rules.mission ? { mission: true } : {}),
     ...Object.assign({}, ...modules().map((module) => module.sceneOptions?.(scene))),

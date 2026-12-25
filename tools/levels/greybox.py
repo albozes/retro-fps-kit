@@ -178,6 +178,9 @@ def greybox(path):
         elif m["type"] == "restore":
             level.setdefault("restores", []).append({"name": m["object"], "position": L.to_sim(*m["world"]),
                                                       "yaw": round(math.radians(m["facing"]), 6), "item": m["item"]})
+        elif m["type"] == "ammo":
+            level.setdefault("ammoBoxes", []).append({"name": m["object"], "position": L.to_sim(*m["world"]),
+                                                       "yaw": round(math.radians(m["facing"]), 6), "ammo": m["ammo"]})
         elif m["type"] == "tripod":
             level["cameraTripod"] = {"name": m["object"], "position": L.to_sim(*m["world"]), "yaw": round(math.radians(m["facing"]), 6)}
     if plan.get("rocks"):

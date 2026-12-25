@@ -18,6 +18,58 @@ export const MAX_SLOTS = 9;
 /** How many tools a player carries when the mode does not say it. */
 export const DEFAULT_CARRY: number = game.carry;
 
+/** One kind of ammo (`ammo.kinds` in pickups.json). */
+export interface AmmoKind {
+  /** The most rounds in the reserve of a player. The magazines do not count. */
+  readonly max: number;
+  /** The rounds in a box (`ammo` in a layout). */
+  readonly box: number;
+  /** An empty box is full again after this time. Without it, it is gone until the mission starts again. */
+  readonly backAfterSeconds?: number;
+}
+
+const ammoKinds = (pickupData as { readonly ammo?: { readonly kinds: Readonly<Record<string, AmmoKind>> } }).ammo?.kinds ?? {};
+export const hasAmmoKind = (id: string): boolean => Object.hasOwn(ammoKinds, id);
+export function ammoKind(id: string): AmmoKind {
+  if (!hasAmmoKind(id)) throw new Error(`The ammo "${id}" does not exist. Add it to ammo.kinds in pickups.json.`);
+  return ammoKinds[id]!;
+}
+
+/** The rounds for the next reloads of a weapon. Endless for a weapon without `ammo`, for a bot, and in a mode with `endlessAmmo`. */
+export function reserveOf(player: Pick<PlayerState, "reserves">, weapon: string): number {
+  const { ammo } = getWeapon(weapon);
+  return ammo === undefined || !player.reserves ? Infinity : (player.reserves[ammo] ?? 0);
+}
+
+/** How many more rounds of this kind fit. */
+export const ammoRoom = (player: Pick<PlayerState, "reserves">, kind: string): number => (player.reserves ? Math.max(0, ammoKind(kind).max - (player.reserves[kind] ?? 0)) : 0);
+
+/** Puts rounds into the reserve. It gives the number that fit. */
+export function addAmmo(player: PlayerState, kind: string, rounds: number): number {
+  const given = Math.min(rounds, ammoRoom(player, kind));
+  if (given > 0) player.reserves = { ...player.reserves, [kind]: (player.reserves![kind] ?? 0) + given };
+  return given;
+}
+
+/** The end of a reload: the magazine gets what the reserve has. */
+export function fillMagazine(player: PlayerState): void {
+  const { ammo: kind, magazine } = getWeapon(player.weapon);
+  const rounds = Math.min(magazine - player.ammo, reserveOf(player, player.weapon));
+  player.ammo += rounds;
+  if (kind !== undefined && player.reserves) player.reserves = { ...player.reserves, [kind]: player.reserves[kind]! - rounds };
+}
+
+/** A new life never starts without ammo: each carried weapon has at least the reserve that comes with it. */
+export function refillReserves(player: PlayerState): void {
+  if (!player.reserves) return;
+  const reserves: Record<string, number> = { ...player.reserves };
+  for (const id of new Set([player.weapon, ...(player.tools ?? []).map(({ weapon }) => weapon)])) {
+    const { ammo, reserve = 0 } = getWeapon(id);
+    if (ammo !== undefined) reserves[ammo] = Math.max(reserves[ammo] ?? 0, Math.min(reserve, ammoKind(ammo).max));
+  }
+  player.reserves = reserves;
+}
+
 export const fullTool = (weapon: string): CarriedTool => ({ weapon, ammo: getWeapon(weapon).magazine });
 
 /** Tells if a player has this weapon, in the hand or in a slot. */

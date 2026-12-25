@@ -16,6 +16,7 @@ The prefix of an object says what the game does with it.
 | `WEAPON_` | empty | Weapon spot. Custom property `weapon`: a weapon id of `weapons.json`. The weapon comes back after a swap. `write_collision` writes it to `weaponSpots`. Layout line: `weapon`. |
 | `CRATE_` | empty | Lucky crate (placeholder name): it gives a random weapon. `write_collision` writes it to `luckyCrates`. Layout line: `crate`. |
 | `RESTORE_` | empty | Item that gives health. Custom property `item`: an id of `restore.items` in `pickups.json`. `write_collision` writes it to `restores`. Layout line: `restore`. |
+| `AMMO_` | empty | Ammo box. Custom property `ammo`: an id of `ammo.kinds` in `pickups.json`. `write_collision` writes it to `ammoBoxes`. Layout line: `ammo`. |
 | `FX_` | empty or mesh | Effect. Custom property `fx`: `fire` (empty: a particle emitter) `lightshaft` (mesh: unlit, additive, no depth write), or `caustics` (empty: a window that throws the light of moving water, see the decision "Caustics"). |
 | `LIGHT_` | empty | Point light. Custom properties `color` (hex), `intensity`, `range` (m), `flicker` (0 to 1, a fire), `loose` (0 to 1, an electric lamp with a loose contact: short dips, at most 3 in one second; glowing meshes below the same `SWING_` dim too). |
 | `SWING_` | empty | A thing that hangs from this point and swings, with all its children (meshes and a `LIGHT_`). Custom properties `swing` (degrees to each side) and `period` (seconds). |

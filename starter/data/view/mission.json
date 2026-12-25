@@ -2,6 +2,8 @@
   "_": "Texts and times of a mission in the client.",
   "blocked": { "_": "Why a shot did not fire: the reason of a protected person (npcs.ts). A level can have its own text (levels).", "friend": "Careful! That is a friend." },
   "takedown": "Take down",
+  "hit": "Hit",
+  "empty": "No {ammo} left",
   "blockedSeconds": 2.2,
   "specialKeys": { "mouse": "Q", "controller": "", "touch": "" },
   "keys": { "mouse": "E", "controller": "", "touch": "" },

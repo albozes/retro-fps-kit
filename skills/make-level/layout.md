@@ -49,6 +49,7 @@ weapon blaster 3.5,2.5 s  # a weapon spot: WEAPON_<n>, the weapon id of weapons.
 rock cave_rock 8.5,8.02 2.25,0.46,3.0 hinge=8.14,8.07 turn=90 model=level_parts/cave_rock  # a rock in a doorway: a player pushes it aside with E. center, size w,d,h, the hinge of the model, the turn when it is open
 crate 4.5,2.5 s                # a crate: CRATE_<n>, gives a random weapon
 restore medkit 4.5,3.5 s         # an item that gives health: RESTORE_<n>, an id of restore.items in pickups.json. optional z=<m>: on a table
+ammo rounds 4.5,3.5 s            # an ammo box: AMMO_<n>, an id of ammo.kinds in pickups.json. optional z=<m>
 object generator power 6.5,2.5 1.4,1.5,1.2   # a thing that a player uses a tool on: kind (objects.json), id, center, size w,d,h. optional z=<m>
 object door hatch 6,4 1.8,0.2,2.3 needs=power  # needs=<ids>: these objects come first. any=<n>: so many of them are enough
 npc opponent 3.5,2.5 s solid name=Dr_Lee say=Hello_there|The_door_has_no_power  # a person who does not fight. optional pose=, action=, protect=<reason>, z=<m>

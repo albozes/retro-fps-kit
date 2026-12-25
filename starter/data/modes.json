@@ -1,8 +1,8 @@
 {
-  "_": "The game modes. regenerate: the health of a player comes back by itself after afterSeconds without damage, healthPerSecond, up to upToShare of the full health (0 to 1, without it all). Without regenerate, only a restoring item of the level gives health (pickups.json). Both together: a small upToShare, and items for the rest.",
+  "_": "The game modes. regenerate: the health of a player comes back by itself after afterSeconds without damage, healthPerSecond, up to upToShare of the full health (0 to 1, without it all). Without regenerate, only a restoring item of the level gives health (pickups.json). Both together: a small upToShare, and items for the rest. endlessAmmo: reloads take nothing from the reserve in this mode.",
   "default": "free",
   "modes": {
-    "free": { "aiEnemies": false, "restartWhenAllPlayersDown": false },
+    "free": { "aiEnemies": false, "restartWhenAllPlayersDown": false, "endlessAmmo": true },
     "mission": {
       "aiEnemies": true,
       "restartWhenAllPlayersDown": true,
@@ -15,7 +15,8 @@
       "_": "Players against players in a room (versus.ts, room.ts). The rules of the match come from versus.json.",
       "aiEnemies": false,
       "restartWhenAllPlayersDown": false,
-      "regenerate": { "afterSeconds": 5, "healthPerSecond": 12 }
+      "regenerate": { "afterSeconds": 5, "healthPerSecond": 12 },
+      "endlessAmmo": true
     },
     "coop": { "_": "The players of a room as one team against the opponents of the level.", "extends": "mission", "team": {"respawnSeconds": 8, "protectSeconds": 1.5} }
   }

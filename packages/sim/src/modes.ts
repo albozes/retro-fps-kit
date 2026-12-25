@@ -21,6 +21,8 @@ export interface ModeRules {
   readonly team?: TeamRules;
   /** How many weapons and tools a player carries, 1 to 9 (`tools.ts`). Without it, `carry` of game.json. */
   readonly carry?: number;
+  /** Reloads take nothing from the reserve, for example in a match of players against players. */
+  readonly endlessAmmo?: boolean;
 }
 
 /** No friendly fire. A player starts and comes back beside a living teammate. */

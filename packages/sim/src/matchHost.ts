@@ -45,11 +45,13 @@ function copyState(state: ModuleState): ModuleState {
 export interface MatchFlags {
   /** The match of a room with these rules: players against players (mode `versus`), or one team (mode `coop`). */
   readonly versus?: VersusSetup;
+  /** Debug launch flag `ammo=endless`. */
+  readonly ammo?: "endless";
 }
 
-/** The debug launch flags of the modules, from the address of the page. */
+/** The debug launch flags of the rules, from the address of the page. */
 export const launchFlags = (query: { get(name: string): string | null }): MatchFlags =>
-  Object.assign({}, ...modules().map((module) => module.flags?.((name) => query.get(name) ?? undefined)));
+  Object.assign(query.get("ammo") === "endless" ? { ammo: "endless" } : {}, ...modules().map((module) => module.flags?.((name) => query.get(name) ?? undefined)));
 
 /**
  * Runs one match for a group of connections. The Node server and the single player worker use it.
@@ -59,6 +61,7 @@ export function createMatchHost(level: Level, mode = DEFAULT_MODE, difficulty = 
   const rules = getMode(mode);
   const simulation = createSimulation(level, {
     difficulty,
+    ...(rules.endlessAmmo || flags.ammo === "endless" ? { endlessAmmo: true } : {}),
     ...(rules.regenerate ? { regenerate: rules.regenerate } : {}),
     ...(rules.checkpoints ? { checkpoints: rules.checkpoints } : {}),
     ...(rules.cleanup ? { cleanup: rules.cleanup } : {}),

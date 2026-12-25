@@ -51,6 +51,24 @@ interface Shown {
   key: string;
 }
 
+/** The look of an ammo box, and the words for its ammo (`ammo` in weaponItems.json). */
+interface AmmoLook {
+  /** The word for several rounds, for example "charges". */
+  readonly name: string;
+  readonly model?: string;
+  /** The box, and the band around it. */
+  readonly color?: string;
+  readonly band?: string;
+  /** Width, height, depth in meters. */
+  readonly size?: readonly [number, number, number];
+}
+
+export function ammoLook(id: string): AmmoLook {
+  const look = (data as unknown as { readonly ammo?: Readonly<Record<string, AmmoLook>> }).ammo?.[id];
+  if (!look) throw new Error(`The ammo "${id}" has no look. Add it to ammo in view/weaponItems.json.`);
+  return look;
+}
+
 /** The model of the furniture. A game without one has a plain grey box below the weapon. */
 const furniture = (data.trunk as { readonly model?: string }).model;
 const placeholderMaterial = createMaterial({ color: data.placeholder.color });
@@ -102,6 +120,7 @@ export class WorldItemsView {
       if (entry.lid) turnLid(entry.lid, lidOpen(item.kind, item.phase), seconds);
       entry.look?.update?.(own);
       if (item.kind === "restore") entry.root.visible = item.restores !== undefined;
+      if (item.kind === "ammo") entry.root.visible = item.ammo !== undefined;
       if (item.kind !== "loose") continue;
       // A weapon that a guard dropped on the train moves with it.
       entry.root.position.set(...item.position);
@@ -134,6 +153,14 @@ export class WorldItemsView {
     if (item.kind === "restore") {
       const { model, color = "#f2f2ee", cross = "#e0322b", size = [0.44, 0.3, 0.24] } = restoreLook(item.home!);
       if (model === undefined) root.add(plainKit(size, color, cross));
+      else
+        loadModel(model).then(
+          ({ scene }) => void root.add(scene.clone()),
+          (error: unknown) => this.onError(`The model "${model}" did not load: ${error instanceof Error ? error.message : String(error)}`),
+        );
+    } else if (item.kind === "ammo") {
+      const { model, color = "#4a5240", band = "#ffd23f", size = [0.36, 0.24, 0.24] } = ammoLook(item.home!);
+      if (model === undefined) root.add(plainAmmoBox(size, color, band));
       else
         loadModel(model).then(
           ({ scene }) => void root.add(scene.clone()),
@@ -201,6 +228,20 @@ function plainKit([w, h, d]: readonly [number, number, number], color: string, c
   part([Math.min(long, w * 0.8), out, wide], h, cross);
   part([wide, out, Math.min(long, d * 0.8)], h, cross);
   return kit;
+}
+
+/** A box with a bright band and a handle. The band glows a little, so it shows in a dark room. */
+function plainAmmoBox([w, h, d]: readonly [number, number, number], color: string, band: string): Object3D {
+  const box = new Group();
+  const part = (size: [number, number, number], y: number, tint: string, glow: number) => {
+    const mesh = new Mesh(new BoxGeometry(...size), createMaterial({ color: tint, emissive: tint, emissiveIntensity: glow }));
+    mesh.position.y = y;
+    box.add(mesh);
+  };
+  part([w, h, d], h / 2, color, 0.15);
+  part([w + 0.012, h * 0.3, d + 0.012], h * 0.55, band, 0.5);
+  part([w * 0.5, 0.03, 0.04], h + 0.03, color, 0.15);
+  return box;
 }
 
 /** A plain grey box that ends a little below the weapon at `height`. */

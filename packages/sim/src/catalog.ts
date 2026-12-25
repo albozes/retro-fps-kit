@@ -109,6 +109,15 @@ export interface WeaponData {
   /** The shot is a photo flash: it hits each player in the picture (this angle to each side of the aim) with a free line. */
   readonly flash?: { readonly halfAngleDegrees: number };
   readonly magazine: number;
+  /**
+   * The kind of ammo (`ammo.kinds` in pickups.json). A reload then takes the rounds from the reserve of the player, and
+   * weapons with the same kind share it. Without it, the reloads are endless. Bots always have endless ammo.
+   */
+  readonly ammo?: string;
+  /** The rounds for the reserve that come with the weapon, on top of a full magazine. */
+  readonly reserve?: number;
+  /** The rounds in the weapon that a beaten enemy drops. Without it, a full magazine. */
+  readonly dropRounds?: number;
   readonly reloadSeconds: number;
   /** The hands that hold the weapon: 2 for long guns. Without it, 1: revolvers and pistols are always one-handed. */
   readonly hands?: 1 | 2;

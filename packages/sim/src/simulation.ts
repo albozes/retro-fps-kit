@@ -18,8 +18,9 @@ import { inside, nextGoal } from "./goals.ts";
 import { toLocal, toWorld } from "./frames.ts";
 import { firstOf, modules } from "./module.ts";
 import type { BodyAct, Carrier, Match, ModuleEvent, ModuleRun, ModuleState, SpawnPlace } from "./module.ts";
-import { crateWeapon, itemInReach, canKeep, levelItems, pickups, restoreInTouch, restoreItem, supplyToUse } from "./pickups.ts";
+import { crateWeapon, itemInReach, ammoInTouch, canKeep, levelItems, pickups, restoreInTouch, restoreItem, roundsIn, supplyToUse } from "./pickups.ts";
 import type { WorldItem } from "./pickups.ts";
+import type { CarriedTool } from "./tools.ts";
 import type { CleanupRules, Regeneration, TeamRules } from "./modes.ts";
 import { buildNavGrid } from "./navGrid.ts";
 import { rankHealth, rankTuning } from "./rank.ts";
@@ -31,7 +32,7 @@ import type { ObjectState } from "./objects.ts";
 import { bodyHeight, clearOfWalls, hasRoom, moveBody } from "./movement.ts";
 import { eyeHeight, eyePosition, shotDirection, splashing, stamping, stepPlayer } from "./player.ts";
 import type { AimTest, PlayerInput, PlayerState } from "./player.ts";
-import { DEFAULT_CARRY, MAX_SLOTS, fullTool, hasFreeSlot, holdTool, selectTool } from "./tools.ts";
+import { DEFAULT_CARRY, MAX_SLOTS, addAmmo, ammoKind, refillReserves, fullTool, hasFreeSlot, holdTool, selectTool } from "./tools.ts";
 import type { CleanupState } from "./protocol.ts";
 
 export type GameEvent =
@@ -53,6 +54,8 @@ export type GameEvent =
   | { readonly type: "melee"; readonly player: number; readonly hit: boolean }
   /** A player took the weapon of an item. `left` lies at the feet of the player now. Without it, a slot was free. */
   | { readonly type: "swap"; readonly player: number; readonly weapon: string; readonly left?: string }
+  /** A player took ammo from a box, or from a weapon like one of their own. */
+  | { readonly type: "ammo"; readonly player: number; readonly ammo: string; readonly rounds: number }
   /** A player used a restoring item. `health`: what it gave. `kept`: the player only put it into the bag. */
   | { readonly type: "restore"; readonly player: number; readonly item: string; readonly health: number; readonly kept?: true }
   /** A player finished the work on an object (`object`: the index in `levelObjects`), for example opened a door. */
@@ -278,6 +281,8 @@ export interface SimulationOptions {
   readonly cleanup?: CleanupRules;
   /** The players can win: the goals of the level apply (`goals.ts`), and those of the rule modules. */
   readonly mission?: boolean;
+  /** Reloads take nothing from the reserve. */
+  readonly endlessAmmo?: boolean;
   /** How many weapons and tools a player carries (`tools.ts`). Without it, `carry` of game.json. */
   readonly carry?: number;
   /** All players are one team against the guards. */
@@ -592,6 +597,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     state.health = getCharacter(state.character).health;
     state.ammo = getWeapon(state.weapon).magazine;
     if (state.tools) state.tools = state.tools.map(({ weapon }) => fullTool(weapon));
+    refillReserves(state);
     state.cooldownTicks = 0;
     state.reloadTicks = 0;
     state.chargeTicks = 0;
@@ -838,7 +844,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
         if (getCharacter(victim.character).defeat?.pose !== "stand") seat.lying = lyingPlace(victim);
         // A downed guard drops its weapon. Bots never take weapons.
         const place: Vec3 = firstOf(runs, (run) => run.dropPlace?.(victim)) ?? [victim.x, victim.y, victim.z];
-        dropWeapon(victim.weapon, place, victim.yaw, pickups.dropSeconds);
+        const { magazine, dropRounds = magazine } = getWeapon(victim.weapon);
+        dropWeapon(victim.weapon, place, victim.yaw, pickups.dropSeconds, dropRounds);
       }
     }
     events.push({ type: "hit", attacker: attacker.id, victim: victim.id, zone, damage, killed, point, ...by });
@@ -848,8 +855,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   }
 
   /** Puts a loose weapon on the floor. Over `maxLoose`, the oldest loose weapon goes away. */
-  function dropWeapon(weapon: string, position: Vec3, yaw: number, seconds: number): void {
-    items.push({ id: nextItemId, kind: "loose", position, yaw, weapon, until: tick + secondsToTicks(seconds) });
+  function dropWeapon(weapon: string, position: Vec3, yaw: number, seconds: number, rounds: number): void {
+    items.push({ id: nextItemId, kind: "loose", position, yaw, weapon, ...(getWeapon(weapon).ammo === undefined ? {} : { rounds }), until: tick + secondsToTicks(seconds) });
     nextItemId += 1;
     const loose = items.filter((item) => item.kind === "loose");
     if (loose.length > pickups.maxLoose) items.splice(items.indexOf(loose[0]!), 1);
@@ -864,6 +871,11 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
         items.splice(index, 1);
       } else if (item.kind === "spot") {
         item.weapon = item.home;
+        delete item.until;
+        if (getWeapon(item.home!).ammo !== undefined && !pickups.ammo?.spotRefills) item.spent = true;
+      } else if (item.kind === "ammo") {
+        item.ammo = item.home;
+        item.rounds = ammoKind(item.home!).box;
         delete item.until;
       } else if (item.kind === "restore") {
         item.restores = item.home;
@@ -904,10 +916,22 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   function take(state: PlayerState, item: WorldItem, weapon: string): void {
     const empty = isEmptyHands(state.weapon);
     const left = empty || hasFreeSlot(state) ? undefined : state.weapon;
+    const leftRounds = state.ammo;
+    const { ammo, magazine } = getWeapon(weapon);
+    const rounds = roundsIn(item);
+    const tool = ammo === undefined || !state.reserves ? fullTool(weapon) : { weapon, ammo: Math.min(magazine, rounds) };
     if (left === undefined && !empty) {
-      state.tools = [...state.tools!, fullTool(weapon)];
+      state.tools = [...state.tools!, tool];
       selectTool(state, state.tools.length - 1);
-    } else setHand(state, weapon);
+    } else setHand(state, tool);
+    if (ammo !== undefined) addAmmo(state, ammo, rounds - tool.ammo);
+    emptyPlace(item);
+    if (left !== undefined) dropWeapon(left, [state.x, state.y, state.z], state.yaw, pickups.leftSeconds, leftRounds);
+    events.push({ type: "swap", player: state.id, weapon, ...(left === undefined ? {} : { left }) });
+  }
+
+  /** The weapon of an item is gone. */
+  function emptyPlace(item: WorldItem): void {
     if (item.kind === "loose") {
       items.splice(items.indexOf(item), 1);
     } else if (item.kind === "spot") {
@@ -919,8 +943,26 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       delete item.opener;
       item.until = tick + secondsToTicks(pickups.luckyCrate.restSeconds);
     }
-    if (left !== undefined) dropWeapon(left, [state.x, state.y, state.z], state.yaw, pickups.leftSeconds);
-    events.push({ type: "swap", player: state.id, weapon, ...(left === undefined ? {} : { left }) });
+  }
+
+  /** A player who touches a box, or a weapon like one of their own, takes the ammo that fits. The rest stays. */
+  function touchAmmo(state: PlayerState): void {
+    const found = ammoInTouch(items, state);
+    if (!found) return;
+    const { item, ammo } = found;
+    const held = roundsIn(item);
+    const rounds = addAmmo(state, ammo, held);
+    events.push({ type: "ammo", player: state.id, ammo, rounds });
+    item.rounds = held - rounds;
+    if (item.rounds > 0) return;
+    delete item.rounds;
+    if (item.kind !== "ammo") return emptyPlace(item);
+    const { backAfterSeconds } = ammoKind(ammo);
+    if (backAfterSeconds === undefined) items.splice(items.indexOf(item), 1);
+    else {
+      delete item.ammo;
+      item.until = tick + secondsToTicks(backAfterSeconds);
+    }
   }
 
   /** Gives health from a restoring item. */
@@ -955,11 +997,10 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     }
   }
 
-  /** Puts a full weapon in the place of the one in the hand. */
-  function setHand(state: PlayerState, weapon: string): void {
-    if (state.tools) state.tools = state.tools.map((tool) => (tool.weapon === state.weapon ? fullTool(weapon) : tool));
-    // A taken weapon comes with a full magazine. Reloads stay endless, as for each weapon.
-    holdTool(state, fullTool(weapon));
+  /** Puts a weapon in the place of the one in the hand. */
+  function setHand(state: PlayerState, taken: CarriedTool): void {
+    if (state.tools) state.tools = state.tools.map((tool) => (tool.weapon === state.weapon ? taken : tool));
+    holdTool(state, taken);
   }
 
   /**
@@ -1292,6 +1333,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       if (seats.has(id)) throw new Error(`The player ${id} is already in the match.`);
       for (const run of runs) run.beforeJoin?.();
       const state = newPlayerState(id, character, weapon);
+      if (!options.endlessAmmo) state.reserves = {};
       if (costume) state.costume = costume;
       const carry = Math.min(MAX_SLOTS, options.carry ?? DEFAULT_CARRY);
       if (carry > 1) {
@@ -1337,6 +1379,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       for (const seat of seats.values()) {
         delete seat.checkpoint;
         delete seat.state.supplies;
+        if (seat.state.reserves) seat.state.reserves = {};
+        refillReserves(seat.state);
       }
       for (const run of runs) run.reset?.();
     },
@@ -1364,7 +1408,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       if (!state || state.weapon === weapon) return;
       const slot = state.tools?.findIndex((tool) => tool.weapon === weapon) ?? -1;
       if (slot >= 0) selectTool(state, slot);
-      else setHand(state, weapon);
+      else setHand(state, fullTool(weapon));
     },
     retire: (id) => void retired.add(id),
     setTruce: (on) => void (truce = on),
@@ -1410,6 +1454,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
           seat.acknowledged = input.sequence;
         }
         touchRestore(seat.state);
+        touchAmmo(seat.state);
         seat.idleTicks = inputs.length > 0 ? 0 : seat.idleTicks + 1;
         // A player without input (for example a hidden tab) still falls and stops.
         if (seat.idleTicks > idleTicks) {

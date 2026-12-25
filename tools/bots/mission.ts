@@ -125,7 +125,7 @@ function nearestNode(p: { x: number; y: number; z: number }): number {
 }
 
 function playOnce(run: number) {
-  const host = createMatchHost(level, MISSION_MODE!, difficulty);
+  const host = createMatchHost(level, MISSION_MODE!, difficulty, { ammo: "endless" });
   let deliver: (message: unknown) => void = () => {};
   let snapshot: Snapshot | undefined;
   const solid = objectLevel(level);
