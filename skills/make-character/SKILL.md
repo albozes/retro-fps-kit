@@ -45,6 +45,7 @@ One square picture, 2 x 2: front, right, back, left. The same person, the same s
 Start each call in its own Blender MCP call. `<kit>` is the full path of `kit/`.
 
 1. In `game/data/view/rig.json`, `sceneClips`: add `"<name>"` to `models` of `stand` and `talk`. Without a weapon, the person uses these.
+   A body that is not built like a person (short legs, no neck, a shell) needs a fit file first: `rig.md`, "Another build than a person".
 2. An empty file: `bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)`.
 3. `result = runpy.run_path("<kit>/tools/blender/rig_character.py")["start"]("<name>", "<path>/source.png")`. The joint `hand_l` must lie at the wrist of the mesh, not in the palm.
 4. In the shell: `python3 -I kit/tools/textures/tile.py resize <path>/source.png art/textures/characters/<name>/<name>_1k.jpg 1024`.
@@ -71,6 +72,8 @@ Opponents need 3 or more variants. Players see the same face at once.
 
 | Part | Result |
 |---|---|
+| `skin` | The main color of the painted skin. Then `colors` are exact, and a pale belly keeps its color. Use it for each painted skin that is not grey |
+| `paintGlow` | One painted color shines in the dark, for example a lure |
 | `colors`, `shift` | A body color in turn, and a small random change of hue, saturation and lightness |
 | `keepPale` | A pale belly or face keeps its color |
 | `fade` | A second color from the feet up |
@@ -81,7 +84,7 @@ Opponents need 3 or more variants. Players see the same face at once.
 "tide": { "colors": ["#6fb58a", "#8d86bd"], "shift": { "hueDegrees": 12 }, "marks": [{ "kind": "none" }, { "kind": "spots", "colors": ["#1f3a38"], "sizeMeters": [0.09, 0.16], "cover": 0.4 }], "size": { "height": 0.05 } }
 ```
 
-- The colors multiply the texture, so they can only make it darker. Paint the skin light and even, without own spots.
+- Without `skin`, the colors multiply the texture, so they can only make it darker. Paint the skin light and even, without own spots.
 - Keep one mark for the special enemy only, for example large glowing spots. The player must know it at once.
 - Look at 5 or more of them in one picture.
 

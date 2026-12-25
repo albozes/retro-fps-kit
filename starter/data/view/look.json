@@ -42,7 +42,7 @@
     "warmTo": 0.32
   },
   "variety": {
-    "_": "Small differences between the guards of one character, so no two look the same. characters: a character id and its parts. Each part is optional. A character here gets no `clothTint`, and a part changes the whole body. colors: body colors, the guards take them in turn. They multiply the texture. keepPale: [from, to], brighter texels keep their color (a pale belly). shift: the largest random change of hueDegrees, saturation and lightness. fade: a second color between two heights above the feet, `share` is how much. marks: the guards take them in turn. An entry that is there twice comes twice as often. kind: none, spots, stripes, patches. sizeMeters: from one mark to the next. cover: how much skin they cover. share: how strong. glow: how much they shine. size: the largest random change of height (at most 0.05), head (0.15) and belly (0.25). The hit zones do not change. A value can be a pair [low, high]. Not here: the timing and posture of each guard, `variation` in the animation data of the engine, for all characters.",
+    "_": "Small differences between the guards of one character, so no two look the same. characters: a character id and its parts. Each part is optional. A character here gets no `clothTint`, and a part changes the whole body. skin: the main color of the painted skin. With it, colors replace that color exactly, and parts in another hue (a pale belly) keep theirs. colors: body colors, the guards take them in turn. Without skin they multiply the texture and make it darker. keepPale: [from, to], brighter texels keep their color (a pale belly). shift: the largest random change of hueDegrees, saturation and lightness. fade: a second color between two heights above the feet, `share` is how much. marks: the guards take them in turn. An entry that is there twice comes twice as often. kind: none, spots, stripes, patches. sizeMeters: from one mark to the next. cover: how much skin they cover. share: how strong. glow: how much they shine. paintGlow: a color of the texture that shines in the dark (a lure, painted glowing spots), and how much, from 0 to 2. size: the largest random change of height (at most 0.05), head (0.15) and belly (0.25). The hit zones do not change. A value can be a pair [low, high]. Not here: the timing and posture of each guard, `variation` in the animation data of the engine, for all characters.",
     "characters": {}
   },
   "weaponTints": {
@@ -73,5 +73,10 @@
     "shadowChunkMeters": 64,
     "keep": []
   },
-  "thirdPerson": { "holds": {} }
+  "thirdPerson": {
+    "_": "calmHand: a character id and the place of its right hand while it has noticed nobody, [right, up, back] in meters from the chest bone. aimHand: the same while it aims a one-hand weapon. Only for a body that is in the way of the normal place, for example a wide belly or a large low head.",
+    "holds": {},
+    "calmHand": {},
+    "aimHand": {}
+  }
 }

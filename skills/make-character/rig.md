@@ -95,6 +95,28 @@ The game turns the hips to the direction of motion, up to `legTurn.maxDegrees`. 
 
 Check each clip visually, close to the wrists and hands. A wrist bend in the middle of the forearm means the forearm length does not match. Then check the left grip in `idle`, `walk`, `run` and `jump` with `kit/tools/blender/grips.py` (`error_mm` 0 in each frame).
 
+## Another build than a person
+
+Short legs, long arms, a large head, no neck, a shell: the steps above fail, because they move only the wrists. Write a fit file first. `rig_character.py` finds it and uses `kit/tools/blender/fit_body.py`: `repair`, `shape`, `bind` and `ground`.
+
+1. Load the raw mesh with the wanted height: `rig_generated.load(<glb>, <name>, <height>)`. When it looks away from -Y, use `"turn": 180`.
+2. Take a front and a side picture with lines each 10 cm. Read the joints from them. Each joint lies in the middle of the mesh.
+3. Write `art/blender/characters/<name>.fit.json`. The first lines of `fit_body.py` list all fields. The left side is +X, and the right side is the mirror image.
+4. Run `start`, and look at the T-pose (`char_views.shots`). Then run `finish`, and look at `walk` and `run` from the side.
+
+| Fault | Repair |
+|---|---|
+| A shell or a helmet bends with the arms | A box in `stiff` |
+| A loose part floats behind the body | A box in `stiff` around its middle |
+| "found 4 free fingers" with skin between them | `webMeters` |
+| The chin follows the neck, or the shell follows the head | The joint `crown` |
+
+- Each bone keeps its rest direction, so all clips fit. `ground` sets the height of the hips again, so the feet stand on the floor. Feet that are long for their legs turn less.
+- The game reads the leg length from the model. Short legs step faster.
+- A wide belly or a low head is in the way of the hands: `thirdPerson.calmHand` and `thirdPerson.aimHand` in `look.json`.
+- Give the character own `hitZones`. Read the joints of the first frame of `idle` in Blender. Game (x, y, z) is Blender (x, z, -y).
+- A half-closed hand with the thumb under the index finger works.
+
 ## Scene clips (people in a level)
 
 A scene clip is a loop for a few characters only, for example a cook. `rig.json` lists it in `sceneClips` with its models. The export refuses a model without its scene clip, and a clip that no list names.

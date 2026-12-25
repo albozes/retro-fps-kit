@@ -29,7 +29,7 @@ import type { ArmChain, WristFit } from "./armIk.ts";
 import { isTool, plainTool } from "./plainTool.ts";
 import { armChain, turnBoneInRoot, turnFingers, wristRest } from "./handPose.ts";
 import { bodyShape } from "./bodyShape.ts";
-import { applyGrip, CHEST_BONE, holdData, holdErrors, holdTwoHands, holdWristFit, placeLeftHand, placeRightHand } from "./twoHandHold.ts";
+import { aimHand, applyGrip, calmHand, CHEST_BONE, holdData, holdErrors, holdTwoHands, holdWristFit, placeLeftHand, placeRightHand } from "./twoHandHold.ts";
 import type { HoldData, HoldRig } from "./twoHandHold.ts";
 import { CalmLook } from "./calmLook.ts";
 import { AnimationPicker } from "./characterAnimation.ts";
@@ -157,7 +157,7 @@ export class CharacterView {
   costume = 0;
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<ClipName, AnimationAction>();
-  private readonly picker = new AnimationPicker();
+  private readonly picker: AnimationPicker;
   private readonly materials: MeshLambertMaterial[] = [];
   private readonly aimBones: { bone: Bone; part: number }[];
   private readonly spineBones: { bone: Bone; part: number }[];
@@ -247,6 +247,8 @@ export class CharacterView {
   private readonly head: Bone;
   /** The size of the head (`variety` in look.json). A clip can write the scale of a bone, so it is set in each frame. */
   private readonly headSize: number;
+  private readonly calmSocket: readonly number[];
+  private readonly aimSocket: readonly number[] | undefined;
 
   /**
    * `seed` (the player id) gives the character its own small variation of timing and posture, so a group of
@@ -261,12 +263,17 @@ export class CharacterView {
     this.root.add(body);
     const variety = costume?.costume === 0 && seed !== undefined ? guardLook(costume.character, seed) : undefined;
     this.headSize = variety?.head ?? 1;
+    this.calmSocket = calmHand(costume?.character);
+    this.aimSocket = aimHand(costume?.character);
+    body.updateMatrixWorld(true);
+    const at = (name: string) => findBone(body, name).getWorldPosition(new Vector3());
+    const build = { hips: at("pelvis").y, neck: at("neck_01").y, shoulder: Math.abs(at("upperarm_l").x) };
     body.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       // Each character gets its own materials for the hit flash.
       const own = (material: MeshLambertMaterial) => {
         const copy = copyMaterial(material);
-        if (variety) variety.paint(copy);
+        if (variety) variety.paint(copy, build);
         else if (clothTint !== undefined) tintClothes(copy, new Color(clothTint));
         if (costume) wearCostume(copy, costume.character, costume.costume);
         this.materials.push(copy);
@@ -319,7 +326,8 @@ export class CharacterView {
     this.leftThigh = findBone(body, "thigh_l");
     this.leftCalf = findBone(body, "calf_l");
     this.skinned = skinnedMesh(body);
-    const rest = restPose(this.skinned, ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l"]);
+    const rest = restPose(this.skinned, ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l", "foot_l"]);
+    this.picker = new AnimationPicker((rest.points[4]!.y - rest.points[6]!.y) / tuning.clipLegMeters);
     this.armRest = rest.turns.slice(0, 4);
     // Before the mixer runs, the bones hold the rest pose of the model.
     this.clavicleRestLocal = this.leftArm.clavicle.quaternion.clone();
@@ -583,6 +591,15 @@ export class CharacterView {
     if (this.hold < 1) for (const { bone, clip } of this.holdBones) bone.quaternion.slerp(clip, 1 - this.hold);
   }
 
+  /** The own aim of a character with another build (`aimHand` in look.json): the weapon beside the head and not in front of it. */
+  private aimPose(player: RemotePlayer): void {
+    if (!this.aimSocket || this.twoHands || this.unarmed || isTool(player.weapon) || this.hold <= 0) return;
+    for (const item of this.holdBones) item.clip.copy(item.bone.quaternion);
+    placeRightHand(this.holdRig, this.pitch, { ...this.holdData, socket: this.aimSocket });
+    for (const { bone, clip } of this.holdBones) bone.quaternion.slerp(clip, 1 - this.hold);
+    this.root.updateWorldMatrix(true, true);
+  }
+
   /**
    * The calm pose (`calm` in animation.json), blended over the pose of this frame by `weight`: the weapon low, the
    * head on a glance of `calmLook`.
@@ -602,7 +619,7 @@ export class CharacterView {
         holdTwoHands(this.holdRig, pitch * DEG, this.castData(this.holdData), this.gripModel, leftGrip.rotation, true);
       } else {
         const hold = this.holdData ?? {};
-        placeRightHand(this.holdRig, 0, { ...hold, socket: calm.oneHand.socket, turnDegrees: CALM_ONE_HAND_TURN });
+        placeRightHand(this.holdRig, 0, { ...hold, socket: this.calmSocket, turnDegrees: CALM_ONE_HAND_TURN });
       }
       for (const { bone, clip } of this.holdBones) bone.quaternion.slerp(clip, 1 - armShare);
       // A blend of two holds moves the weapon between them. The left hand goes back on its grip.
@@ -735,6 +752,7 @@ export class CharacterView {
     this.calmness = this.castHold && this.twoHands ? 1 : approach(this.calmness, calmTarget, seconds / calmSeconds);
     this.holdWeapon(this.calmness >= 1);
     if (isTool(player.weapon) && this.hold > 0) this.holdTool();
+    this.aimPose(player);
     this.calmPose(this.calmness, seconds);
     if (bail) poseBail(this.root, bail);
     const sitting = bail ? Math.max(bail.sit, sits ? bail.down : 0) : sits ? 1 : 0;

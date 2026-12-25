@@ -18,7 +18,9 @@ export interface Marks {
 }
 
 export interface Variety {
-  /** The guards take these body colors in turn. They multiply the texture. */
+  /** The main color of the painted skin. Then `colors` replace it exactly, and parts in another hue (a pale belly) keep theirs. */
+  readonly skin?: string;
+  /** The guards take these body colors in turn. Without `skin`, they multiply the texture and can only make it darker. */
   readonly colors?: readonly string[];
   /** Texels brighter than this keep their color, for example a pale belly: from the first value on, fully from the second. */
   readonly keepPale?: readonly [number, number];
@@ -28,6 +30,8 @@ export interface Variety {
   readonly fade?: { readonly colors: readonly string[]; readonly fromMeters: number; readonly toMeters: number; readonly share?: Range };
   /** The guards take these entries in turn. */
   readonly marks?: readonly Marks[];
+  /** A painted color that shines in the dark, for example a lure or glowing spots of the texture. */
+  readonly paintGlow?: { readonly color: string; readonly glow: number };
   /** The largest random change of a size, in both directions, as a share: 0.05 is 5 %. */
   readonly size?: { readonly height?: number; readonly head?: number; readonly belly?: number };
 }
@@ -36,7 +40,8 @@ export const KINDS = ["none", "spots", "stripes", "patches"] as const;
 /** The hit zones do not grow with the body, so the sizes stay small. */
 const MOST = { height: 0.05, head: 0.15, belly: 0.25 } as const;
 const FIELDS = {
-  variety: ["colors", "keepPale", "shift", "fade", "marks", "size"],
+  variety: ["skin", "colors", "keepPale", "shift", "fade", "marks", "paintGlow", "size"],
+  paintGlow: ["color", "glow"],
   shift: ["hueDegrees", "saturation", "lightness"],
   fade: ["colors", "fromMeters", "toMeters", "share"],
   marks: ["kind", "colors", "sizeMeters", "cover", "share", "glow"],
@@ -67,12 +72,18 @@ export function varietyFaults(characters: Readonly<Record<string, unknown>> = va
     words(entry, "variety");
     words(entry.shift, "shift");
     words(entry.fade, "fade");
+    words(entry.paintGlow, "paintGlow");
     words(entry.size, "size");
+    colors(entry.skin === undefined ? undefined : [entry.skin], "skin", false);
     colors(entry.colors, "colors", false);
     if (entry.keepPale && !(entry.keepPale.length === 2 && entry.keepPale[0] < entry.keepPale[1])) say("keepPale needs two brightness values, the lower one first.");
     between(entry.shift?.hueDegrees ?? 0, 0, 180, "shift.hueDegrees");
     between(entry.shift?.saturation ?? 0, 0, 1, "shift.saturation");
     between(entry.shift?.lightness ?? 0, 0, 1, "shift.lightness");
+    if (entry.paintGlow) {
+      colors([entry.paintGlow.color], "paintGlow", true);
+      between(entry.paintGlow.glow ?? -1, 0, 2, "paintGlow.glow");
+    }
     if (entry.fade) {
       colors(entry.fade.colors, "fade.colors", true);
       between(entry.fade.share, 0, 1, "fade.share");

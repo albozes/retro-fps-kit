@@ -20,6 +20,7 @@ import weaponItems from "@game/data/view/weaponItems.json" with { type: "json" }
 import weaponData from "@game/data/weapons.json" with { type: "json" };
 import { modules } from "@game/data/rules/index.ts";
 import type { CharacterEntry, Level, WeaponData } from "@kit/sim";
+import look from "@game/data/view/look.json" with { type: "json" };
 import { varietyFaults } from "../../packages/client/src/view/varietyData.ts";
 import { gameFolder } from "../build/gameFolder.ts";
 
@@ -133,6 +134,10 @@ async function check(): Promise<string[]> {
     }
   }
   for (const fault of varietyFaults(undefined, characterIds)) say("data/view/look.json", fault);
+  for (const field of ["calmHand", "aimHand"] as const) {
+    const hands = (look as { thirdPerson?: Partial<Record<typeof field, object>> }).thirdPerson?.[field] ?? {};
+    for (const id of Object.keys(hands)) need("data/view/look.json", `thirdPerson.${field}`, id, characterIds, "characters.json");
+  }
   if (faults.length) return faults;
   // The engine has the last checks: the form of each level, its goals, its objects and the rules of the own modules.
   try {

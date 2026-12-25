@@ -90,7 +90,9 @@ def neck_height(obj):
     return (min(band) + max(band)) / 2
 
 
-def load(glb_path, name):
+def load(glb_path, name, height=None, turn=0):
+    """`height` (m) of a body that is not built like a person (fit_body.py). Without it the neck gives the scale.
+    `turn` (degrees): added when the search for the front fails, for example 180 for a character with a large back."""
     variants = runpy.run_path(VARIANTS)
     arm, body = variants["import_base"]("male", name)
     for o in list(arm.children):
@@ -120,6 +122,7 @@ def load(glb_path, name):
         angle = -math.pi / 2 if forward > 0 else math.pi / 2
     else:
         angle = 0.0 if forward < 0 else math.pi
+    angle += math.radians(turn)
     mesh.data.transform(Matrix.Rotation(angle, 4, "Z"))
     # Feet on the floor, centered.
     co = np.array([v.co[:] for v in mesh.data.vertices])
@@ -127,8 +130,7 @@ def load(glb_path, name):
                                                     -(co[:, 1].min() + co[:, 1].max()) / 2, -co[:, 2].min()))))
     # Scale: the neck height of the mesh matches the neck height of the body.
     target = neck_height(body)
-    have = neck_height(mesh)
-    s = target / have
+    s = height / float(np.ptp(co[:, 2])) if height else target / neck_height(mesh)
     mesh.data.transform(Matrix.Scale(s, 4))
     co = np.array([v.co[:] for v in mesh.data.vertices])
     return {"mesh": mesh.name, "triangles": tri_count(mesh), "turn_deg": round(math.degrees(angle)),
@@ -412,6 +414,34 @@ def fit_hand(arm, body, mesh, side, rounds=3):
     return total
 
 
+def to_rest_pose(name):
+    """Move the weighted mesh from the current pose to the rest pose and bind it. Returns the vertices without weight."""
+    arm = bpy.data.objects[name]
+    mesh = bpy.data.objects[name + "_mesh"]
+    # Move the mesh to the rest pose: invert the blended bone transforms per vertex.
+    mats = {}
+    for pb in arm.pose.bones:
+        mats[pb.name] = arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ arm.matrix_world.inverted()
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    unweighted = 0
+    for v in mesh.data.vertices:
+        total = sum(g.weight for g in v.groups if g.weight > 0)
+        if total <= 0:
+            unweighted += 1
+            continue
+        m = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
+        for g in v.groups:
+            if g.weight > 0:
+                m += mats[names[g.group]] * (g.weight / total)
+        v.co = m.inverted() @ v.co
+    for pb in arm.pose.bones:
+        pb.matrix_basis = Matrix.Identity(4)
+    mesh.parent = arm
+    am = mesh.modifiers.new("armature", "ARMATURE")
+    am.object = arm
+    return unweighted
+
+
 def bind(name, rigid=False):
     arm = bpy.data.objects[name]
     body = bpy.data.objects[name + "_body"]
@@ -437,27 +467,7 @@ def bind(name, rigid=False):
     else:
         smooth_hand_weights(mesh)
 
-    # Move the mesh to the rest pose: invert the blended bone transforms per vertex.
-    mats = {}
-    for pb in arm.pose.bones:
-        mats[pb.name] = arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ arm.matrix_world.inverted()
-    names = {g.index: g.name for g in mesh.vertex_groups}
-    unweighted = 0
-    for v in mesh.data.vertices:
-        total = sum(g.weight for g in v.groups if g.weight > 0)
-        if total <= 0:
-            unweighted += 1
-            continue
-        m = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
-        for g in v.groups:
-            if g.weight > 0:
-                m += mats[names[g.group]] * (g.weight / total)
-        v.co = m.inverted() @ v.co
-    for pb in arm.pose.bones:
-        pb.matrix_basis = Matrix.Identity(4)
-    mesh.parent = arm
-    am = mesh.modifiers.new("armature", "ARMATURE")
-    am.object = arm
+    unweighted = to_rest_pose(name)
     body.hide_set(True)
     body.hide_render = True
     return {"arm_turn_deg": arm_turn, "hand_turn_deg": hand_turn, "unweighted": unweighted}
@@ -712,8 +722,12 @@ def _palm_skin(arm, side, knuckles, along, finger, palm):
         w = to_arm @ v.co - knuckles
         if abs(w.dot(along)) < 0.03 and -0.04 < w.dot(finger) < 0.0:
             depth.append(w.dot(palm))
-    if len(depth) < 6:   # a low-polygon palm has 7
-        raise RuntimeError(f"Too few palm vertices on hand_{side}: {len(depth)}.")
+    if len(depth) < 6:   # large flat triangles: measure on the surface between the vertices
+        bvh = BVHTree.FromPolygons([to_arm @ v.co for v in mesh.data.vertices], [p.vertices[:] for p in mesh.data.polygons])
+        starts = [knuckles + along * a - finger * f for a in (-0.02, 0, 0.02) for f in (0.01, 0.025, 0.04)]
+        depth = [hit[3] for hit in (bvh.ray_cast(p, palm, 0.15) for p in starts) if hit[0] is not None]
+        if not depth:
+            raise RuntimeError(f"No palm skin found below the knuckles of hand_{side}. Check the finger bones with fit_rig.preview().")
     return min(max(depth), PALM_MAX), max(depth)
 
 

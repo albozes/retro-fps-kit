@@ -37,6 +37,7 @@
   "runFromSpeed": 2.5,
   "walkClipSpeed": 1.0,
   "runClipSpeed": 6.1,
+  "clipLegMeters": 0.885,
   "crouch": {
     "_": "A character with a crouch value from `from` plays crouch_idle and crouch_walk. crouch_walk moves the foot on the ground at `walkClipSpeed` m/s (measured in Blender). The crouch speed of the game (3.3 m/s) is far above it, so the clip may play up to `maxRate` times faster.",
     "from": 0.5,

@@ -80,6 +80,18 @@ export function holdWristFit(side: "l" | "r", rest: Quaternion, body?: BodyShape
   };
 }
 
+/** The place of the right hand of a calm guard with a one-hand weapon, for a character whose body is in the way of the normal place. */
+export function calmHand(character: string | undefined): readonly number[] {
+  const own = (look as { thirdPerson?: { calmHand?: Record<string, readonly number[] | undefined> } }).thirdPerson?.calmHand;
+  return (character === undefined ? undefined : own?.[character]) ?? tuning.calm.oneHand.socket;
+}
+
+/** The place of the right hand while a character aims a one-hand weapon. Without it, the hand is where the clip has it. */
+export function aimHand(character: string | undefined): readonly number[] | undefined {
+  const own = (look as { thirdPerson?: { aimHand?: Record<string, readonly number[] | undefined> } }).thirdPerson?.aimHand;
+  return character === undefined ? undefined : own?.[character];
+}
+
 const holds = (look as { thirdPerson?: { holds?: Record<string, HoldData | undefined> } }).thirdPerson?.holds ?? {};
 
 /** The hold of a weapon in look.json, or `undefined`: then the right arm keeps the clip pose. */

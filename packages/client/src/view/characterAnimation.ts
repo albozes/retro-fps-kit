@@ -73,6 +73,12 @@ export class AnimationPicker {
   private legYaw = 0;
   /** Seconds since the last shot. */
   private sinceFire = Infinity;
+  private readonly legShare: number;
+
+  /** `legShare`: the leg length relative to the shared body. Short legs make smaller steps, so they step faster. */
+  constructor(legShare = 1) {
+    this.legShare = legShare;
+  }
 
   /** The character fired a shot. */
   fire(): void {
@@ -125,7 +131,7 @@ export class AnimationPicker {
     // Backward, the legs face the other way and play the clip in reverse.
     const legs = this.backward ? wrapAngle(heading - Math.PI) : heading;
     const max = tuning.legTurn.maxDegrees * DEGREES;
-    const rate = clampRate(speed / clipSpeed, crouched ? tuning.crouch.maxRate : tuning.maxRate) * (this.backward ? -1 : 1);
+    const rate = clampRate(speed / (clipSpeed * this.legShare), crouched ? tuning.crouch.maxRate : tuning.maxRate) * (this.backward ? -1 : 1);
     return { base, rate, legYaw: this.turnLegs(Math.min(max, Math.max(-max, legs)), seconds), start };
   }
 

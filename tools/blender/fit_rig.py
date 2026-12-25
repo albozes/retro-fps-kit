@@ -92,12 +92,13 @@ def _runs(column):
     return runs
 
 
-def free_parts(hmap):
+def free_parts(hmap, thick=MIN_THICK):
     """Sweep from the finger tips to the wrist. Each run of mesh that starts alone is a finger.
 
-    A finger ends where it joins another run (the web). Returns one dict per finger:
+    A finger ends where it joins another run (the web). Mesh thinner than `thick` does not count:
+    skin between the fingers of an animal or alien. Returns one dict per finger:
     the centre points (u, v, z) from the tip to the web, and the web column."""
-    occ = np.isfinite(hmap["top"]) & ((hmap["top"] - hmap["bot"]) > MIN_THICK)
+    occ = np.isfinite(hmap["top"]) & ((hmap["top"] - hmap["bot"]) > thick)
     n = occ.shape[1]
     tracks, live = [], {}           # live: run -> track index
     for i in range(n - 1, -1, -1):
@@ -173,26 +174,61 @@ def _palm_height(hmap, q):
     return q
 
 
-def measure(name, side=1):
+THUMB_JUMP = 0.008       # m: the front edge of the hand jumps this far where a thumb ends
+THUMB_HALF = 0.012       # m from the front edge to the middle of the thumb
+HIDDEN_THUMB = (0.42, 0.72, 1.0)   # joints 02, 03 and the tip between the root (THUMB_ROOT) and the tip
+
+
+def hidden_thumb(hmap, index):
+    """The thumb of a half-closed hand lies below the index finger, so from above it is no free finger.
+
+    Its tip is where the front edge of the hand jumps forward, seen from the finger tips. Returns the tip (u, v, z)."""
+    thick = hmap["top"] - hmap["bot"]
+    solid = np.isfinite(thick) & (thick > MIN_THICK)
+    front = np.array([np.nonzero(c)[0].max() if c.any() else -1 for c in solid.T]) * STEP
+    last = int((index["points"][0][0] - hmap["u0"] - 0.02) / STEP)
+    first = int((hmap["wrist_u"] - hmap["u0"]) / STEP)
+    back = 3                                      # columns: the edge is not a sharp step
+    jumps = [(front[i] - front[i + back], i) for i in range(first, min(last, len(front) - back))]
+    size, i = max(jumps, default=(0, 0))
+    if size < THUMB_JUMP:
+        return None
+    i -= int(THUMB_HALF / STEP)
+    v = hmap["v0"] + front[i] - THUMB_HALF
+    return _palm_height(hmap, np.array((hmap["u0"] + i * STEP, v, hmap["wrist"][2])))
+
+
+def measure(name, side=1, thick=MIN_THICK):
     """Joint positions (world space, T-pose) for the finger bones of one hand.
 
     The joints follow the curved centre line of each free finger part. Behind the web,
     the line goes straight into the palm along the direction of the finger at the web."""
     hmap = hand_map(name, side)
-    found = free_parts(hmap)
-    if len(found) != 5:
-        raise RuntimeError(f"found {len(found)} free fingers, not 5: check the hand map with preview()")
+    found = free_parts(hmap, thick)
+    hidden = None
+    if len(found) == 4:
+        hidden = hidden_thumb(hmap, max(found, key=lambda f: np.mean([q[1] for q in f["points"]])))
+    if len(found) != 5 and hidden is None:
+        raise RuntimeError(f"found {len(found)} free fingers, not 5: check the hand map with preview(). "
+                           "Skin between the fingers: give its thickness as `webMeters` in the fit file (fit_body.py)")
     # The thumb is the finger whose web is nearest the wrist. The others go from index (most forward) to pinky.
-    thumb = min(found, key=lambda f: f["web"])
+    thumb = min(found, key=lambda f: f["web"]) if hidden is None else None
     rest = sorted((f for f in found if f is not thumb), key=lambda f: -np.mean([q[1] for q in f["points"]]))
-    found = [thumb] + rest
-    names = ("thumb",) + FINGERS
+    found = ([thumb] if thumb else []) + rest
+    names = (("thumb",) if thumb else ()) + FINGERS
     joints, info = {}, {}
+    web = min(f["points"][-1][0] for f in rest)
     for fname, f in zip(names, found):
         p, s = _centre_line(f["points"])
-        free = s[-1]
         ahead = min(np.searchsorted(s, 0.01), len(p) - 1)
         d = (p[ahead] - p[0]) / np.linalg.norm(p[ahead] - p[0])
+        gap = p[0][0] - web
+        if hidden is not None and gap > 0:
+            # Half-closed fingers touch, so the free part starts too far out. All fingers start on one line.
+            start = p[0] - d * gap / max(d[0], 0.5)
+            p = np.vstack([start, p])
+            s = np.concatenate([[0.0], s + np.linalg.norm(p[1] - start)])
+        free = s[-1]
         if fname == "thumb":
             at = [free * f_ for f_ in THUMB_JOINTS]
         else:
@@ -205,10 +241,14 @@ def measure(name, side=1):
         info[fname] = {"free_mm": round(free * 1000, 1)}
     hand = joints["middle"][-1][0] - hmap["wrist"][0]
     root = hmap["wrist"] + np.array(THUMB_ROOT) * hand
+    if hidden is not None:
+        root = _palm_height(hmap, root)
+        joints["thumb"] = [root + (hidden - root) * f for f in HIDDEN_THUMB]
+        info["thumb"] = {"free_mm": 0, "root": "below the index finger"}
     j02, j03 = joints["thumb"][0], joints["thumb"][1]
     d = (j03 - j02) / np.linalg.norm(j03 - j02)
     base = j02 - root
-    if base @ d < 0.5 * np.linalg.norm(base):     # more than 60 degrees off the thumb direction
+    if hidden is None and base @ d < 0.5 * np.linalg.norm(base):     # more than 60 degrees off the thumb direction
         root = _palm_height(hmap, j02 - d * THUMB_BASE_LENGTH * info["thumb"]["free_mm"] / 1000)
         info["thumb"]["root"] = "behind joint 02"
     joints["thumb"] = [root] + joints["thumb"]
@@ -218,7 +258,7 @@ def measure(name, side=1):
     return joints, info
 
 
-def fit(name, apply=True):
+def fit(name, apply=True, thick=MIN_THICK):
     """Move the finger bones of both hands onto the mesh fingers. Keeps each bone's curl axis.
 
     Connects bone 02 and 03 of each finger to its parent, so a joint moves as one point."""
@@ -226,7 +266,7 @@ def fit(name, apply=True):
     result = {}
     plans = {}
     for side in (1, -1):
-        joints, info = measure(name, side)
+        joints, info = measure(name, side, thick)
         plans[side] = joints
         result["right" if side > 0 else "left"] = info
     if not apply:
