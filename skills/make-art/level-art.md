@@ -78,6 +78,7 @@ An object of the layout is a plain box until it has a model: `"model": "objects/
 - `MOVE_<n>` with the property `move` `[x, y, z]`: goes there when the object is done. Two leaves that slide into the wall look better than one that goes up. The wall must be deeper than the leaf. With `follows` = 1 it moves together with the work: the player sees how the repair goes.
 - `LEVER_<n>` with `lean` in degrees: swings around its x axis with each press.
 - A material `state_<n>` shines in the color of the state (`frame` in the same file: ready, locked). Give each door and machine one. Without it, nobody knows what works. `doneColor` and `waitingColor` in `view/objects.json` change the colors, for example the dark glass of a machine that lights up when it runs.
+- `TANK_<n>`: the glass of a machine, with moving liquid behind it: clouds, a hot heart and bubbles, with real depth. An own mesh with one material, a disc or a dome. Its origin is the middle of the glass, and it looks to the south before its rotation. `doneColor` is the color of the liquid, `waitingColor` the dark liquid before.
 - The same folder is good for the furniture below a weapon: `trunk.model` in `game/data/view/weaponItems.json`, with `"lid": ""` when it has no lid.
 
 ## Faults

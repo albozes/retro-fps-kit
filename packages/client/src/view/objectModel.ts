@@ -3,6 +3,7 @@ import type { Color, MeshLambertMaterial, Object3D } from "three";
 import type { ObjectState, Vec3 } from "@kit/sim";
 import { copyMaterial } from "./materials.ts";
 import { loadModel } from "./models.ts";
+import { TankGlass } from "./tankGlass.ts";
 
 export interface ObjectModelSettings {
   readonly id: string;
@@ -28,6 +29,7 @@ const LEAN = 40;
  * - `MOVE_<n>` with the property `move` [x, y, z] in Blender meters: moves so far when the object is done (a door leaf).
  *   With the property `follows` = 1, it moves together with the work: a pipe that closes while the player repairs it.
  * - `LEVER_<n>` with `lean` in degrees: swings around its own x axis with each press, to the other side and back.
+ * - `TANK_<n>`: a glass with moving liquid behind it (tankGlass.ts). It wakes up when the object is done.
  * - A material `state_<name>` shines in the color of the state: ready, locked or done.
  */
 export class ObjectModel {
@@ -36,6 +38,7 @@ export class ObjectModel {
   private readonly lights: MeshLambertMaterial[] = [];
   private readonly moving: { readonly part: Object3D; readonly from: Vector3; readonly by: Vector3; readonly follows: boolean }[] = [];
   private readonly levers: { readonly part: Object3D; readonly from: number; readonly lean: number }[] = [];
+  private readonly tanks: TankGlass[] = [];
   private open = 0;
   private shownWork = 0;
   private since = Infinity;
@@ -66,6 +69,12 @@ export class ObjectModel {
         this.moving.push({ part, from: part.position.clone(), by: new Vector3(move[0], move[2], -move[1]!), follows: Boolean(named(part, "follows")) });
       }
       if (starts(part, "LEVER_")) this.levers.push({ part, from: part.rotation.x, lean: (Number(named(part, "lean", LEAN)) * Math.PI) / 180 });
+      if (part instanceof Mesh && part.name.startsWith("TANK_")) {
+        const { locked, done } = this.settings.colors;
+        if (!done) throw new Error(`"${part.name}" in "${this.settings.model}" needs a "doneColor" of its object kind in view/objects.json: the color of the liquid.`);
+        this.tanks.push(new TankGlass(part, { waiting: locked, done }));
+        return;
+      }
       if (!(part instanceof Mesh) || Array.isArray(part.material) || !part.material.name.startsWith("state_")) return;
       // Two doors with one model have different states.
       if (!own.has(part.material)) own.set(part.material, copyMaterial(part.material as MeshLambertMaterial));
@@ -82,6 +91,7 @@ export class ObjectModel {
       else if (colors.done) emissive.copy(colors.done);
       else emissive.set(0);
     }
+    for (const tank of this.tanks) tank.update(seconds, state?.done === true);
     this.open = state?.done ? Math.min(1, this.open + seconds / slideSeconds) : 0;
     const share = this.open * this.open * (3 - 2 * this.open);
     const work = state?.work ?? 0;
@@ -97,5 +107,6 @@ export class ObjectModel {
   /** The geometry and the pictures stay in the cache of the models. */
   dispose(): void {
     for (const material of this.lights) material.dispose();
+    for (const tank of this.tanks) tank.dispose();
   }
 }

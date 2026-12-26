@@ -193,7 +193,9 @@ def check(asset_type, name):
 
     # 3. Transforms applied
     with_loc = asset_type not in LEVEL_TYPES + TILED_TYPES
-    bad = [o.name for o in objs if o.type != "EMPTY" and not is_identity(o, with_loc)]
+    # The rotation of a glass (`TANK_`) tells where it looks (client view/tankGlass.ts). Its scale must be 1.
+    turned = lambda o: o.name.startswith("TANK_") and all(abs(v - 1) < 1e-4 for v in o.scale)
+    bad = [o.name for o in objs if o.type != "EMPTY" and not turned(o) and not is_identity(o, with_loc)]
     what = "location, rotation and scale" if with_loc else "rotation and scale"
     res.append((3, not bad, f"transforms applied ({what}): " + (", ".join(bad) or "all")))
 
