@@ -25,7 +25,7 @@ You are the agent. A person directs you. They do not program and do not read cod
 
 | Command | Result |
 |---|---|
-| `npm run dev` | Starts the game at http://localhost:5173 and opens it. It shows each change at once. The person starts it. |
+| `npm run dev` | Starts the game and opens it. It prints the address. Each game has its own port, so several games can run at the same time. It shows each change at once. The person starts it. |
 | `npm run check` | Checks the data, the types and the build. Run it after each change. It names each fault with its file. |
 | `npm run look -- --title` | Takes a picture of the game, without a window. It also prints the errors of the page. The options are at the top of `kit/tools/look.ts`. |
 | `npm run host` | Opens the game to the devices in the same home network, for multiplayer. First: `npm run cert`. |
@@ -33,7 +33,7 @@ You are the agent. A person directs you. They do not program and do not read cod
 
 First use of the picture tool: `npx playwright install chromium`.
 
-Addresses that open the game at one place: `?level=<id>` (a level with goals starts as its mission), `?weapon=<id>`, `?character=<id>`, `?mode=free` (no enemies). They work together: `http://localhost:5173/?level=start&weapon=wrench`.
+Addresses that open the game at one place: `?level=<id>` (a level with goals starts as its mission), `?weapon=<id>`, `?character=<id>`, `?mode=free` (no enemies). They work together: `<address>/?level=start&weapon=wrench`.
 
 ## Skills
 

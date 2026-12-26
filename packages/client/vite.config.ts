@@ -5,6 +5,7 @@ import ports from "../../tools/ports.json" with { type: "json" };
 import { assetPlugin } from "../../tools/build/assetPlugin.ts";
 import { builtGame, gameAlias, gameFolder, projectFolder } from "../../tools/build/gameFolder.ts";
 import { gamePage } from "../../tools/build/gamePage.ts";
+import { devPort, serverPort } from "../../tools/gamePorts.ts";
 import { loadTls, tlsPaths } from "../../tools/tls.ts";
 
 const { version } = JSON.parse(readFileSync(resolve(projectFolder, "package.json"), "utf8")) as { version: string };
@@ -27,15 +28,15 @@ export default defineConfig(({ command }) => ({
   // `READABLE_BUILD=1` keeps the names of the functions, for a CPU profile of the built game.
   build: { outDir: builtGame, emptyOutDir: true, chunkSizeWarningLimit: 1000, ...(process.env["READABLE_BUILD"] === "1" ? { minify: false } : {}) },
   // `npm run starter`: the grey room of the kit on this Mac.
-  preview: { host: "localhost", port: ports.starter, strictPort: true },
+  preview: { host: "localhost", port: ports.starter },
   server: {
     host: "localhost",
-    port: ports.devClient,
-    strictPort: true,
+    // Without `strictPort`: when the port is taken, Vite uses the next free one.
+    port: devPort,
     // The game server on this Mac answers the game connection. It uses the same local certificate.
     proxy: {
-      "/ws": { target: `wss://localhost:${ports.game}`, ws: true, secure: false },
-      "/signal": { target: `wss://localhost:${ports.game}`, ws: true, secure: false },
+      "/ws": { target: `wss://localhost:${serverPort}`, ws: true, secure: false },
+      "/signal": { target: `wss://localhost:${serverPort}`, ws: true, secure: false },
     },
     // A build does not need the certificate.
     ...(command === "serve" && certificate ? { https: loadTls(projectFolder) } : {}),

@@ -9,13 +9,13 @@ import { parseArgs } from "node:util";
 import { PROTOCOL_VERSION, wrapAngle } from "@kit/sim";
 import type { ServerMessage } from "@kit/sim";
 import { WebSocket } from "ws";
-import ports from "./ports.json" with { type: "json" };
+import { serverPort } from "./gamePorts.ts";
 import { projectFolder } from "./build/gameFolder.ts";
 import { tlsPaths } from "./tls.ts";
 
 const { values } = parseArgs({
   options: {
-    port: { type: "string", default: String(ports.game) },
+    port: { type: "string", default: String(serverPort) },
     seconds: { type: "string", default: "8" },
   },
 });

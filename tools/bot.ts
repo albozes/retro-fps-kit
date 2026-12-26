@@ -14,7 +14,7 @@ import {
 import type { PlayerInput, ServerMessage } from "@kit/sim";
 import { WebSocket } from "ws";
 import settings from "./bot.json" with { type: "json" };
-import ports from "./ports.json" with { type: "json" };
+import { serverPort } from "./gamePorts.ts";
 import { projectFolder } from "./build/gameFolder.ts";
 import { tlsPaths } from "./tls.ts";
 
@@ -23,7 +23,7 @@ const { values } = parseArgs({
   options: {
     /** Part of the full player speed, from 0 (stands still) to 1. */
     speed: { type: "string", default: String(settings.speed) },
-    port: { type: "string", default: String(ports.game) },
+    port: { type: "string", default: String(serverPort) },
     /** The character id of the target (see game/data/characters.json). Default: a random villain. */
     character: { type: "string" },
   },

@@ -1,6 +1,6 @@
 /**
  * Flash lab: a dev page that shows the muzzle flash of each weapon, in first person, from the side and on another player.
- * Open https://localhost:5173/fxlab.html while `npm run dev` runs. The build does not include this page.
+ * Open `/fxlab.html` at the address of `npm run dev`. The build does not include this page.
  *
  * Launch flags for screenshots: `weapon`, `style`, `view` (first, side, far), `light` (day, dark), `ui=0`,
  * and `freeze=<seconds>`: fire once, stop the picture that many seconds after the shot, and set the title to "ready".

@@ -12,7 +12,7 @@ import { chromium } from "@playwright/test";
 import { fakePointerLock } from "../fakePointerLock.ts";
 import { projectFolder } from "../build/gameFolder.ts";
 import { devOrigin } from "../tls.ts";
-import ports from "../ports.json" with { type: "json" };
+import { devPort } from "../gamePorts.ts";
 import weaponData from "@game/data/weapons.json" with { type: "json" };
 import flashData from "@game/data/view/muzzleFlashes.json" with { type: "json" };
 
@@ -24,7 +24,7 @@ const { values } = parseArgs({
     views: { type: "string", default: "first,side" },
     times: { type: "string", default: "0.02" },
     light: { type: "string", default: "dark" },
-    port: { type: "string", default: String(ports.devClient) },
+    port: { type: "string", default: String(devPort) },
   },
 });
 const weapons = values.weapons?.split(",") ?? Object.entries(weaponData.weapons).filter(([, w]) => "model" in w).map(([id]) => id);
