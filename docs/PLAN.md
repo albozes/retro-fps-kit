@@ -13,12 +13,10 @@ Only the current state, next steps first. When a step is done, delete it here.
 
 ## Next steps
 
-1. **The example game: a small spaceship.** It is built with the kit only, as a test of the kit. It is in `../something-in-the-hold` ("Something in the Hold"). The grey level is built. Next: the owner plays it, then the art.
-   - It is its own project, made with `tools/new/create.mjs`, beside this repo. The finished game goes to `examples/` here.
-   - It is not copied into a new project. A new project keeps the one grey room.
+1. **The example game.** It is built with the kit only, as a test of the kit. It lives in its own repo beside this one: `../something-in-the-hold`. Its state, its plan and its files are there, never here.
    - A fault or a gap of the kit is repaired here first, then the game gets the update. Never edit the `kit/` folder of the game.
-   - It shows each basic feature once: movement, tools, machines, doors, goals, enemies with one stronger rank, checkpoints, difficulty, keyboard, touch and controller, sound, light, sky, own rule modules. No multiplayer (decision of the owner, 2026-12-25).
-   - Order: grey level, play test by the person, then art.
+   - A new project does not get it: it keeps the one grey room.
+   - When it is finished, the README here gets a link to it. It is not copied into this repo.
 2. **Recipes:** how a special feature was built, what failed, how to check it. First: the train, the animal companion, the films, the newspaper. Their code stays in the first game (`../intrepid`).
 3. **New project:** start it with `npx` from GitHub. Bring tests into a project.
 4. **Hosting skill:** a game goes online with the Cloudflare account of its maker. It names the costs before each step and asks before it publishes. Done when the ship runs online.

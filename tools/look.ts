@@ -7,12 +7,14 @@
 //                                                   degrees. Yaw 0 looks north (-z), 90 looks west. 1.6 is eye height
 //   more: --weapon <id>  --character <id>  --mode <id>  --phone (a phone held sideways)  --fire (the trigger is down)
 //         --flag <name>=<value> (one more option of the address, for example of an own rule. It can come more than once)
-//         --seconds <n> (wait this long first)  --out <folder> (default: review/look)
+//         --seconds <n> (wait this long first)  --out <folder> (default: review/look.
+//         In the repo of the kit: a temporary folder, so no pictures lie beside the engine)
 //
 // In a project: npm run look -- --title
 import { mkdirSync } from "node:fs";
 import { createServer as createSocket } from "node:net";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, devices } from "@playwright/test";
@@ -32,7 +34,7 @@ const { values } = parseArgs({
     fire: { type: "boolean", default: false },
     flag: { type: "string", multiple: true, default: [] },
     seconds: { type: "string", default: "0" },
-    out: { type: "string", default: join(projectFolder, "review/look") },
+    out: { type: "string", default: projectFolder === engineFolder ? join(tmpdir(), "retro-fps-kit-look") : join(projectFolder, "review/look") },
   },
 });
 const LOAD_MS = 90_000;
@@ -95,7 +97,8 @@ async function picture(name: string, at?: string): Promise<boolean> {
   const file = join(values.out, `${name}.png`);
   await page.screenshot({ path: file });
   await context.close();
-  console.log(relative(process.cwd(), file));
+  const short = relative(process.cwd(), file);
+  console.log(short.startsWith("..") ? file : short);
   return started;
 }
 

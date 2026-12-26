@@ -19,15 +19,16 @@ Write code comments, commits and docs in short, simple English sentences.
 
 ## Rules
 
-1. The kit names no game. A name, a look or a value of one game belongs into that game.
-2. All values are in data files. Code reads abstract actions (move, fire), not keys.
-3. Special rules are modules of a game (`packages/sim/src/module.ts`, `packages/client/src/module.ts`). The engine knows none by name.
-4. Keep it simple. A part that most small first-person games do not need stays out.
-5. Fail loudly, and say how to repair the fault. An agent reads the message.
-6. No textures and no third-party art in the kit, except the CC0 figure.
-7. When a change needs a change in the games, write it into `CHANGES.md`: what an agent must do after the update.
-8. Update the skill in the same step when a tool or a data field changes.
-9. Versions are exact. Update `THIRD_PARTY_LICENSES.md` with each dependency.
+1. Only the engine lies here. Pictures, sounds, notes and tests of a game go into the folder of that game, also when they are temporary or ignored by git. There is no `review/` folder here: `npm run look` writes into a temporary folder.
+2. The kit names no game. A name, a look or a value of one game belongs into that game.
+3. All values are in data files. Code reads abstract actions (move, fire), not keys.
+4. Special rules are modules of a game (`packages/sim/src/module.ts`, `packages/client/src/module.ts`). The engine knows none by name.
+5. Keep it simple. A part that most small first-person games do not need stays out.
+6. Fail loudly, and say how to repair the fault. An agent reads the message.
+7. No textures and no third-party art in the kit, except the CC0 figure.
+8. When a change needs a change in the games, write it into `CHANGES.md`: what an agent must do after the update.
+9. Update the skill in the same step when a tool or a data field changes.
+10. Versions are exact. Update `THIRD_PARTY_LICENSES.md` with each dependency.
 
 ## Checks
 

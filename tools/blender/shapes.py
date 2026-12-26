@@ -77,6 +77,7 @@ def inset(outline, by):
 class Shape:
     def __init__(self, materials, origin=(0, 0, 0)):
         self.materials, self.origin, self.faces = materials, Vector(origin), []
+        self.smooth = False      # True: the next faces get soft edges between them (cushions, roots, round things)
 
     def face(self, points, mat, uv=None, away=None, toward=None):
         """One flat face. away / toward: a point behind / in front of it. Without it, the order of the points decides."""
@@ -101,7 +102,7 @@ class Shape:
             up = normal.cross(right)
             tile = self.materials[mat].get("meters", 1.5)
             uv = [(p.dot(right) / tile, p.dot(up) / tile) for p in points]
-        self.faces.append((points, mat, [Vector(t) for t in uv]))
+        self.faces.append((points, mat, [Vector(t) for t in uv], self.smooth))
 
     # --- a room
 
@@ -162,7 +163,7 @@ class Shape:
                 normal.negate()
             planes.append((normal, p.dot(normal)))
         kept = []
-        for points, mat, uv in self.faces:
+        for points, mat, uv, smooth in self.faces:
             rest = list(zip(points, uv))
             pieces = []
             for normal, distance in planes if only is None or mat in only else []:
@@ -173,9 +174,9 @@ class Shape:
                 if not rest:
                     break
             if only is not None and mat not in only or not rest:
-                kept.append((points, mat, uv))  # it does not touch the hole: keep it whole
+                kept.append((points, mat, uv, smooth))  # it does not touch the hole: keep it whole
             else:
-                kept += [([p for p, _ in piece], mat, [t for _, t in piece]) for piece in pieces]
+                kept += [([p for p, _ in piece], mat, [t for _, t in piece], smooth) for piece in pieces]
         self.faces = kept
 
     # --- solid things
@@ -287,6 +288,53 @@ class Shape:
                     loop = loop[:3]
                 self.face(loop, mat)
 
+    def cushion(self, size, frame, mat, dent=0, parts=8):
+        """A soft filled thing: a pillow, the seat of a chair. Thick in the middle, thin at the seam, with pointed corners.
+        The frame is the middle of its bottom. dent: how deep a head or a body has pressed it, in meters."""
+        w, d, h = size
+        before, self.smooth = self.smooth, True
+        middle = frame @ Vector((0, 0, h / 2))
+
+        def at(u, v, side):
+            full = (max(0, 1 - abs(u) ** 2.4) * max(0, 1 - abs(v) ** 2.4)) ** .5
+            press = dent * math.exp(-((u * 1.9) ** 2 + (v * 1.9) ** 2)) if side > 0 else 0
+            return frame @ Vector((u * w / 2 * (1 - .09 * (1 - v * v)), v * d / 2 * (1 - .09 * (1 - u * u)), h / 2 + side * full * h / 2 - press))
+        # Closer steps at the seam: there it bends most.
+        steps = [math.sin((k / parts - .5) * math.pi) for k in range(parts + 1)]
+        for side in (1, -1):
+            for i in range(parts):
+                for j in range(parts):
+                    self.face([at(steps[i], steps[j], side), at(steps[i + 1], steps[j], side), at(steps[i + 1], steps[j + 1], side), at(steps[i], steps[j + 1], side)], mat, away=middle)
+        self.smooth = before
+
+    def cloth(self, path, widths, mat, depth, thick=.06, folds=2, ripple=.02, sides=12):
+        """Hanging cloth that is not flat: the body of a shirt, a sleeve, a trouser leg, a curtain.
+        depth: the direction from the back to the front. widths: one for each point. The folds get deeper toward the end."""
+        path, depth = [Vector(p) for p in path], Vector(depth).normalized()
+        before, self.smooth = self.smooth, True
+        rings = []
+        for i, p in enumerate(path):
+            across = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).cross(depth).normalized()
+            t = i / (len(path) - 1)
+            ring = []
+            for k in range(sides):
+                c, s = math.cos(k * math.tau / sides), math.sin(k * math.tau / sides)
+                wave = ripple * (.35 + .65 * t) * math.sin(c * folds * math.pi + t * 1.3)
+                ring.append(p + across * (c * widths[i] / 2) + depth * (s * thick / 2 + wave))
+            rings.append(ring)
+        for i in range(len(path) - 1):
+            hub = (path[i] + path[i + 1]) / 2
+            for k in range(sides):
+                m = (k + 1) % sides
+                middle = (rings[i][k] + rings[i][m]) / 2
+                near = hub + (middle - path[i]) * .5 if thick < ripple * 3 else hub
+                self.face([rings[i][k], rings[i][m], rings[i + 1][m], rings[i + 1][k]], mat, away=near)
+        self.smooth = False
+        for ring, p, inside in ((rings[0], path[0], path[1]), (rings[-1], path[-1], path[-2])):
+            for k in range(sides):
+                self.face([ring[k], ring[(k + 1) % sides], p], mat, away=inside)
+        self.smooth = before
+
     def strip(self, path, width, mat, across, both=True):
         """A flat band along a path: a leaf, a strap, a cloth. width: a number or one for each point. across: its direction."""
         path, across = [Vector(p) for p in path], Vector(across).normalized()
@@ -311,7 +359,7 @@ class Shape:
             raise ValueError(f"{name}: the shape has no faces")
         pivot = self.origin + Vector(location or (0, 0, 0))
         verts, index, loops, names, seen = [], {}, [], [], set()
-        for points, mat, _ in self.faces:
+        for points, mat, *_ in self.faces:
             loop = []
             for p in points:
                 key = tuple(round(c, 5) for c in p)
@@ -336,7 +384,8 @@ class Shape:
             mesh.materials.append(material(mat, self.materials[mat]))
         layer = mesh.uv_layers.new(name="UVMap")
         for polygon, k in zip(mesh.polygons, good):
-            _, mat, uv = self.faces[k]
+            _, mat, uv, smooth = self.faces[k]
+            polygon.use_smooth = smooth
             polygon.material_index = names.index(mat)
             for corner, t in zip(polygon.loop_indices, uv):
                 layer.data[corner].uv = t

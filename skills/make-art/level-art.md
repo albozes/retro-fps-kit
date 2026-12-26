@@ -62,6 +62,7 @@ A grey room says where things are and how far it is between them. It does not sa
    | A niche | Blocks beside and above it, none in front: shots go in |
 
 5. **What a hand touches has one color**, what a player can use now has another one, and enemies have their own. No other thing has these colors.
+   Soft things must not look like cut-out boards: `cushion` for a pillow or a seat (`dent` is where a head was), `cloth` for a shirt, a sleeve or a curtain with folds. `self.smooth = True` gives soft edges to the next faces, for roots and round things. Metal stays hard.
 6. Then the traces of people (`make-world`), then soft shadows: `level_kit.py`, `bake_contact`. Start it in its own call.
 7. One script for the parts that come back (vent, handle, bolts, growth), one for each room. The room is then built again in one run.
 

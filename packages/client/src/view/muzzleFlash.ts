@@ -231,6 +231,9 @@ interface FlashSet {
   /** A child of the muzzle point. It turns the muzzle direction (-z) to the emitter direction (+z). */
   readonly root: Object3D;
   readonly systems: ParticleSystem[];
+  /** The longest life of its particles in seconds, and the seconds since the last shot. */
+  readonly life: number;
+  age: number;
 }
 
 interface LightSlot {
@@ -253,6 +256,8 @@ export class MuzzleFlashes {
   private readonly renderer = new BatchedRenderer();
   private readonly sets = new WeakMap<Object3D, FlashSet>();
   private readonly lights: LightSlot[] = [];
+  /** The flashes that burn now. */
+  private readonly burning = new Set<FlashSet>();
   private nextLight = 1;
 
   constructor(scene: Scene) {
@@ -282,7 +287,7 @@ export class MuzzleFlashes {
       const root = new Object3D();
       root.rotation.y = Math.PI;
       if (firstPerson) root.scale.setScalar(data.firstPersonScale);
-      set = { key, root, systems: flash.layers.map((layer) => createSystem(layer, style)) };
+      set = { key, root, systems: flash.layers.map((layer) => createSystem(layer, style)), life: Math.max(...flash.layers.map((layer) => layer.life[1])), age: 0 };
       this.sets.set(muzzle, set);
     }
     if (set.root.parent !== muzzle) muzzle.add(set.root);
@@ -292,6 +297,8 @@ export class MuzzleFlashes {
       if (system.emitter.parent !== set.root) set.root.add(system.emitter);
       trigger(system);
     }
+    set.age = 0;
+    this.burning.add(set);
     return flash;
   }
 
@@ -318,6 +325,13 @@ export class MuzzleFlashes {
   }
 
   update(seconds: number): void {
+    // The particles read the matrix of their muzzle here, before the frame is drawn. Without this it is the matrix of the
+    // last frame, and the flash stands beside a weapon that kicks, walks or turns.
+    for (const set of this.burning) {
+      set.root.updateWorldMatrix(true, true);
+      set.age += seconds;
+      if (set.age > set.life) this.burning.delete(set);
+    }
     this.renderer.update(seconds);
     for (const slot of this.lights) {
       if (!slot.anchor) continue;
