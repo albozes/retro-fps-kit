@@ -11,6 +11,8 @@ import type { Camera } from "three";
  */
 export class LightPool {
   readonly group = new Group();
+  /** The strength of the lights of the art (`LIGHT_`), which belong to no lamp of the layout. A power cut can dim them. */
+  artShare = 1;
   private sources: PointLight[] = [];
   private readonly frustum = new Frustum();
   private readonly matrix = new Matrix4();
@@ -58,6 +60,7 @@ export class LightPool {
   }
 
   clear(): void {
+    this.artShare = 1;
     this.sources = [];
     for (const light of [...this.group.children]) {
       light.removeFromParent();
@@ -73,7 +76,7 @@ export class LightPool {
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const near: { source: PointLight; at: Vector3; far: number }[] = [];
     for (const source of this.sources) {
-      if (source.intensity <= 0) continue;
+      if (source.intensity <= 0 || (this.artShare <= 0 && source.userData.full === undefined)) continue;
       const at = source.getWorldPosition(new Vector3());
       this.sphere.set(at, source.distance);
       // A range of 0 means: no limit.
@@ -97,7 +100,7 @@ export class LightPool {
       slot.color.copy(source.color);
       slot.distance = source.distance;
       slot.decay = source.decay;
-      slot.intensity = source.intensity * (end === undefined ? 1 : Math.min(1, (end - far) / this.fadeMeters));
+      slot.intensity = source.intensity * (source.userData.full === undefined ? this.artShare : 1) * (end === undefined ? 1 : Math.min(1, (end - far) / this.fadeMeters));
     });
   }
 }

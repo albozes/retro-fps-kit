@@ -25,6 +25,9 @@ New:
 - `turns` in `data/view/objects.json`: a machine of a level can face its own way. A `MOVE_` part with `follows` moves together with the repair. `waitingColor` is the state light before that. `shapes.py` has `beam` (ribs), `rail` (pipe rails) and `sides` of a `shell`.
 - A `LAMP_` mesh with a texture shines through its picture. One without a texture has one flat color.
 - `TANK_` in the model of a machine: liquid with bubbles behind a glass. It wakes up when the machine is done.
+- `turn` `[x, y, z]` in degrees on a `MOVE_` part: it turns while it moves. A hand wheel turns during the repair.
+- `weather` of a sky in `data/view/sky.json`: a round part of the sky picture flows slowly, like the clouds of a planet.
+- `lampStart`, `lampStop` and `roomStart` from `@kit/client/parts`: lamps that go out or come on with a flicker and are too bright for a moment. `light.pool.artShare` in `update` of a client module dims the lights of the art.
 - The trigger strikes with a tool in the hand that has a `meleeDamage` (a wrench, empty hands), like the melee button. When the tool aims at a thing that it can repair, or the player stands at a thing that they can use, the trigger does not strike.
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
 - `objects` in `data/view/sfx.json`: sounds of doors, levers and machines. `sound` of a camera moment. See `skills/make-sound/SKILL.md`.

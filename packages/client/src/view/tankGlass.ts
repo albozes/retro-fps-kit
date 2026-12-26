@@ -66,7 +66,9 @@ vec3 tankLiquid() {
   vec3 color = mix(dark, lit, tankPower);
 
   // Bubbles at four depths, from the back to the glass. Each column has its own speed.
-  vec3 shine = mix(mix(tankWaiting, tankColor, 0.35) * 0.35, mix(tankColor, vec3(1.0), 0.3), tankPower);
+  // Before the machine runs, a bubble has the color of the dark liquid, only brighter.
+  vec3 ember = tankWaiting / max(max(tankWaiting.r, tankWaiting.g), max(tankWaiting.b, 0.001));
+  vec3 shine = mix((ember * 0.8 + 0.06) * 0.3, mix(tankColor, vec3(1.0), 0.3), tankPower);
   for (int i = 3; i >= 0; i -= 1) {
     float n = float(i);
     float cell = 0.25 - 0.035 * n;
@@ -96,7 +98,7 @@ vec3 tankLiquid() {
   color *= 1.0 - 0.7 * smoothstep(0.55, 1.0, edge);
   vec2 m = p / size;
   float mirror = smoothstep(0.62, 0.68, length(m)) * (1.0 - smoothstep(0.76, 0.82, length(m))) * smoothstep(0.55, 0.8, dot(normalize(m + 1e-4), normalize(vec2(-0.7, 0.7))));
-  return color + mirror * mix(0.05, 0.22, tankPower) * vec3(0.85, 0.95, 1.0);
+  return color + mirror * mix(0.05, 0.22, tankPower) * mix(mix(vec3(0.6), ember, 0.6), vec3(0.85, 0.95, 1.0), tankPower);
 }
 `;
 

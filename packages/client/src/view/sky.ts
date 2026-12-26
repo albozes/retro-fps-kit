@@ -18,6 +18,8 @@ import {
 import type { Camera, Texture, WebGLRenderer } from "three";
 import { boxBounds } from "@kit/sim";
 import type { Level } from "@kit/sim";
+import { SkyWeatherView } from "./skyWeather.ts";
+import type { SkyWeather } from "./skyWeather.ts";
 import skyData from "@game/data/view/sky.json" with { type: "json" };
 
 
@@ -64,6 +66,8 @@ export interface SkySpec {
   rings: RingSpec[];
   /** Degrees. `azimuth` 0 is north, 90 is east. */
   moon?: { image: string; azimuth: number; elevation: number; size: number };
+  /** A round part of `image` that flows slowly: the clouds of a planet. */
+  weather?: SkyWeather;
   light?: SkyLight;
 }
 
@@ -178,6 +182,7 @@ export class SkyView {
   private readonly moonOffset = new Vector3();
   private readonly onError: (message: string) => void;
   private rings: Mesh[] = [];
+  private weather: SkyWeatherView | undefined;
 
   constructor(sunPosition: readonly [number, number, number], onError: (message: string) => void, name: string = skyData.default) {
     this.onError = onError;
@@ -192,10 +197,17 @@ export class SkyView {
     const turn = skyTurn(spec.sunU, spec.light?.sunPosition ?? this.sunPosition);
     this.state = { name, loaded: 0, images: (spec.image ? 1 : 0) + spec.rings.length + (spec.moon ? 1 : 0), failed: 0, turn, rings: [] };
     this.painted = undefined;
+    this.weather?.mesh.removeFromParent();
+    this.weather?.dispose();
+    this.weather = undefined;
     if (spec.image) this.load(spec.image, (texture) => {
       texture.mapping = EquirectangularReflectionMapping;
       this.painted = texture;
       this.scene.backgroundRotation.set(0, turn, 0);
+      if (spec.weather) {
+        this.weather = new SkyWeatherView(spec.weather, texture, turn);
+        this.scene.add(this.weather.mesh);
+      }
       this.showBackground();
     });
     this.showMoon();
@@ -314,6 +326,10 @@ export class SkyView {
     if (this.moon) {
       this.moon.visible = !this.plain;
       this.moon.position.copy(camera.position).add(this.moonOffset);
+    }
+    if (this.weather) {
+      this.weather.mesh.visible = !this.plain;
+      this.weather.update(performance.now() / 1000);
     }
     own.quaternion.copy(camera.quaternion);
     if (own.fov !== camera.fov || own.aspect !== camera.aspect) {

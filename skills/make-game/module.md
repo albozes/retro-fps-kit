@@ -85,7 +85,7 @@ A layout does not know the own fields of a game, and `greybox.py` writes the lev
 
 ## Change the light
 
-`update({ light, fog })` of a client view gives the even light of the level (`light.ambient`, `light.bounce`, `light.sun`). Remember the first intensity and multiply it, for example for a power cut. The lamps of a layout are the `PointLight` children of `group.getObjectByName("lamps")` in `showLevel`, in the order of `level.lamps`.
+`update({ light, fog })` of a client view gives the even light of the level (`light.ambient`, `light.bounce`, `light.sun`). Remember the first intensity and multiply it, for example for a power cut. `light.pool.artShare` dims the lights of the art. `lampStop`, `lampStart` and `roomStart` from `@kit/client/parts` give the brightness while the power goes and comes back: a surge, darkness, short strikes, then too bright for a moment. Start each lamp a little later the farther away it is. The lamps of a layout are the `PointLight` children of `group.getObjectByName("lamps")` in `showLevel`, in the order of `level.lamps`.
 
 To look at such a state: read an own option of the address in the module, then `npm run look -- --level <id> --flag power=on`.
 

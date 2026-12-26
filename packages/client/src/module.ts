@@ -56,7 +56,7 @@ export interface ViewFrame {
   /** The fog of the scene. A module can change it. */
   readonly fog: Fog;
   /** The even light of the level (`light` in sky.json or look.json). A module can change it, for example for a power cut. A new level sets it again. */
-  readonly light: { readonly ambient: HemisphereLight; readonly bounce: DirectionalLight; readonly sun: DirectionalLight };
+  readonly light: { readonly ambient: HemisphereLight; readonly bounce: DirectionalLight; readonly sun: DirectionalLight; /** `artShare`: the strength of the lights of the art (`LIGHT_`), 1 is normal. */ readonly pool: { artShare: number } };
   /** The state of the objects of the level, from the last snapshot. */
   readonly objects: readonly ObjectState[] | undefined;
 }

@@ -1,4 +1,4 @@
-import { Group, Mesh, Vector3 } from "three";
+import { Group, Mesh, Quaternion, Vector3 } from "three";
 import type { Color, MeshLambertMaterial, Object3D } from "three";
 import type { ObjectState, Vec3 } from "@kit/sim";
 import { copyMaterial } from "./materials.ts";
@@ -27,6 +27,7 @@ const LEAN = 40;
  * An object of a level with its own model (`model` in view/objects.json). The origin of the model is the middle of the
  * bottom of the box. The model has its long side along x. The game turns it when the box is longer along z.
  * - `MOVE_<n>` with the property `move` [x, y, z] in Blender meters: moves so far when the object is done (a door leaf).
+ *   With the property `turn` [x, y, z] in degrees, it also turns around that axis: a hand wheel, a nut.
  *   With the property `follows` = 1, it moves together with the work: a pipe that closes while the player repairs it.
  * - `LEVER_<n>` with `lean` in degrees: swings around its own x axis with each press, to the other side and back.
  * - `TANK_<n>`: a glass with moving liquid behind it (tankGlass.ts). It wakes up when the object is done.
@@ -36,7 +37,7 @@ export class ObjectModel {
   readonly group = new Group();
   private readonly settings: ObjectModelSettings;
   private readonly lights: MeshLambertMaterial[] = [];
-  private readonly moving: { readonly part: Object3D; readonly from: Vector3; readonly by: Vector3; readonly follows: boolean }[] = [];
+  private readonly moving: { readonly part: Object3D; readonly from: Vector3; readonly by: Vector3; readonly stood: Quaternion; readonly axis: Vector3; readonly angle: number; readonly follows: boolean }[] = [];
   private readonly levers: { readonly part: Object3D; readonly from: number; readonly lean: number }[] = [];
   private readonly tanks: TankGlass[] = [];
   private open = 0;
@@ -66,7 +67,11 @@ export class ObjectModel {
       if (starts(part, "MOVE_")) {
         const move = named(part, "move") as readonly number[] | undefined;
         if (move?.length !== 3) throw new Error(`"${part.name}" in "${this.settings.model}" needs the custom property "move" with three numbers in meters.`);
-        this.moving.push({ part, from: part.position.clone(), by: new Vector3(move[0], move[2], -move[1]!), follows: Boolean(named(part, "follows")) });
+        const turn = (named(part, "turn") as readonly number[] | undefined) ?? [0, 0, 0];
+        if (turn.length !== 3) throw new Error(`The custom property "turn" of "${part.name}" in "${this.settings.model}" needs three numbers in degrees.`);
+        const axis = new Vector3(turn[0], turn[2], -turn[1]!);
+        const angle = (axis.length() * Math.PI) / 180;
+        this.moving.push({ part, from: part.position.clone(), by: new Vector3(move[0], move[2], -move[1]!), stood: part.quaternion.clone(), axis: axis.normalize(), angle, follows: Boolean(named(part, "follows")) });
       }
       if (starts(part, "LEVER_")) this.levers.push({ part, from: part.rotation.x, lean: (Number(named(part, "lean", LEAN)) * Math.PI) / 180 });
       if (part instanceof Mesh && part.name.startsWith("TANK_")) {
@@ -96,7 +101,11 @@ export class ObjectModel {
     const share = this.open * this.open * (3 - 2 * this.open);
     const work = state?.work ?? 0;
     const worked = state?.done ? 1 : this.settings.work > 0 ? work / this.settings.work : 0;
-    for (const { part, from, by, follows } of this.moving) part.position.copy(from).addScaledVector(by, follows ? worked : share);
+    for (const { part, from, by, stood, axis, angle, follows } of this.moving) {
+      const now = follows ? worked : share;
+      part.position.copy(from).addScaledVector(by, now);
+      if (angle) part.quaternion.setFromAxisAngle(axis, angle * now).multiply(stood);
+    }
     if (work > this.shownWork) this.since = 0;
     this.shownWork = work;
     this.since += seconds;

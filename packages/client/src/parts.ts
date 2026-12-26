@@ -16,6 +16,7 @@ export { bailSitFrom, bailTurns } from "./view/bail.ts";
 export type { BailPose } from "./view/bail.ts";
 export { loadCharacterSkin, withCharacterSkin } from "./view/characterSkin.ts";
 export type { GameView, QualityTier } from "./view/gameView.ts";
+export { lampStart, lampStop, roomStart } from "./view/lampStart.ts";
 export { EFFECT_RENDER_ORDER } from "./view/levelModel.ts";
 export { coloredBoxes } from "./view/levelView.ts";
 export { addVertexSnap, createMaterial, forgetModelTexture, liftInRetro, loadSurfaceTexture } from "./view/materials.ts";
