@@ -1,10 +1,10 @@
 /* The look of the plain screens: grey and one accent. A game without own screens gets it (parts/head.html). It changes
-   the tokens of ui/tokens.css, so a game can start its own look from this file. */
+   the tokens of ui/tokens.css, so a game can start its own look from this file. The tokens of `game/data/theme.css` win over these. */
 @import "@fontsource/barlow/400.css";
 @import "@fontsource/barlow/600.css";
 @import "@fontsource/barlow/700.css";
 
-:root {
+:where(:root) {
   --font-display: "Barlow", system-ui, sans-serif;
   --ink-950: #0c0e11;
   --walnut-900: #15181d;

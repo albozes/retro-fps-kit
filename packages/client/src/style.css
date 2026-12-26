@@ -455,6 +455,11 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   display: none;
 }
 
+/* The number of a countdown. A game can make it larger. */
+.objective b {
+  font-weight: inherit;
+}
+
 .objective[data-done="true"] {
   opacity: 0.75;
 }
@@ -575,6 +580,41 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
 }
 
 .supplies kbd:empty {
+  display: none;
+}
+
+/* The health bar, lower left (`healthBar` in feedback.json). The mark shows how far the health comes back by itself. */
+.health {
+  position: absolute;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: max(1.25rem, env(safe-area-inset-left));
+  width: 12rem;
+  height: 0.9rem;
+  border: 0.12rem solid var(--hud-text);
+  background: var(--shade-strong);
+}
+
+.health-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--hud-text);
+  transform: scaleX(var(--health, 1));
+  transform-origin: left;
+}
+
+.health[data-low="true"] .health-fill {
+  background: var(--hud-warn);
+}
+
+.health-mark {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--back-to, 0) * 100%);
+  width: 0.12rem;
+  background: var(--hud-text-edge);
+}
+
+.health:not([data-mark]) .health-mark {
   display: none;
 }
 
@@ -2352,7 +2392,7 @@ body.arriving #hud {
 }
 
 /* The view belongs to a moment (moments.ts): only the messages and the line of the win stay. */
-body.in-moment :is(#crosshair, #marker, #guard-finder, #ammo-box, #tools, #supplies, #use-prompt, #special-call),
+body.in-moment :is(#crosshair, #marker, #guard-finder, #ammo-box, #tools, #supplies, #health, #use-prompt, #special-call),
 body.in-moment #objective:not([data-done="true"]) {
   visibility: hidden;
 }
@@ -2889,6 +2929,14 @@ body[data-touch] .guard-finder {
 body[data-touch] .ammo {
   top: max(0.75rem, env(safe-area-inset-top));
   bottom: auto;
+}
+
+/* The move thumb needs the lower left corner. */
+body[data-touch] .health {
+  top: calc(env(safe-area-inset-top) + 5rem);
+  bottom: auto;
+  left: max(1.1rem, env(safe-area-inset-left));
+  width: max(2.8rem, 44px);
 }
 
 body[data-touch] .tools {

@@ -162,7 +162,20 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 ## Texts and screens
 
 - The words of the engine are plain on purpose. Those of the game are in the files of `data/view/`.
-- Colors, fonts and roundness: set the tokens of `kit/packages/client/src/ui/tokens.css` again in `data/theme.css`. Try this before own screens.
+- Colors, fonts and roundness: set the tokens of `kit/packages/client/src/ui/tokens.css` again in `data/theme.css`. Try this before own screens. They win over `plain.css`.
+- More than tokens: write `game/client/page/head.html` and link an own style sheet there: `<link rel="stylesheet" href="game:client/page/<name>.css" />`. It loads last, so its rules win over those of the engine. Leave out the line with `plain.css` when the sheet covers all screens. `game:` also works for a picture and for the icon of the page.
+- Frames with cut or round corners: `border-image` with a picture, as in the tokens `--art-plate`, `--art-key` and `--hud-plaque` (with their `--slice-...`).
+- What the style sheet can use in the HUD:
+
+| Selector | Meaning |
+|---|---|
+| `#health` | The health bar. Turn it on with `"healthBar": true` in `data/view/feedback.json`. `--health` is the part that is left, `--back-to` the part that comes back by itself, `data-low` the warning |
+| `#use-prompt[data-part]` | A work at an object is under way. `--part` is the share that is done, 0 to 1 |
+| `#objective[data-countdown] b` | The number of `{seconds}` in a goal |
+| `#tools li[data-tool="wrench"]`, `.tool-name` | The slot of one tool, and its name. The ammo has `#ammo-box[data-tool]` |
+| `#hud[data-down]` | The player is down |
+
+- A game with one mission: `data-names="label"` on `#missions` in an own `front.html` writes the `label` of `adventures.json` on its button, for example Play, and not the title a second time.
 - Own screens: put `front.html`, `end.html`, `controls.html`, `cast-picker.html` or `head.html` into `game/client/page/`. Each one replaces the plain part of `kit/packages/client/parts/`. The code of own screens is registered in `game/client/index.ts` (`GameScreens` in `kit/packages/client/src/screens.ts`). Copy the plain part and `plainFront.ts` as a start.
 - Check each screen as a phone too: `npm run look -- --title --phone`.
 

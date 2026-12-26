@@ -48,6 +48,8 @@
       <p class="plaque use-prompt" id="use-prompt" hidden><kbd id="use-key"></kbd><span id="use-text"></span></p>
       <!-- The restoring items that the player keeps, with the key that uses one. -->
       <p class="plaque supplies" id="supplies" hidden><kbd id="supplies-key"></kbd><span id="supplies-text"></span></p>
+      <!-- The health of the player: only in a game with `healthBar` in feedback.json. `--health` and `--back-to` are parts of 1. -->
+      <div class="health" id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" hidden><span class="health-fill"></span><span class="health-mark"></span></div>
       <!-- The special button of a module: its icon fills with color with the charge (`Hud.special`). -->
       <p class="special-call" id="special-call" role="img" hidden>
         <span class="special-face"><img id="special-dark" alt="" /><img id="special-color" alt="" /></span><kbd id="special-key"></kbd>

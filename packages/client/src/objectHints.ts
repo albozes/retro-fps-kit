@@ -16,6 +16,8 @@ export interface ObjectHint {
   readonly note?: string;
   /** The tool in the hand can work here now. */
   readonly works?: boolean;
+  /** How much of the work at this object is done, 0 to 1. */
+  readonly part?: number;
 }
 
 const texts = data.kinds as Readonly<Record<string, ObjectText | undefined>>;
@@ -35,15 +37,17 @@ export function objectHint(level: Level, states: readonly ObjectState[] | undefi
   const reached = objectInReach(level, states, player);
   if (reached !== undefined) {
     const prompt = textOf(reached)?.prompt;
-    return objectReady(level, states, reached) ? (prompt ? { prompt: counted(prompt, states[reached]!.work, objectKind(all[reached]!.kind).work) } : {}) : note(textOf(reached)?.waiting);
+    if (!objectReady(level, states, reached)) return note(textOf(reached)?.waiting);
+    const { work } = objectKind(all[reached]!.kind);
+    return prompt ? { prompt: counted(prompt, states[reached]!.work, work), ...(work ? { part: states[reached]!.work / work } : {}) } : {};
   }
   const tool = getWeapon(player.weapon);
   if (tool.effect) {
     const aimed = objectInAim(level, states, tool, eyePosition(player), directionFrom(look.yaw, look.pitch));
     if (aimed !== undefined) {
       if (!objectReady(level, states, aimed)) return note(textOf(aimed)?.waiting);
-      const part = Math.floor((100 * states[aimed]!.work) / (objectKind(all[aimed]!.kind).work ?? 1));
-      return { ...note(textOf(aimed)?.prompt.replace("{part}", String(part))), works: true };
+      const part = states[aimed]!.work / (objectKind(all[aimed]!.kind).work ?? 1);
+      return { ...note(textOf(aimed)?.prompt.replace("{part}", String(Math.floor(100 * part)))), works: true, part };
     }
   }
   const isNear = ({ kind, min, max }: (typeof all)[number], index: number): boolean => {

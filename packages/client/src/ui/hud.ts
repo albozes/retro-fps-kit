@@ -16,6 +16,8 @@ import { portraitUrl } from "./portraits.ts";
 
 /** The rounds count turns to the warning color at this part of the magazine. */
 const LOW_AMMO = 0.25;
+/** The health bar turns to the warning color at this part of the health. */
+const LOW_HEALTH = 0.4;
 /** The timer turns to the warning color in the last seconds. */
 const LOW_TIME_SECONDS = 30;
 
@@ -76,7 +78,10 @@ export class Hud {
   private readonly whiteFlash = byId("white-flash");
   private readonly objective = byId("objective");
   /** The objective line: the next goal of a level (`goals.ts` in the sim), the line of the win, or the text of a module. */
-  goal: { readonly text: string; readonly won: boolean } | undefined;
+  goal: { readonly text: string; readonly won: boolean; /** A countdown in the text (`{seconds}`): the number stands in its own `<b>`. */ readonly seconds?: number } | undefined;
+  private readonly health = byId("health");
+  /** The part of the health that comes back by itself (`regenerate.upToShare` of the mode). The health bar has a mark there. */
+  healthBackTo: number | undefined;
   private readonly supplies = byId("supplies");
   private readonly suppliesKey = byId("supplies-key");
   private readonly suppliesText = byId("supplies-text");
@@ -115,18 +120,32 @@ export class Hud {
 
   /**
    * The prompt. `offer`: what `interact` does now, with its key. `note`: a line without a key, only when there is no
-   * offer. `strike`: what a melee swing does now, with its own key. It comes first: an enemy is in reach. Without all, the prompt hides. Gives the offer: the
-   * touch button shows exactly this text.
+   * offer. `strike`: what a melee swing does now, with its own key. It comes first: an enemy is in reach. Without all, the prompt hides. `part`: how much of the work at
+   * the object is done, 0 to 1. Gives the offer: the touch button shows exactly this text.
    */
-  prompt(offer: string | undefined, note: string | undefined, input: InputType, strike?: string): string | undefined {
+  prompt(offer: string | undefined, note: string | undefined, input: InputType, strike?: string, part?: number): string | undefined {
     const text = strike ?? offer ?? note;
+    // The share of a work that is done, for a game that draws a bar (`#use-prompt[data-part]`).
+    const share = strike === undefined ? part : undefined;
+    this.usePrompt.toggleAttribute("data-part", share !== undefined);
+    this.usePrompt.style.setProperty("--part", String(share ?? 0));
     this.usePrompt.hidden = text === undefined;
     if (text !== undefined) setText(this.useText, text);
     showButtonName(this.useKey, strike !== undefined ? this.keyName("melee", input === "touch" ? "Hit" : boundKey("melee"), input) : offer !== undefined ? this.keyName("interact", mission.keys[input], input) : "");
     this.objective.hidden = this.goal === undefined;
     this.objective.dataset.done = String(this.goal?.won === true);
-    setText(this.objective, this.goal?.text ?? "");
+    this.showGoal();
     return offer;
+  }
+
+  private showGoal(): void {
+    const { text = "", seconds } = this.goal ?? {};
+    this.objective.toggleAttribute("data-countdown", seconds !== undefined);
+    if (this.objective.textContent === text) return;
+    const number = String(seconds);
+    const at = seconds === undefined ? -1 : text.indexOf(number);
+    if (at < 0) this.objective.textContent = text;
+    else this.objective.replaceChildren(text.slice(0, at), Object.assign(document.createElement("b"), { textContent: number }), text.slice(at + number.length));
   }
 
   /** The name of a button for the player: a controller shows the names of its own kind. */
@@ -184,12 +203,16 @@ export class Hud {
     this.damageDirection.style.opacity = String(Math.min(1, (2 * this.directionTime) / feedback.damageDirectionSeconds));
     this.wounded.style.opacity = String(player.alive ? woundedEdge(player.health / getCharacter(player.character).health) : 0);
 
+    this.showHealth(player);
+    this.root.toggleAttribute("data-down", !player.alive);
+
     const magazine = getWeapon(player.weapon).magazine;
     setText(this.ammo, String(player.ammo));
     // With limited ammo, the second number is the reserve.
     const reserve = reserveOf(player, player.weapon);
     setText(this.ammoSize, `/ ${reserve === Infinity ? magazine : reserve}`);
     this.ammoBox.hidden = getWeapon(player.weapon).hold === true;
+    this.ammoBox.dataset.tool = player.weapon;
     this.root.dataset.lowered = String(player.lowered === true);
     this.ammoBox.dataset.low = String(player.ammo <= magazine * LOW_AMMO);
 
@@ -230,6 +253,18 @@ export class Hud {
     this.supplies.dataset.useful = String(supplyToUse(player) !== undefined);
   }
 
+  /** The health bar. Without `healthBar` in feedback.json, only the red edge of the picture shows the health. */
+  private showHealth({ health, character, alive }: PlayerState): void {
+    this.health.hidden = (feedback as { readonly healthBar?: boolean }).healthBar !== true;
+    if (this.health.hidden) return;
+    const part = alive ? Math.min(1, Math.max(0, health / getCharacter(character).health)) : 0;
+    this.health.style.setProperty("--health", String(part));
+    this.health.style.setProperty("--back-to", String(this.healthBackTo ?? 0));
+    this.health.dataset.low = String(part <= LOW_HEALTH);
+    this.health.toggleAttribute("data-mark", this.healthBackTo !== undefined && this.healthBackTo < 1);
+    this.health.setAttribute("aria-valuenow", String(Math.round(part * 100)));
+  }
+
   /** The tools by slot. The one in the hand is marked. A player with one tool sees no list. */
   private showTools({ tools = [], weapon }: PlayerState): void {
     const key = tools.length < 2 ? "" : [weapon, ...tools.map((tool) => tool.weapon)].join();
@@ -240,7 +275,9 @@ export class Hud {
       ...tools.map((tool) => {
         const item = document.createElement("li");
         item.className = "plaque";
-        item.textContent = getWeapon(tool.weapon).displayName;
+        // A game can show a picture for each tool (`[data-tool="wrench"]`) and hide the name.
+        item.dataset.tool = tool.weapon;
+        item.append(Object.assign(document.createElement("span"), { className: "tool-name", textContent: getWeapon(tool.weapon).displayName }));
         if (tool.weapon === weapon) item.ariaCurrent = "true";
         return item;
       }),

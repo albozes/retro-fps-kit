@@ -1,7 +1,7 @@
 import { started } from "./startWatch.ts";
 import { Vector3 } from "three";
 import { DEFAULT_CHARACTER, DEFAULT_DIFFICULTY, DEFAULT_LEVEL, DEFAULT_MODE, MISSION_MODE, getLevel, MAX_PITCH, TICK_RATE, hasDifficulty, hasMode, createFixedClock, directionFrom, launchFlags, eyePosition, getMode, getWeapon, hasCharacter, hasLevel, hasWeapon, hasFreeSlot, itemInReach, nextGoal, refusedTrunk, raycastLevel, raycastTargets, shotDirection } from "@kit/sim";
-import { goalText, inSwing, isBehind, levelObjects } from "@kit/sim";
+import { goalSeconds, goalText, inSwing, isBehind, levelObjects } from "@kit/sim";
 import { GoalEnding } from "./goalEnding.ts";
 import { goalWon, objectHint } from "./objectHints.ts";
 import { isTeamMode, versusLadderSteps } from "@kit/sim";
@@ -1362,13 +1362,14 @@ function start(): void {
     itemOffer = hint.prompt ?? ownOffer ?? (offer && itemPrompt(offer, (weapon) => getWeapon(weapon).displayName, hasFreeSlot(current)));
     const refused = free && !itemOffer ? refusedTrunk(session.items(), { ...current, yaw: look.yaw }) : undefined;
     const goal = level.goals && getMode(joinedMode).mission ? nextGoal(level, objects ?? [], others.filter((other) => other.bot && other.alive).length, [current]) : undefined;
-    hud.goal = first((part) => part.objective?.(scene())) ?? (won && level.goals ? { text: goalWon, won: true } : goal && { text: goalText(level, goal, objects ?? []), won: false });
+    hud.goal = first((part) => part.objective?.(scene())) ?? (won && level.goals ? { text: goalWon, won: true } : goal && { text: goalText(level, goal, objects ?? []), won: false, seconds: goalSeconds(level, goal, objects ?? []) });
+    hud.healthBackTo = getMode(joinedMode).regenerate?.upToShare;
     const note = hint.note ?? (refused && refusedNote(refused, getWeapon(current.weapon).displayName)) ?? prompts.find((prompt) => prompt.note !== undefined)?.note;
     // An enemy is in reach of a swing. From behind, a swing takes down one that has noticed nobody.
     const near = active && !current.lowered ? visibleTargets(eyePosition(current), level, 3).filter((other) => inSwing({ ...current, yaw: look.yaw }, other)) : [];
     const strike = near.some((other) => other.calm && isBehind(current, other)) ? hud.takedownText : near.length > 0 ? hud.hitText : undefined;
     hud.input = devices.inputType;
-    const prompt = hud.prompt(firstOffer ?? itemOffer, note, devices.inputType, strike);
+    const prompt = hud.prompt(firstOffer ?? itemOffer, note, devices.inputType, strike, hint.part);
     touch?.showHeal(Object.values(current.supplies ?? {}).some((count) => count > 0));
     const special = !ending() && current.alive && !current.lowered ? first((part) => part.special?.(current)) : undefined;
     hud.special(special, devices.inputType);

@@ -31,11 +31,13 @@ export class PlainFront implements FrontView {
   constructor(handlers: FrontHandlers, picker: CastPicker) {
     this.handlers = handlers;
     this.picker = picker;
-    this.missions = adventures.map(({ mission }, index) => {
+    // `data-names="label"` on the list: the buttons show the short `label` of adventures.json, not the title of the mission.
+    const short = byId("missions").dataset.names === "label";
+    this.missions = adventures.map(({ mission, label }, index) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "plate";
-      button.textContent = mission.title;
+      button.textContent = short ? label : mission.title;
       button.addEventListener("click", () => this.openMission(index));
       return button;
     });

@@ -1,6 +1,6 @@
-/* All design tokens. Component styles use only the semantic names. */
+/* All design tokens. Component styles use only the semantic names. `:where` keeps them weak: a `:root` in `game/data/theme.css` wins, no matter which file loads first. */
 
-:root {
+:where(:root) {
   /* Primitive values */
   --ink-950: #120d09;
   --walnut-900: #1d150f;
@@ -149,7 +149,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :where(:root) {
     --duration-fade: 0ms;
     --duration-lift: 0ms;
     --duration-move: 0ms;

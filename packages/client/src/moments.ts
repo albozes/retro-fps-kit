@@ -32,8 +32,8 @@ export interface Moment {
   readonly level?: string;
   /** false: a key or a click does not end it. */
   readonly skip?: boolean;
-  /** A sound that starts with the moment: a group of the sound files, and its volume from 0 to 1. */
-  readonly sound?: { readonly group: string; readonly volume: number };
+  /** A sound of the moment: a group of the sound files, its volume from 0 to 1, and the second when it starts (`at`, without it 0). */
+  readonly sound?: { readonly group: string; readonly volume: number; readonly at?: number };
   readonly keys: readonly MomentKey[];
 }
 
@@ -90,6 +90,7 @@ export function winSeconds(level: string): number {
 export class Moments {
   private name: string | undefined;
   private seconds = 0;
+  private sounded = false;
   private readonly held: { readonly name: string; readonly seconds?: number } | undefined;
   private readonly lids: HTMLElement;
   private readonly flag: string | null;
@@ -129,16 +130,27 @@ export class Moments {
 
   play(name: string): void {
     if (!Object.hasOwn(moments, name)) throw new Error(`view/moments.json has no moment "${name}".`);
+    const { sound, keys } = moments[name]!;
+    if ((sound?.at ?? 0) > keys.at(-1)!.at) throw new Error(`The sound of the moment "${name}" in view/moments.json starts after its last key. Make "at" of the sound smaller.`);
     this.name = name;
     this.seconds = this.held?.seconds ?? 0;
-    const { sound } = moments[name]!;
-    if (sound) this.cue(sound.group, sound.volume);
+    this.sounded = false;
+    this.sound();
+  }
+
+  /** Starts the sound of the moment once, when its time has come. */
+  private sound(): void {
+    const { sound } = moments[this.name!]!;
+    if (!sound || this.sounded || this.seconds < (sound.at ?? 0)) return;
+    this.sounded = true;
+    this.cue(sound.group, sound.volume);
   }
 
   /** A key or a click: the moment goes to its end. The first half second does not count, because it can be the click that started the game. */
   skip(): void {
     if (this.name === undefined || this.seconds < 0.5 || this.held?.seconds !== undefined || moments[this.name]!.on === "won" || moments[this.name]!.skip === false) return;
     this.seconds = moments[this.name]!.keys.at(-1)!.at;
+    this.sounded = true;
   }
 
   clear(): void {
@@ -151,6 +163,7 @@ export class Moments {
     if (this.name === undefined) return undefined;
     const moment = moments[this.name]!;
     if (this.held?.seconds === undefined) this.seconds += seconds;
+    this.sound();
     const pose = momentPose(moment, this.seconds, own);
     this.show(pose.eyes);
     const ended = this.held?.seconds === undefined && moment.on !== "won" && this.seconds >= moment.keys.at(-1)!.at;
