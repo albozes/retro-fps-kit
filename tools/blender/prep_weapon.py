@@ -2,10 +2,12 @@
 
 Run in Blender with runpy.run_path(...). Call the steps in separate MCP calls
 (a file reset and an import in one call fail):
-  ns["load"](name, length_m, texture_dump)
+  ns["load"](name, length_m, texture_dump, turn=0)
       Empty file. Imports art/generated/weapons/<name>_raw.glb, scales it
       to the real length, applies the transform, reduces it to the triangle budget
       and writes the packed source texture to `texture_dump`.
+      turn: degrees about the vertical axis. A model from several views comes in with the
+      barrel to +X and needs turn=90. The step stops when the barrel is not along Y.
   ns["turn_part"](...) -> only when a part faces the wrong way (see its docstring).
   (shell) tools/textures/tile.py resize: the 1k source and the 512 game texture
       into art/textures/weapons/<name>/.
@@ -28,6 +30,7 @@ grip_l is the wrist point of the left hand, relative to the grip. muzzle is the 
 No geometry is made by hand.
 """
 import json
+import math
 import os
 import runpy
 
@@ -52,14 +55,17 @@ def mesh_obj():
     return meshes[0]
 
 
-def load(name, length_m, texture_dump):
+def load(name, length_m, texture_dump, turn=0):
     bpy.ops.import_scene.gltf(filepath=_project["raw_model"]("weapons", name))
     obj = mesh_obj()
+    obj.data.transform(Matrix.Rotation(math.radians(turn), 4, "Z") @ obj.matrix_world)
+    obj.matrix_world = Matrix.Identity(4)
+    if max(v.co.x for v in obj.data.vertices) > max(v.co.y for v in obj.data.vertices):
+        raise RuntimeError(f"The longest side of {name} is along X. Load it again into an empty file with turn=90, or turn=-90 when the end of the barrel is at -X.")
     # The generated mesh is 1 m long along Y. Scale it to the real length.
     ys = [v.co.y for v in obj.data.vertices]
-    raw_len = (max(ys) - min(ys)) * obj.scale.y
-    obj.data.transform(obj.matrix_world @ Matrix.Scale(length_m / raw_len, 4))
-    obj.matrix_world = Matrix.Identity(4)
+    raw_len = max(ys) - min(ys)
+    obj.data.transform(Matrix.Scale(length_m / raw_len, 4))
     before = tri_count(obj)
     if before > TARGET_TRIS:
         mod = obj.modifiers.new("decimate", "DECIMATE")
@@ -88,7 +94,6 @@ def turn_part(min_width_x, degrees_z, scale, new_center):
     The +Y face of the drum (the detailed face) goes to -X, the side the player sees.
     """
     import bmesh
-    import math
     obj = mesh_obj()
     bm = bmesh.new()
     bm.from_mesh(obj.data)

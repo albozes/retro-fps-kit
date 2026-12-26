@@ -122,8 +122,7 @@ it("runs one mission match for each difficulty, and refuses an unknown difficult
   for (const client of [easy, hard]) client.send({ type: "join", version: PROTOCOL_VERSION });
   await vi.waitFor(() => {
     expect(easy.last()!.others.every((other) => other.health === botTuning("easy").health)).toBe(true);
-    // Hard has no own health: the guards have the health of their character.
-    expect(hard.last()!.others.every((other) => other.health === 100)).toBe(true);
+    expect(hard.last()!.others.every((other) => other.health === botTuning("hard").health)).toBe(true);
   });
 
   const lost = await connect("?level=start&mode=mission&difficulty=nothing");

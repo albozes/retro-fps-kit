@@ -82,9 +82,14 @@ Simple shapes (crate, table, pipe, shelf): build in Blender and use the textures
 4. Export: `run("weapons", name)`.
 5. `"model": "weapons/<name>"` in `game/data/weapons.json`.
 6. Look at both views: `npm run look -- --weapon <name>`, and a second person who holds it.
-7. A long gun, or a hand that looks wrong: `kit/tools/grip/README.md`.
+7. The player sees only the back of a short thick weapon? `game/data/view/look.json`: `weaponViewOffsets` moves it (right, up, back in meters), and `weaponViewTurns` turns it (nose up, nose left, lean left in degrees). About `[4, 14, 0]` shows its side and its muzzle.
+8. A long gun, or a hand that looks wrong: `kit/tools/grip/README.md`.
 
-A tool like a wrench goes the same way. Its `muzzle` is the end that works.
+A tool like a wrench (`kind` `tool`) goes the same way: it lies like a gun in Blender, and its `muzzle` is the end that works. In the game it stands upright in the fist, with the lower side of the Blender model to the front.
+
+Four views for the 3D model (`magnific.md`) are better than one picture. Such a model comes in with the barrel to +X: give `load` `turn=90`.
+
+A part that glows: in Blender, give its faces a second material, a copy of the first one with an emission color.
 
 ## A sky
 

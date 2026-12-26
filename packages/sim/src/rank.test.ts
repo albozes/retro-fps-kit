@@ -11,7 +11,8 @@ describe("rank tuning", () => {
     expect(rankTuning(tuning, base)).toBe(tuning);
     expect(rankHealth(tuning, base)).toBe(60);
     // A difficulty without bot health uses the character health.
-    expect(rankHealth(botTuning("hard"), base)).toBe(base.health);
+    const { health: _own, ...plain } = tuning;
+    expect(rankHealth(plain, base)).toBe(base.health);
   });
 
   it("scales the health and the aim errors, and keeps the other values", () => {

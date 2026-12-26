@@ -1,6 +1,6 @@
 // The first-person stance of each weapon (look.json, firstPerson.stances) and the place of the weapon in the view.
 // No browser imports: tools/grip/ uses this module in Node.
-import { Quaternion, Vector3 } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { getWeapon } from "@kit/sim";
 import look from "@game/data/view/look.json" with { type: "json" };
 import tuning from "../data/animation.json" with { type: "json" };
@@ -19,6 +19,15 @@ const offsets: Record<string, number[] | undefined> = look.weaponViewOffsets;
 /** The view offset of a weapon model, in camera space. The arms move with it. */
 export function viewOffset(weapon: string): Vector3 {
   return new Vector3().fromArray(offsets[weapon] ?? [0, 0, 0]);
+}
+
+/**
+ * The turn of a weapon in the view (`weaponViewTurns` in look.json), around the right-hand grip: nose up, nose to the left
+ * and lean to the left, in degrees. The hand turns with it. It shows the side and the muzzle of a short thick weapon.
+ */
+export function viewTurn(weapon: string): Euler {
+  const [up, left, lean] = (look as { readonly weaponViewTurns?: Readonly<Record<string, readonly [number, number, number] | undefined>> }).weaponViewTurns?.[weapon] ?? [0, 0, 0];
+  return new Euler(...([up, left, lean].map((degrees) => (degrees * Math.PI) / 180) as [number, number, number]), "YXZ");
 }
 
 /**

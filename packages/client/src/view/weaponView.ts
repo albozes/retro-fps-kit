@@ -6,10 +6,10 @@ import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import look from "@game/data/view/look.json" with { type: "json" };
 import itemData from "@game/data/view/weaponItems.json" with { type: "json" };
 import type { HandsFrame, HeldThing } from "../module.ts";
-import { isTool, plainTool } from "./plainTool.ts";
+import { heldModel, isTool, plainTool } from "./plainTool.ts";
 import { createMaterial } from "./materials.ts";
 import { FirstPersonArms } from "./firstPersonArms.ts";
-import { GRIP, HOME, stanceData, stanceFrom, stanceLeftGrip, viewOffset } from "./stance.ts";
+import { GRIP, HOME, stanceData, stanceFrom, stanceLeftGrip, viewOffset, viewTurn } from "./stance.ts";
 import type { StanceData } from "./stance.ts";
 import type { Model } from "./models.ts";
 import { MeleeSwing } from "./meleeSwing.ts";
@@ -81,7 +81,7 @@ export class WeaponView {
   private readonly placeholder = new Group();
   /** The stand-in of a tool without a model, for example a wrench. */
   private readonly plainTool: Group;
-  /** The plain tool is in the hand. */
+  /** A tool is in the hand, with a model or as the plain tool. */
   private toolShown = false;
   /** The share of the working pose, and the seconds of work: a hold tool turns to and fro at its object. */
   private work = 0;
@@ -151,8 +151,8 @@ export class WeaponView {
     this.shown = key;
     this.model?.removeFromParent();
     this.model = undefined;
-    this.toolShown = found === null && isTool(weapon);
-    this.plainTool.visible = this.toolShown;
+    this.toolShown = isTool(weapon);
+    this.plainTool.visible = this.toolShown && found === null;
     this.placeholder.visible = found === null && !this.toolShown && !isEmptyHands(weapon);
     this.muzzlePoint = this.placeholderMuzzle;
     this.frame = this.placeholderFrame;
@@ -166,10 +166,12 @@ export class WeaponView {
     // The weapon is part of the camera. Its shadow would fall on the level in front of the player.
     model.traverse((object) => (object.castShadow = false));
     this.offset.copy(DEBUG.offset ?? viewOffset(weapon));
-    model.position.copy(GRIP).add(this.offset);
-    this.gun.add(model);
-    this.model = model;
-    this.frame = model;
+    const held = heldModel(weapon, model);
+    held.position.copy(GRIP).add(this.offset);
+    held.rotation.copy(viewTurn(weapon));
+    this.gun.add(held);
+    this.model = held;
+    this.frame = held;
     this.leftGrip = stanceLeftGrip(stanceOf(weapon)) ?? found.leftGrip;
     this.muzzlePoint = new Object3D();
     this.muzzlePoint.position.copy(found.muzzle);

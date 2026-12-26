@@ -26,7 +26,7 @@ import look from "@game/data/view/look.json" with { type: "json" };
 import type { FingerTurn } from "./firstPersonArms.ts";
 import { solveArm } from "./armIk.ts";
 import type { ArmChain, WristFit } from "./armIk.ts";
-import { isTool, plainTool } from "./plainTool.ts";
+import { heldModel, isTool, plainTool } from "./plainTool.ts";
 import { armChain, turnBoneInRoot, turnFingers, wristRest } from "./handPose.ts";
 import { bodyShape } from "./bodyShape.ts";
 import { aimHand, applyGrip, calmHand, CHEST_BONE, holdData, holdErrors, holdTwoHands, holdWristFit, placeLeftHand, placeRightHand } from "./twoHandHold.ts";
@@ -418,7 +418,7 @@ export class CharacterView {
       this.placeMuzzleAnchor(undefined);
       return;
     }
-    this.held.add(found.model.scene.clone());
+    this.held.add(heldModel(weapon, found.model.scene.clone()));
     this.gripPoint.copy(toSocket(found.leftGrip));
     this.gripModel.copy(found.leftGrip);
     this.muzzlePoint.copy(toSocket(found.muzzle));

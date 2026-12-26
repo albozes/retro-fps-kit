@@ -13,9 +13,13 @@ What an agent must do in a game after an update of the kit. The newest version i
 5. Copy `data/view/moments.json` from the starter (`kit/starter/data/view/moments.json`). The game does not start without it.
 6. The aim assist is Auto by default, and it helps toward the body, never toward the head. A game that wants the strong help for each device adds `"aimAssist": "high"` to `data/game.json`. Saved settings with High go to the default once.
 7. The starter has no lethal head hit any more: `"lethalZones": []` and `"head": 2.0` in `zoneMultipliers` of `data/weapons.json`. Your file stays as it is. Take the new values if a head hit is too strong.
+8. `hard` in `difficulty` of `data/bots.json` was not fair: the enemies had more health, saw at once and hardly missed. The starter has new values. Copy the `hard` block, then measure your level: `node kit/tools/bots/mission.ts <level> 12 trackpad hard`.
 
 New:
 
+- A tool with a model (`"kind": "tool"` and `model` in `data/weapons.json`) stands upright in the fist and turns while it works. Before, it lay in the hand like a gun.
+- `weaponViewTurns` in `data/view/look.json`: a turn of a weapon in the view of the player, for example to show its muzzle.
+- `tools/blender/prep_weapon.py`: `load(..., turn=90)` for a model from several views.
 - Characters that are not built like a person: a fit file for each one, and `tools/blender/fit_body.py`. See `skills/make-character/rig.md`, "Another build than a person". Characters without a fit file stay as they are.
 - Short legs step faster. The game reads the leg length from the model.
 - `thirdPerson.calmHand` and `thirdPerson.aimHand` in `data/view/look.json`: an own place of the right hand for a character with a wide belly or a low head.

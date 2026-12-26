@@ -51,6 +51,7 @@
     "share": {}
   },
   "weaponViewOffsets": {},
+  "weaponViewTurns": {},
   "firstPerson": {
     "weaponPosition": [0.16, -0.15, -0.52],
     "bodyOffset": [0, 0, -0.08],

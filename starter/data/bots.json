@@ -134,7 +134,7 @@
     }
   },
   "difficulty": {
-    "_": "The values above are `normal`. A difficulty changes only the values it gives. `health` is the health of each bot (without it, the character health). The first values were far too hard. `hard` keeps them.",
+    "_": "The values above are `normal`. A difficulty changes only the values it gives. `health` is the health of each bot (without it, the character health). Measure each one in your level: `node kit/tools/bots/mission.ts <level> 12 trackpad hard`. A good `hard` has about twice the deaths of `normal`, and the player still gets through.",
     "default": "normal",
     "levels": {
       "easy": {
@@ -146,11 +146,12 @@
       },
       "normal": { "health": 60 },
       "hard": {
-        "senses": { "shoutMeters": 14 },
-        "reaction": { "spotSeconds": 0.55, "spotSecondsNear": 0.3 },
-        "aim": { "startErrorDegrees": 6, "settledErrorDegrees": 1.8, "settleSeconds": 1.6, "shotPauseSeconds": [0.8, 1.4] },
-        "combat": { "shootersPerTarget": 2, "handoverSeconds": 0.4 },
-        "shots": { "damageScale": 0.85 }
+        "health": 85,
+        "senses": { "shoutMeters": 12 },
+        "reaction": { "spotSeconds": 0.9, "spotSecondsNear": 0.5 },
+        "aim": { "startErrorDegrees": 8, "settledErrorDegrees": 2.2, "settleSeconds": 2.2, "shotPauseSeconds": [0.9, 1.5] },
+        "combat": { "shootersPerTarget": 2, "handoverSeconds": 0.5 },
+        "shots": { "damageScale": 0.7 }
       }
     }
   }
