@@ -27,6 +27,10 @@ Usage:
   python3 -I tools/textures/tile.py resize <image> <out> <width> [height]
       Scales the image down with a Lanczos filter. Without <height>, the
       result is square. An alpha channel stays (decals).
+  python3 -I tools/textures/tile.py split <sheet> <folder> <name> <name> ... [--size 512] [--inset 0.02]
+      Cuts a sheet of 2 x 2 (4 names) or 3 x 3 (9 names) materials into tiles, row by row. One generated picture then
+      gives four materials for one price. `inset` cuts the border of each cell away, because the lines between the cells
+      are never exact. Each tile gets `blendedges`. For a hard pattern (a quilt), use --keep <name>: no blending.
 
 Seam ratio: the mean color step along the tile edge line, divided by the
 step of the strongest 1 % of lines inside the image (mortar lines, block
@@ -181,6 +185,26 @@ def resize(path, out, width, height=None):
     img.resize((width, height or width), Image.Resampling.LANCZOS).save(out)
 
 
+def split(path, folder, names, size=512, inset=0.02, keep=()):
+    import os
+
+    side = {4: 2, 9: 3}.get(len(names))
+    if side is None:
+        raise SystemExit(f"{len(names)} names: a sheet has 4 or 9 materials.")
+    img = Image.open(path).convert("RGB")
+    w, h = img.width / side, img.height / side
+    os.makedirs(folder, exist_ok=True)
+    for i, name in enumerate(names):
+        x, y = i % side, i // side
+        cell = img.crop([round(v) for v in ((x + inset) * w, (y + inset) * h, (x + 1 - inset) * w, (y + 1 - inset) * h)])
+        out = os.path.join(folder, name + ".png")
+        cell.save(out)
+        if name not in keep:
+            blendedges(out, out)
+        resize(out, out, size)
+        print(out)
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -207,6 +231,19 @@ def main(argv):
         return 0
     if cmd == "resize" and len(argv) in (5, 6):
         resize(argv[2], argv[3], int(argv[4]), int(argv[5]) if len(argv) == 6 else None)
+        return 0
+    if cmd == "split" and len(argv) > 4:
+        import argparse
+
+        ap = argparse.ArgumentParser(prog="tile.py split")
+        ap.add_argument("sheet")
+        ap.add_argument("folder")
+        ap.add_argument("names", nargs="+")
+        ap.add_argument("--size", type=int, default=512)
+        ap.add_argument("--inset", type=float, default=0.02)
+        ap.add_argument("--keep", action="append", default=[])
+        a = ap.parse_args(argv[2:])
+        split(a.sheet, a.folder, a.names, a.size, a.inset, a.keep)
         return 0
     print(__doc__)
     return 2

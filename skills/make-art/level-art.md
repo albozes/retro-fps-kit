@@ -17,7 +17,8 @@ The grey boxes stay. They are what people walk on and hide behind. The art is a 
 
    | Name | Properties | Result |
    |---|---|---|
-   | `LIGHT_<n>` | `color` (hex), `intensity`, `range` in m, `flicker` 0 to 1 | A lamp. Put it at a thing that can shine |
+   | `LIGHT_<n>` | `color` (hex), `intensity`, `range` in m, `flicker` 0 to 1 | A light that is always on: a reading lamp, a fire, a glow |
+   | `LAMP_<n>` (a mesh) | none | The glass of a `lamp` line of the layout, within 1.5 m of it. It shines with this lamp and goes dark with it. A power cut then needs no work in the art |
    | `FX_<n>` | `fx` = `fire` | Fire |
    | `SWING_<n>` | `swing` in degrees, `period` in s | Its children hang and swing |
 
@@ -41,10 +42,47 @@ The grey boxes stay. They are what people walk on and hide behind. The art is a 
 
 Smaller download and less memory on phones: run `kit/tools/build/get_basisu.sh` once. It needs `cmake`.
 
+## A room that is no box
+
+A grey room says where things are and how far it is between them. It does not say what they look like. A room of plain boxes stays dull with each texture. Ask the person for the form of the place first: slanted and cut (ship, bunker), round (cave, temple), crooked (attic, old house). Put it into the prompt of the concept picture and into each room.
+
+`kit/tools/blender/shapes.py` builds such rooms from numbers. Its head shows how. Order of work:
+
+1. **The outline from above**, with cut corners: 0.5 m or more on each side. A niche for the largest thing (bed, shelf, machine) makes the outline interesting.
+2. **The profile of the wall**: a foot that leans in, a straight part, an upper part that leans in, a low ceiling. Example in meters: `[(0, .3), (.75, 0), (2.35, 0), (3.3, .62)]`. A grey room is 4.5 m high. A cozy room has its ceiling at 2.8 to 3.3 m.
+3. `shell(outline, profile, ...)` puts whole panels on each part of a wall. `cut` makes the holes, and `ring` the thick frames around doors, windows and niches. A frame hides the edge of its hole: cut only a little more than the opening, and let the frame stand out farther than the foot of the wall.
+4. **Collision in the layout**, with `block ... invisible`:
+
+   | Art | Collision |
+   |---|---|
+   | A wall that leans in up to 0.3 m at the floor | None. A body is wider than that |
+   | A wall that leans in above 2.2 m | None |
+   | A cut corner over 0.5 m | A block with a turn of 45 or 135 |
+   | A lower ceiling | One flat block |
+   | A niche | Blocks beside and above it, none in front: shots go in |
+
+5. **What a hand touches has one color**, what a player can use now has another one, and enemies have their own. No other thing has these colors.
+6. Then the traces of people (`make-world`), then soft shadows: `level_kit.py`, `bake_contact`. Start it in its own call.
+7. One script for the parts that come back (vent, handle, bolts, growth), one for each room. The room is then built again in one run.
+
+A window that would show the wall of the next room: close it with a pane that has a picture of the view and `glow`.
+
+## Doors and machines
+
+An object of the layout is a plain box until it has a model: `"model": "objects/<name>"` in `game/data/view/objects.json`.
+
+- File `art/blender/objects/<name>.blend`, export `run("objects", "<name>")`. Long side along x, front to the south, origin at the bottom in the middle. The game turns it when the box is longer from north to south. `"turn": 180` turns it more.
+- `MOVE_<n>` with the property `move` `[x, y, z]`: goes there when the object is done. Two leaves that slide into the wall look better than one that goes up. The wall must be deeper than the leaf.
+- `LEVER_<n>` with `lean` in degrees: swings around its x axis with each press.
+- A material `state_<n>` shines in the color of the state (`frame` in the same file: ready, locked). Give each door and machine one. Without it, nobody knows what works.
+- The same folder is good for the furniture below a weapon: `trunk.model` in `game/data/view/weaponItems.json`, with `"lid": ""` when it has no lid.
+
 ## Faults
 
 | Sign | Reason |
 |---|---|
 | Grey boxes look through | Their middle is outside `spaces`, or the art lies behind the box |
 | All is too dark | Too few `LIGHT_`, or the `range` is too short. The game uses the nearest lamps only |
-| A door has no art | Objects of `objects.json` are own boxes. They move, so they are not part of the level model |
+| A door is a plain box with a frame | It needs its own model ("Doors and machines") |
+| All is in one color | One strong colored lamp. Lower it, and add a weak warm or cold `LIGHT_` in the middle of the room |
+| Bake or export says "context is incorrect" | Two steps in one call. Build, bake and export are three calls |

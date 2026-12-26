@@ -1,0 +1,99 @@
+import { Group, Mesh, Vector3 } from "three";
+import type { Color, MeshLambertMaterial, Object3D } from "three";
+import type { ObjectState, Vec3 } from "@kit/sim";
+import { copyMaterial } from "./materials.ts";
+import { loadModel } from "./models.ts";
+
+export interface ObjectModelSettings {
+  readonly id: string;
+  readonly min: Vec3;
+  readonly max: Vec3;
+  readonly model: string;
+  readonly turn: number;
+  readonly work: number;
+  /** It is done by itself, so a player can never use it. */
+  readonly auto: boolean;
+  readonly pauseSeconds: number;
+  readonly slideSeconds: number;
+  /** `done`: the color of the state light after the work. Without it, the light goes out. */
+  readonly colors: { readonly ready: Color; readonly locked: Color; readonly done: Color | undefined };
+}
+
+/** How far a lever leans to each side without `lean`, in degrees. */
+const LEAN = 40;
+
+/**
+ * An object of a level with its own model (`model` in view/objects.json). The origin of the model is the middle of the
+ * bottom of the box. The model has its long side along x. The game turns it when the box is longer along z.
+ * - `MOVE_<n>` with the property `move` [x, y, z] in Blender meters: moves so far when the object is done (a door leaf).
+ * - `LEVER_<n>` with `lean` in degrees: swings around its own x axis with each press, to the other side and back.
+ * - A material `state_<name>` shines in the color of the state: ready, locked or done.
+ */
+export class ObjectModel {
+  readonly group = new Group();
+  private readonly settings: ObjectModelSettings;
+  private readonly lights: MeshLambertMaterial[] = [];
+  private readonly moving: { readonly part: Object3D; readonly from: Vector3; readonly by: Vector3 }[] = [];
+  private readonly levers: { readonly part: Object3D; readonly from: number; readonly lean: number }[] = [];
+  private open = 0;
+  private shownWork = 0;
+  private since = Infinity;
+
+  constructor(settings: ObjectModelSettings, onError: (message: string) => void) {
+    this.settings = settings;
+    const { id, min, max, model, turn } = settings;
+    this.group.name = id;
+    this.group.position.set((min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2);
+    this.group.rotation.y = (max[2] - min[2] > max[0] - min[0] ? Math.PI / 2 : 0) + (turn * Math.PI) / 180;
+    loadModel(model)
+      .then(({ scene }) => this.take(scene.clone()))
+      .catch((error: unknown) => {
+        console.error(error);
+        onError(`The object "${id}": ${(error as Error).message}`);
+      });
+  }
+
+  private take(scene: Object3D): void {
+    const own = new Map<unknown, MeshLambertMaterial>();
+    const named = (part: Object3D, key: string, fallback?: unknown): unknown => part.userData[key] ?? fallback;
+    // A mesh with several materials comes in as a group with one child for each: MOVE_a has the children MOVE_a_1, MOVE_a_2.
+    const starts = (part: Object3D, prefix: string) => part.name.startsWith(prefix) && !part.parent?.name.startsWith(prefix);
+    scene.traverse((part) => {
+      if (starts(part, "MOVE_")) {
+        const move = named(part, "move") as readonly number[] | undefined;
+        if (move?.length !== 3) throw new Error(`"${part.name}" in "${this.settings.model}" needs the custom property "move" with three numbers in meters.`);
+        this.moving.push({ part, from: part.position.clone(), by: new Vector3(move[0], move[2], -move[1]!) });
+      }
+      if (starts(part, "LEVER_")) this.levers.push({ part, from: part.rotation.x, lean: (Number(named(part, "lean", LEAN)) * Math.PI) / 180 });
+      if (!(part instanceof Mesh) || Array.isArray(part.material) || !part.material.name.startsWith("state_")) return;
+      // Two doors with one model have different states.
+      if (!own.has(part.material)) own.set(part.material, copyMaterial(part.material as MeshLambertMaterial));
+      part.material = own.get(part.material);
+    });
+    this.lights.push(...own.values());
+    this.group.add(scene);
+  }
+
+  update(seconds: number, state: ObjectState | undefined, ready: boolean): void {
+    const { auto, colors, pauseSeconds, slideSeconds } = this.settings;
+    for (const { emissive } of this.lights) {
+      if (!state?.done) emissive.copy(!auto && ready ? colors.ready : colors.locked);
+      else if (colors.done) emissive.copy(colors.done);
+      else emissive.set(0);
+    }
+    this.open = state?.done ? Math.min(1, this.open + seconds / slideSeconds) : 0;
+    const share = this.open * this.open * (3 - 2 * this.open);
+    for (const { part, from, by } of this.moving) part.position.copy(from).addScaledVector(by, share);
+    const work = state?.work ?? 0;
+    if (work > this.shownWork) this.since = 0;
+    this.shownWork = work;
+    this.since += seconds;
+    // One press is one stroke: to the other side and back.
+    for (const { part, from, lean } of this.levers) part.rotation.x = from + lean * Math.cos(Math.min(1, this.since / pauseSeconds) * Math.PI * 2);
+  }
+
+  /** The geometry and the pictures stay in the cache of the models. */
+  dispose(): void {
+    for (const material of this.lights) material.dispose();
+  }
+}

@@ -21,6 +21,7 @@
     "folders": [
       "/models/levels/",
       "/models/level_parts/",
+      "/models/objects/",
       "/models/terrain/"
     ],
     "encoder": "art/vendor/basis-universal/basisu",

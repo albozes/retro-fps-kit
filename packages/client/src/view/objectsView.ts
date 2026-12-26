@@ -9,8 +9,12 @@ import type { Level, ObjectState } from "@kit/sim";
 import data from "@game/data/view/objects.json" with { type: "json" };
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createMaterial } from "./materials.ts";
+import { ObjectModel } from "./objectModel.ts";
 
 interface Look {
+  /** A model in place of the box (`objects/<name>`), and its turn in degrees (objectModel.ts). */
+  readonly model?: string;
+  readonly turn?: number;
   readonly color?: string;
   readonly doneColor?: string;
   readonly slides?: boolean;
@@ -88,15 +92,21 @@ function frameOf([w, h, d]: readonly [number, number, number], door: boolean): B
 
 export class ObjectsView {
   readonly group = new Group();
-  private readonly shown: Shown[];
+  private readonly shown: (Shown | ObjectModel)[];
   private readonly level: Level;
 
-  constructor(level: Level) {
+  constructor(level: Level, onError: (message: string) => void) {
     this.level = level;
     this.group.name = "objects";
-    this.shown = (level.objects ?? []).map(({ id, kind, min, max }) => {
+    this.shown = (level.objects ?? []).map(({ id, kind, min, max }): Shown | ObjectModel => {
       const look = (data.kinds as Readonly<Record<string, Look | undefined>>)[kind];
       if (!look?.color) throw new Error(`The object kind "${kind}" has no color in view/objects.json.`);
+      const { work = 0, accepts, pauseSeconds = 0.6 } = objectKind(kind);
+      if (look.model) {
+        const own = new ObjectModel({ id, min, max, model: look.model, turn: look.turn ?? 0, work, auto: accepts === AUTO, pauseSeconds, slideSeconds: data.slideSeconds, colors: { ready: READY, locked: LOCKED, done: look.doneColor ? new Color(look.doneColor) : undefined } }, onError);
+        this.group.add(own.group);
+        return own;
+      }
       const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]] as const;
       const mesh = new Mesh(new BoxGeometry(...size), createMaterial({ color: look.color, emissive: look.color, emissiveIntensity: GLOW }));
       mesh.name = id;
@@ -106,7 +116,6 @@ export class ObjectsView {
       const frame = new Mesh(frameOf(size, look.slides === true), new MeshBasicMaterial());
       mesh.add(frame);
       this.group.add(mesh);
-      const { work = 0, accepts, pauseSeconds = 0.6 } = objectKind(kind);
       const pivot = look.lever ? leverOf(size) : undefined;
       if (pivot) mesh.add(pivot);
       return { mesh, frame, from: new Color(look.color), to: new Color(look.doneColor ?? look.color), y, slide: look.slides ? size[1] : 0, work, auto: accepts === AUTO, open: 0, ...(pivot ? { lever: { pivot, seconds: pauseSeconds, work: 0, since: Infinity } } : {}) };
@@ -117,13 +126,15 @@ export class ObjectsView {
   update(seconds: number, states: readonly ObjectState[] | undefined): void {
     this.shown.forEach((one, index) => {
       const state = states?.[index];
+      const ready = states !== undefined && objectReady(this.level, states, index);
+      if (one instanceof ObjectModel) return one.update(seconds, state, ready);
       const part = state?.done ? 1 : one.work > 0 ? (state?.work ?? 0) / one.work : 0;
       const { material } = one.mesh;
       material.color.lerpColors(one.from, one.to, part);
       material.emissive.copy(material.color);
       // A machine that starts by itself needs no frame: nobody can use it. A door that opens by itself is locked until then.
       one.frame.visible = !state?.done && (!one.auto || one.slide > 0);
-      one.frame.material.color.copy(!one.auto && states && objectReady(this.level, states, index) ? READY : LOCKED);
+      one.frame.material.color.copy(!one.auto && ready ? READY : LOCKED);
       one.open = state?.done ? Math.min(1, one.open + seconds / data.slideSeconds) : 0;
       one.mesh.position.y = one.y + one.slide * one.open;
       if (one.slide > 0) one.mesh.visible = one.open < 1;
@@ -140,7 +151,12 @@ export class ObjectsView {
 
   dispose(): void {
     this.group.removeFromParent();
-    for (const { mesh, frame } of this.shown) {
+    for (const one of this.shown) {
+      if (one instanceof ObjectModel) {
+        one.dispose();
+        continue;
+      }
+      const { mesh, frame } = one;
       for (const part of [mesh, frame]) part.geometry.dispose();
       mesh.material.dispose();
       frame.material.dispose();

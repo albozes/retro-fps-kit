@@ -158,7 +158,9 @@ def greybox(path):
     lamps = []
     for m in plan["markers"]:
         if m["type"] == "lamp":
-            lamps.append({"position": L.to_sim(*m["world"]), "color": m["color"], "power": m["power"], "range": m["range"]})
+            lamp = {"position": L.to_sim(*m["world"]), "color": m["color"], "power": m["power"], "range": m["range"]}
+            # In a finished area, the art shows the lamp (`LAMP_`).
+            lamps.append({**lamp, "art": True} if in_part({"min": lamp["position"], "max": lamp["position"]}, art["parts"]) else lamp)
         if m["type"] == "enemy":
             enemy = {"name": m["object"], "position": L.to_sim(*m["world"]),
                      "yaw": round(math.radians(m["facing"]), 6), "character": m["character"]}

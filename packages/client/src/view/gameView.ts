@@ -381,7 +381,7 @@ export class GameView {
     }
     this.addGreyParts(level, this.levelGroup);
     this.objectsView?.dispose();
-    this.objectsView = level.objects?.length ? new ObjectsView(level) : undefined;
+    this.objectsView = level.objects?.length ? new ObjectsView(level, this.onError) : undefined;
     if (this.objectsView) this.levelGroup.add(this.objectsView.group);
     this.groundDirt?.dispose();
     this.groundDirt = new GroundDirt(level, this.onError);

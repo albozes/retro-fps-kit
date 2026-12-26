@@ -7,6 +7,7 @@
     "plants": { "triangles": 1000, "texture": 512 },
     "levels": { "triangles": null, "texture": 512 },
     "level_parts": { "triangles": null, "texture": 512 },
+    "objects": { "triangles": 3000, "texture": 512 },
     "terrain": { "triangles": null, "texture": 512 },
     "terrain_props": { "triangles": 1000, "texture": 512 },
     "vehicles": { "triangles": 30000, "texture": 1024 },

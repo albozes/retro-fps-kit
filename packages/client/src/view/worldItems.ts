@@ -184,7 +184,8 @@ export class WorldItemsView {
         holder.rotation.set((-leanDegrees * Math.PI) / 180, Math.PI, (-riseDegrees * Math.PI) / 180, "YXZ");
         if (furniture) void add(furniture, (scene) => {
           turn(scene);
-          entry.lid = hingeLid(scene, lidOpen(item.kind, item.phase));
+          // `lid`: "" in the data: a furniture without a lid.
+          if (data.trunk.lid) entry.lid = hingeLid(scene, lidOpen(item.kind, item.phase));
         });
         else root.add(plainStand(y));
     }

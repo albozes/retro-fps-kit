@@ -51,6 +51,12 @@ export class LightPool {
     if (this.group.children.length < this.size) this.group.add(new PointLight("#000000", 0, 1));
   }
 
+  /** The lamp of the layout nearest to a place, within so many meters (`LAMP_`, lampGlass.ts). */
+  nearest(place: Vector3, meters: number): PointLight | undefined {
+    const far = (light: PointLight) => light.getWorldPosition(new Vector3()).distanceTo(place);
+    return this.sources.filter((light) => light.userData.full !== undefined && far(light) <= meters).sort((a, b) => far(a) - far(b))[0];
+  }
+
   clear(): void {
     this.sources = [];
     for (const light of [...this.group.children]) {

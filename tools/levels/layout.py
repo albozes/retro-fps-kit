@@ -133,9 +133,10 @@ def _meters(text, line_no):
 
 
 def _turn(text, line_no):
-    if text not in ("0", "90", "180", "270"):
-        raise LayoutError(f"line {line_no}: turn '{text}' must be 0, 90, 180 or 270 (the collision boxes are axis aligned)")
-    return int(text)
+    try:
+        return float(text) % 360
+    except ValueError:
+        raise LayoutError(f"line {line_no}: turn '{text}' must be degrees, counterclockwise from above") from None
 
 
 def _options(words, line_no):
@@ -899,6 +900,8 @@ class Planner:
                     w, dd, h = m["size"]
                     if m["rot"] in (90, 270):
                         w, dd = dd, w
+                    elif m["rot"] not in (0, 180):  # the size before the turn, as in a level file (`yaw`)
+                        out["turn"] = m["rot"]
                     z += m["z"]
                     out["object"] = f"block_{m['name']}"
                 else:
@@ -1011,7 +1014,7 @@ def collision(plan, kit):
         a, b = to_sim(*lo), to_sim(*hi)
         box = {"min": [min(a[i], b[i]) for i in range(3)], "max": [max(a[i], b[i]) for i in range(3)]}
         if m["type"] == "block" and m["collide"]:
-            boxes.append({"kind": "wall", **box})
+            boxes.append({"kind": "wall", **box, **({"yaw": round(math.radians(m["turn"]), 6)} if m.get("turn") else {})})
         elif m["type"] == "conceal":
             concealment.append({"name": m["object"], **box})
     spawns = []
@@ -1034,6 +1037,8 @@ def build(path):
     if lay["deepwater"] is not None:
         col["deepWater"] = lay["deepwater"]
     bend = load_bend().of_layout(lay, plan["grid"]["tile"])
+    if bend and any(m.get("turn") for m in plan["markers"] if m["type"] == "block"):
+        raise LayoutError("a bent map takes only blocks with a turn of 0, 90, 180 or 270")
     if bend:
         plan["bend"] = {"bends": lay["bends"], "bendrow": lay["bendrow"], "height": lay["height"]}
         # The straight blocks first: the spawns below come from the bent markers.

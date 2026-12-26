@@ -35,13 +35,14 @@ BUDGETS = os.path.join(GAME, "data", "budgets.json")
 RIG = os.path.join(GAME, "data", "view", "rig.json")
 OUT_ROOT = os.path.join(GAME, "assets", "models")
 
-TYPES = ("characters", "weapons", "props", "plants", "levels", "level_parts", "terrain", "terrain_props", "vehicles", "animals")
+TYPES = ("characters", "weapons", "props", "plants", "levels", "level_parts", "terrain", "terrain_props", "vehicles", "animals", "objects")
 # An animal: its own rig and clips, not the human rig. `animals` in rig.json gives, for each animal, the data file
 # of data/view/ whose `clips` list its clips.
 ANIMATED_TYPES = ("characters", "animals")
 # A vehicle (the train of a ride level): tiled textures (UVs outside 0..1) and moving parts that keep their
 # location (wheels pivot on the axle, one node for each car).
-TILED_TYPES = ("vehicles",)
+# An object of a level (a door, a machine): its moving parts keep their location too, and it uses the textures of the level.
+TILED_TYPES = ("vehicles", "objects")
 # Terrain of a ride level: chunk sets, water and detail meshes in level
 # coordinates ("terrain"), and the instanced scatter assets ("terrain_props"), one file for each asset.
 # The splat weights `_SPLAT0`, `_SPLAT1` are custom vertex attributes (ATTRIBUTE_TYPES).
@@ -54,7 +55,7 @@ MAX_SIZE = {"terrain": 4000}
 # A level part is the art of one area, without collision. It stands in level coordinates, as a level does.
 LEVEL_TYPES = ("levels", "level_parts", "terrain")
 LEVEL_PREFIXES = ("COL_", "NAV_", "SPAWN_PLAYER_", "SPAWN_ENEMY_", "PATROL_",
-                  "ZONE_TARGET_", "CONCEAL_", "WATER_", "DOOR_", "PICKUP_", "FX_", "LIGHT_", "SWING_")
+                  "ZONE_TARGET_", "CONCEAL_", "WATER_", "DOOR_", "PICKUP_", "FX_", "LIGHT_", "LAMP_", "SWING_")
 NAME_OK = re.compile(r"^[A-Za-z0-9_\-]+$")  # no dots: three.js removes them
 CHARACTER_HEIGHT = (1.5, 2.1)  # meters; a standard character is about 1.8 m
 EPS = 1e-4

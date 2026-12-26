@@ -58,6 +58,14 @@ You control the open Blender with its MCP add-on.
 5. Normal map: `python3 -I kit/tools/textures/normal.py fromcolor <texture> <name>_normal_512.png`. It makes flat walls look rich.
 6. One tile covers 3 m.
 
+**Plan the surfaces for the whole game, not for one room.** About 15 are enough for a game: wall, floor and ceiling as own pictures, all others from sheets. A sheet is one picture with 2 x 2 materials. It costs as much as one texture:
+
+1. Prompt: "exactly four square material samples in a 2 by 2 grid, each fills its quarter completely, no gaps, no border, no labels", then one line for each quarter. Good groups: painted metals, cloths, growth. "Even and calm, no single striking stain" for each one.
+2. `python3 -I kit/tools/textures/tile.py split <sheet> art/textures/<group> <name> <name> <name> <name>`. `--keep <name>` for a hard pattern such as a quilt.
+3. A stain that repeats on a floor: build the tile from its calm plates, mirrored. This costs nothing.
+4. Other colors of one surface: `color` of a material in `shapes.py`. It can only make it darker.
+5. Small pictures (photos on a wall, a sign, a screen): cut them out of the approved concept picture.
+
 Marks (moss, dirt, cracks, leaves): a picture with a transparent background, then `decal.py prep`. In Blender, a flat quad 2 cm in front of the surface.
 Fire, sparks, glow: a picture on pure black. The game adds it to what is behind.
 

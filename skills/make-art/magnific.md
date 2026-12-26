@@ -8,7 +8,7 @@ Tested with this kit in December 2026. It is not required. Names and prices chan
 
 | Task | Tool and settings |
 |---|---|
-| Concepts, textures, four views | `images_generate`, model `imagen-nano-banana-3`, count 1. 1k for concepts and textures, 2k and 1:1 for four views |
+| Concepts, textures, four views | `images_generate`, model `imagen-nano-banana-3`, count 1. 1k for concepts and single textures. 2k and 1:1 for four views and for sheets with four materials |
 | Transparent background | `extraSettings: {"transparentBackground": true}` |
 | Sky | 21:9 at 4k. There is no 2:1 |
 | Painted art for menus | `seedream-5-flash`. Short prompts work best |

@@ -60,7 +60,7 @@ target 1,2 3,2                 # the target zone: a block of cells (both corners
 prop rubble 1.5,1.5            # a kit piece at a position (optional turn in degrees)
 prop lightshaft 9.5,27.5 hang  # hang: the piece hangs under the roof of its area (light shafts, roots)
 landmark statue 2,2 s          # an asset from art/blender/props/<asset>.blend; it looks south (a relief on a north wall)
-block crates 2.5,1.5 2,1,1.6 90 color=#806040  # a plain placeholder box: center u,v, size w,d,h (m), optional turn (0/90/180/270), color, z=<m> above the floor, nocollide
+block crates 2.5,1.5 2,1,1.6 90 color=#806040  # a plain placeholder box: center u,v, size w,d,h (m), optional turn (degrees, counterclockwise from above), color, z=<m> above the floor, nocollide
 conceal 1.5,1.5 2,1.5          # tall plants: CONCEAL_<n> (bot sight only), top 1.35 m above the floor, plain green cards in the same volume
 conceal 1.5,1.5 2,1.5 nocards  # the same box without the placeholder cards: real plant landmarks fill it
 label 2.5,0.2 Main_gate        # text on the plan image

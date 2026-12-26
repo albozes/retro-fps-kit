@@ -15,9 +15,16 @@ What an agent must do in a game after an update of the kit. The newest version i
 7. The starter has no lethal head hit any more: `"lethalZones": []` and `"head": 2.0` in `zoneMultipliers` of `data/weapons.json`. Your file stays as it is. Take the new values if a head hit is too strong.
 8. `hard` in `difficulty` of `data/bots.json` was not fair: the enemies had more health, saw at once and hardly missed. The starter has new values. Copy the `hard` block, then measure your level: `node kit/tools/bots/mission.ts <level> 12 trackpad hard`.
 9. Shots and looks go through bars now: each block whose name starts with `fence_` or `gate_locked`, for players and enemies. An enemy behind a railing sees the player. A tool reaches through bars too: keep a machine behind a locked gate farther away than the `range` of the tool. For a closed fence, use another name.
+10. Add `"objects": { "triangles": 3000, "texture": 512 }` to `assets` in `data/budgets.json`. The export of a door or a machine needs it.
 
 New:
 
+- Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
+- An object of a level can have its own model: `model` in `data/view/objects.json`, with leaves that slide, levers that swing and a light for its state. See "Doors and machines" in the same page.
+- `LAMP_` in a level model: the glass of a lamp of the layout. It goes on and off with it. A lamp of the layout in a finished area has no ball any more.
+- A `block` of the layout can stand at any angle.
+- `tile.py split`: one generated picture gives four textures.
+- `"lid": ""` in `trunk` of `data/view/weaponItems.json`: a furniture below the weapons without a lid.
 - Enemies do not shoot into the wall beside them any more. They aim at the part of the player that they see, check the line of the gun, and step out of their corner when it is not free.
 - A tool with a model (`"kind": "tool"` and `model` in `data/weapons.json`) stands upright in the fist and turns while it works. Before, it lay in the hand like a gun.
 - `weaponViewTurns` in `data/view/look.json`: a turn of a weapon in the view of the player, for example to show its muzzle.

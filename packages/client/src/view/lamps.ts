@@ -57,9 +57,9 @@ export function createLamps(lamps: NonNullable<Level["lamps"]>): { group: Group;
   const shape = sea.lamps.paper ? new LatheGeometry(OUTLINE.map(([r, y]) => new Vector2(r * radius, y * radius)), 12) : new SphereGeometry(radius, 12, 8);
   const balls = new InstancedMesh(shape, new MeshBasicMaterial({ map: sea.lamps.paper ? paperTexture() : null, fog: true }), lamps.length);
   const glows = new Map<string, SpriteMaterial>();
-  const lights = lamps.map(({ position, color, power, range, bare }, i) => {
-    // A bare lamp is only a light. Its ball has no size.
-    balls.setMatrixAt(i, bare ? new Matrix4().makeScale(0, 0, 0) : new Matrix4().setPosition(...position));
+  const lights = lamps.map(({ position, color, power, range, bare, art }, i) => {
+    // A bare lamp is only a light, and a lamp of the art has its own shape. Its ball has no size.
+    balls.setMatrixAt(i, bare || art ? new Matrix4().makeScale(0, 0, 0) : new Matrix4().setPosition(...position));
     // The paper has a deeper color than the light that it gives. The tone mapping makes bright colors pale.
     const paper = new Color(color);
     const { h, l } = paper.getHSL({ h: 0, s: 0, l: 0 });
@@ -77,6 +77,7 @@ export function createLamps(lamps: NonNullable<Level["lamps"]>): { group: Group;
     }
     const light = new PointLight(color, candela * power, range, decay);
     light.position.set(...position);
+    light.userData.full = light.intensity;
     group.add(light);
     return light;
   });

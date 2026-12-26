@@ -843,7 +843,7 @@ def _ground(scene, seed):
 
 
 def _is_visible_mesh(o):
-    if o.type != "MESH" or o.hide_render:
+    if o.type != "MESH" or o.hide_render or any(c.hide_render for c in o.users_collection):  # the guide of grey_level.py
         return False
     if o.name.startswith(("COL_", "NAV_", "ZONE_", "CONCEAL_", "WATER_", "FX_", "PREVIEW_")):
         return False

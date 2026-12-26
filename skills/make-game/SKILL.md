@@ -72,7 +72,7 @@ Example: an extinguisher that puts out a fire.
 
 The player looks straight ahead at 1.6 m. Make a thing for a tool at least 1.8 m high, or it is easy to miss.
 
-Without a model, an object is a box with a frame: yellow is ready, red is locked, no frame is done.
+Without a model, an object is a box with a frame: yellow is ready, red is locked, no frame is done. Its own model: `make-art/level-art.md`, "Doors and machines".
 
 An object with `needs=<id>` waits for another object, for example a door for a generator. The player then still opens the door. A door that opens by itself has a kind with `"accepts": "auto", "blocks": "closed"`: it is done as soon as all that it needs is done.
 

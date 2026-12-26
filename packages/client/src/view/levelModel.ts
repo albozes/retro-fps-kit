@@ -5,6 +5,7 @@ import look from "@game/data/view/look.json" with { type: "json" };
 import { loadCharacterSkin, withCharacterSkin } from "./characterSkin.ts";
 import { actorHeld, actorPlace, LevelEffects, LevelError, makeFlowing } from "./levelEffects.ts";
 import type { LightPool } from "./lightPool.ts";
+import { LampGlass } from "./lampGlass.ts";
 import type { ActorPlace, LevelViewState } from "./levelEffects.ts";
 import { mergeLevel } from "./levelMerge.ts";
 import { levelObjectRole } from "./levelRoles.ts";
@@ -270,6 +271,7 @@ export function createLevelModelView(
   const effects = new LevelEffects();
   group.add(effects.group);
   const status: LevelModelStatus = { state: "loading", meshes: 0, lights: 0, normalMaps: 0, decals: 0, cutouts: 0, flows: 0, water: 0, falls: 0, effectMeshes: 0, actors: 0, fires: 0, flickers: 0, shafts: 0, motes: 0, caustics: 0, moving: 0, stones: 0, merged: 0, kept: 0, viewChunks: 0, shadowChunks: 0, seams: 0, seamTriangles: 0, layers: 0, mergeMs: 0, seamMs: 0, seamTotalMs: 0, loadMs: 0 };
+  const glass = new LampGlass(lights);
   const started = performance.now();
   loadModel(name)
     .then(async (model) => {
@@ -293,6 +295,7 @@ export function createLevelModelView(
         if (object instanceof Mesh) for (const material of [object.material].flat()) if (material instanceof MeshLambertMaterial) fillSeamsInRetro(material);
       });
       group.add(scene);
+      glass.find(scene);
       for (const found of actors) {
         const place = { ...found, character: characterOf(found) };
         const held = actorHeld(place.action);
@@ -315,6 +318,7 @@ export function createLevelModelView(
     effects,
     update: (seconds, view) => {
       effects.update(seconds, view);
+      glass.update();
       status.motes = effects.motes.count;
     },
   };

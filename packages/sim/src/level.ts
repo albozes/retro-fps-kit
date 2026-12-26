@@ -134,7 +134,7 @@ export interface Level {
   /** "layout": the level actors come from `enemies` with an `action`, also when the level has finished parts. Without it, the part models hold them. */
   readonly actors?: "layout";
   /** Hanging lanterns of a grey level. `power` 1 is a normal lantern, `range` is in meters. The sim does not use them. */
-  readonly lamps?: readonly { readonly position: Vec3; readonly color: string; readonly power: number; readonly range: number; /** Only the light: no paper lantern shows. */ readonly bare?: boolean }[];
+  readonly lamps?: readonly { readonly position: Vec3; readonly color: string; readonly power: number; readonly range: number; /** Only the light: no paper lantern shows. */ readonly bare?: boolean; /** The art of a finished area shows the lamp (`LAMP_`): only the light and its glow. */ readonly art?: boolean }[];
   /** Boxes of a grey level that the game draws, without collision (a skeleton overhead). The sim does not use them. */
   readonly decor?: readonly LevelBox[];
   /** A plain sky color (#rrggbb) of a grey level, in place of the painted sky. The sim does not use it. */
