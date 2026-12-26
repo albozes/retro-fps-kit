@@ -5,6 +5,8 @@ const START = { strikes: 2, strikeEvery: 0.42, on: 0.95, glare: 0.8, settle: 0.5
 const STOP = { surge: 0.12, glare: 0.35, end: 0.45 };
 const ROOM = { fall: 0.35, rise: 1.6, glare: 0.35, settle: 0.6 };
 
+const WEAK = { every: 2.4, chance: 0.55, dip: 0.5 };
+
 const smooth = (t: number): number => {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
@@ -45,4 +47,17 @@ export function roomStart(t: number, wait: number, from: number, low: number, to
   const after = since - ROOM.rise;
   const glare = ROOM.glare * (after < 0 ? smooth(1 + after / (ROOM.rise * 0.5)) : Math.exp(-after / ROOM.settle));
   return low + (to * (1 + glare) - low) * smooth(since / ROOM.rise);
+}
+
+/**
+ * The brightness of a lamp on weak power, around 1: it always trembles a little, and now and then it dips two times, very
+ * short. The seed gives each lamp its own moments.
+ */
+export function lampWeak(t: number, seed: number): number {
+  const tremble = 0.95 + 0.05 * Math.sin(t * 13 + seed * 1.7) * Math.sin(t * 4.1 + seed * 2.9);
+  const window = Math.floor(t / WEAK.every);
+  if (hash01(seed, 200 + window) > WEAK.chance) return tremble;
+  const since = t - window * WEAK.every - 0.6 * WEAK.every * hash01(seed, 900 + window);
+  const dips = (since > 0 && since < 0.07) || (since > 0.16 && since < 0.27);
+  return tremble * (dips ? WEAK.dip : 1);
 }

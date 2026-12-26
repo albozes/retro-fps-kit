@@ -59,6 +59,13 @@ describe("light pool", () => {
     expect(shining(pool)[0]!.intensity).toBe(10);
   });
 
+  it("keeps the nearest lamps at full strength when the player stands in the light of more lamps than it has places", () => {
+    const pool = new LightPool(2, 1.5);
+    [lamp(0, -1, 10), lamp(0, -3, 10), lamp(0, -6, 10), lamp(0, -7, 10)].forEach((light) => pool.add(light));
+    pool.update(camera);
+    expect(shining(pool).map(({ position, intensity }) => [position.z, intensity])).toEqual([[-1, 10], [-3, 10]]);
+  });
+
   it("is empty after a level change", () => {
     const pool = new LightPool(4, 3);
     pool.add(lamp(0, -4));

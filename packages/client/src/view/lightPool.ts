@@ -4,7 +4,8 @@ import type { Camera } from "three";
 /**
  * The lamps of a level. The graphics card computes each light of the scene for each pixel, so 55 lamps in ten halls made the
  * level three times slower, also in a hall with 8 lamps. The pool gives the scene a fixed small number of lights. For each
- * picture, they take the place of the lamps whose light can reach the picture, nearest first. A fixed number matters: three.js
+ * picture, they take the place of the lamps whose light can reach the picture, those first whose light
+ * is the strongest at the eye (distance as a share of the range). A fixed number matters: three.js
  * compiles all materials again when the number of lights changes.
  *
  * The lamps of the level files (`sources`) stay in their models, invisible. Code that makes them flicker or fade works as before.
@@ -74,6 +75,8 @@ export class LightPool {
     camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     this.eye.setFromMatrixPosition(camera.matrixWorld);
+    // `far`: the distance as a share of the range. Never cut it at 0: with many lamps around the player, all would then be
+    // equally near, and the fade below would turn all of them off (a dark cabin at the low picture quality).
     const near: { source: PointLight; at: Vector3; far: number }[] = [];
     for (const source of this.sources) {
       if (source.intensity <= 0 || (this.artShare <= 0 && source.userData.full === undefined)) continue;
@@ -81,7 +84,7 @@ export class LightPool {
       this.sphere.set(at, source.distance);
       // A range of 0 means: no limit.
       if (source.distance > 0 && !this.frustum.intersectsSphere(this.sphere)) continue;
-      near.push({ source, at, far: Math.max(0, at.distanceTo(this.eye) - source.distance) });
+      near.push({ source, at, far: source.distance > 0 ? at.distanceTo(this.eye) / source.distance : 0 });
     }
     near.sort((a, b) => a.far - b.far);
     this.inReach = near.length;
@@ -100,7 +103,7 @@ export class LightPool {
       slot.color.copy(source.color);
       slot.distance = source.distance;
       slot.decay = source.decay;
-      slot.intensity = source.intensity * (source.userData.full === undefined ? this.artShare : 1) * (end === undefined ? 1 : Math.min(1, (end - far) / this.fadeMeters));
+      slot.intensity = source.intensity * (source.userData.full === undefined ? this.artShare : 1) * (end === undefined ? 1 : Math.min(1, ((end - far) * (source.distance || 1)) / this.fadeMeters));
     });
   }
 }

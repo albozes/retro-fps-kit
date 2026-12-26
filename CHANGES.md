@@ -27,6 +27,8 @@ New:
 - `TANK_` in the model of a machine: liquid with bubbles behind a glass. It wakes up when the machine is done.
 - `turn` `[x, y, z]` in degrees on a `MOVE_` part: it turns while it moves. A hand wheel turns during the repair.
 - `weather` of a sky in `data/view/sky.json`: a round part of the sky picture flows slowly, like the clouds of a planet.
+- Repaired: at the picture quality low or medium, a room in the reach of many lamps was dark. No work in the game.
+- `lampWeak` from `@kit/client/parts`: a lamp on weak power trembles and dips now and then.
 - `lampStart`, `lampStop` and `roomStart` from `@kit/client/parts`: lamps that go out or come on with a flicker and are too bright for a moment. `light.pool.artShare` in `update` of a client module dims the lights of the art.
 - The trigger strikes with a tool in the hand that has a `meleeDamage` (a wrench, empty hands), like the melee button. When the tool aims at a thing that it can repair, or the player stands at a thing that they can use, the trigger does not strike.
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
