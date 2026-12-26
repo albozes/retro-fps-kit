@@ -26,7 +26,7 @@ export function viewOffset(weapon: string): Vector3 {
  * and lean to the left, in degrees. The hand turns with it. It shows the side and the muzzle of a short thick weapon.
  */
 export function viewTurn(weapon: string): Euler {
-  const [up, left, lean] = (look as { readonly weaponViewTurns?: Readonly<Record<string, readonly [number, number, number] | undefined>> }).weaponViewTurns?.[weapon] ?? [0, 0, 0];
+  const [up, left, lean] = (look as unknown as { readonly weaponViewTurns?: Readonly<Record<string, readonly [number, number, number] | undefined>> }).weaponViewTurns?.[weapon] ?? [0, 0, 0];
   return new Euler(...([up, left, lean].map((degrees) => (degrees * Math.PI) / 180) as [number, number, number]), "YXZ");
 }
 
