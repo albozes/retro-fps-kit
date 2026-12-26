@@ -1341,6 +1341,7 @@ function start(): void {
     const objects = session.objects();
     view.objects = objects;
     const hint = free ? objectHint(session.levelNow() ?? level, objects, current, look) : {};
+    sfx.work(hint.works && pressed.fire && current.alive && getWeapon(current.weapon).hold ? current.weapon : undefined);
     const offer = free && ownOffer === undefined && !hint.prompt ? itemInReach(session.items(), { ...current, yaw: look.yaw }) : undefined;
     itemOffer = hint.prompt ?? ownOffer ?? (offer && itemPrompt(offer, (weapon) => getWeapon(weapon).displayName, hasFreeSlot(current)));
     const refused = free && !itemOffer ? refusedTrunk(session.items(), { ...current, yaw: look.yaw }) : undefined;

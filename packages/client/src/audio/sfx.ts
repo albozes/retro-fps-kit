@@ -19,9 +19,17 @@ import type { Voice } from "./voiceLines.ts";
 /** `charge` and `burst`: only for a weapon that charges, or whose shot bursts. */
 export type WeaponSound = "shot" | "reload" | "charge" | "burst";
 
-const weaponSounds: Readonly<Record<string, Readonly<Record<"shot" | "reload", string>> & { readonly charge?: string; readonly burst?: string }>> = sfxData.weapons;
+/** The sound of a tool while it works on an object. It comes again after `everySeconds`. */
+interface WorkSound {
+  readonly group: string;
+  readonly everySeconds: number;
+  readonly volume: number;
+}
+const weaponSounds: Readonly<Record<string, { readonly [sound in WeaponSound]?: string } & { readonly work?: WorkSound }>> = sfxData.weapons;
 /** A browser under test automation is silent (see music.ts). The clips still load and play. */
 const SILENT = navigator.webdriver === true;
+/** How fast the sound of a tool ends when the player lets go. */
+const WORK_FADE_SECONDS = 0.1;
 /** Number of played clips that the debug state keeps. */
 const HISTORY = 50;
 
@@ -68,6 +76,8 @@ export class Sfx implements StepSink {
   private readonly speaking = new Map<number, GainNode>();
   private listener: Listener = { x: 0, z: 0, yaw: 0 };
   private lastHitConfirm = -Infinity;
+  /** The work sound that plays, and the time of the next one. */
+  private working: { readonly gain: GainNode | undefined; readonly next: number } | undefined;
   private worldLoads = false;
   private readonly onError: (message: string) => void;
 
@@ -155,9 +165,19 @@ export class Sfx implements StepSink {
 
   /** A weapon without its own sounds uses the default sounds. `from` is another player. Without it, the own weapon sounds. */
   weapon(sound: WeaponSound, weapon: string, from?: Heard): void {
-    const group = (weaponSounds[weapon] ?? weaponSounds.default)![sound];
+    const group = weaponSounds[weapon]?.[sound] ?? weaponSounds.default?.[sound];
     if (group === undefined) throw new Error(`The weapon "${weapon}" has no sound "${sound}" in sfx.json.`);
     this.play(group, sfxData.volumes[sound] * (from?.volume ?? 1), 0, this.world, 1, from);
+  }
+
+  /** Call it in each frame: the tool that works now, or undefined. The sound stops with the work. */
+  work(weapon: string | undefined): void {
+    const sound = weapon === undefined ? undefined : weaponSounds[weapon]?.work;
+    const now = this.context.currentTime;
+    if (!sound) {
+      this.working?.gain?.gain.setTargetAtTime(0, now, WORK_FADE_SECONDS / 3);
+      this.working = undefined;
+    } else if (!this.working || now >= this.working.next) this.working = { gain: this.play(sound.group, sound.volume, 0, this.world), next: now + sound.everySeconds };
   }
 
   /** A melee swing or its hit on a body. `from` is another player. */

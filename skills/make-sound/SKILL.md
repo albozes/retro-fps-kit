@@ -32,6 +32,7 @@ Do not play audio out loud on the computer of the person. Give them the page or 
 | Event | Entry |
 |---|---|
 | Shot and reload of a weapon | `weapons`: `"<weapon id>": { "shot": "blaster-shot", "reload": "blaster-reload" }` |
+| A tool that the player holds down | `weapons`: `"<tool id>": { "work": { "group": "wrench-repair", "everySeconds": 0.95, "volume": 0.8 } }`. It stops with the work |
 | Steps, for each ground | `steps` |
 | Buttons and screens | `click`, `hover`, `start`, `page`, `confirm` |
 | Water, engines | `loops` |

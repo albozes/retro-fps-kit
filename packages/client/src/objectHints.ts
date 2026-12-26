@@ -14,6 +14,8 @@ export interface ObjectHint {
   readonly prompt?: string;
   /** A line without a button. */
   readonly note?: string;
+  /** The tool in the hand can work here now. */
+  readonly works?: boolean;
 }
 
 const texts = data.kinds as Readonly<Record<string, ObjectText | undefined>>;
@@ -41,7 +43,7 @@ export function objectHint(level: Level, states: readonly ObjectState[] | undefi
     if (aimed !== undefined) {
       if (!objectReady(level, states, aimed)) return note(textOf(aimed)?.waiting);
       const part = Math.floor((100 * states[aimed]!.work) / (objectKind(all[aimed]!.kind).work ?? 1));
-      return note(textOf(aimed)?.prompt.replace("{part}", String(part)));
+      return { ...note(textOf(aimed)?.prompt.replace("{part}", String(part))), works: true };
     }
   }
   const isNear = ({ kind, min, max }: (typeof all)[number], index: number): boolean => {

@@ -94,6 +94,8 @@ async function picture(name: string, at?: string): Promise<boolean> {
   } catch (error) {
     problems.add(`The game did not start: ${(error as Error).message.split("\n")[0]}`);
   }
+  const red = await page.locator("#load-error").textContent().catch(() => "");
+  for (const line of (red ?? "").split("\n")) if (line) problems.add(line);
   const file = join(values.out, `${name}.png`);
   await page.screenshot({ path: file });
   await context.close();

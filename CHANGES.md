@@ -20,6 +20,8 @@ What an agent must do in a game after an update of the kit. The newest version i
 New:
 
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
+- `work` in `weapons` of `data/view/sfx.json`: the sound of a tool while it works on an object. A weapon can now give only some of its sounds, the rest come from `default`.
+- The picture tool also reports a missing sound or file that the game shows in red.
 - `shapes.py` also has soft things: `cushion` and `cloth`, and `smooth` for round shapes.
 - The muzzle flash stays at the muzzle while the weapon kicks or the player walks and turns. Before, it was one frame late. If you moved a `muzzle` point to repair this, move it back to the middle of the barrel.
 - An object of a level can have its own model: `model` in `data/view/objects.json`, with leaves that slide, levers that swing and a light for its state. See "Doors and machines" in the same page.
