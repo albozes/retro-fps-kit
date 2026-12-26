@@ -338,6 +338,8 @@ function start(): void {
   let itemOffer: string | undefined;
   /** The melee swings of the own player that the view has shown. */
   let swingsShown = 0;
+  /** The tool in the hand has a thing to work on in its aim. Without one, the trigger strikes. */
+  let toolWorks = false;
   /** The hero drives to the mission (cinema/arrival.ts). `arrivalWanted`: the match is new and its arrival has not played. */
   let arrival: Arrival | undefined;
   let arrivalWanted = false;
@@ -1287,7 +1289,7 @@ function start(): void {
       speakOwn("melee");
     }
     swingsShown = current.meleeCount;
-    const kick = view.weapon.update(current, seconds, pressed.fire && current.alive && getWeapon(current.weapon).hold === true);
+    const kick = view.weapon.update(current, seconds, toolWorks && pressed.fire && current.alive);
     const feet = session.viewPosition(clock.fraction());
     // The players on a moving thing show at its place in this frame.
     if (session.prediction()) others = session.others(now(), fraction);
@@ -1354,7 +1356,8 @@ function start(): void {
     const objects = session.objects();
     view.objects = objects;
     const hint = free ? objectHint(session.levelNow() ?? level, objects, current, look) : {};
-    sfx.work(hint.works && pressed.fire && current.alive && getWeapon(current.weapon).hold ? current.weapon : undefined);
+    toolWorks = hint.works === true && getWeapon(current.weapon).hold === true;
+    sfx.work(toolWorks && pressed.fire && current.alive ? current.weapon : undefined);
     const offer = free && ownOffer === undefined && !hint.prompt ? itemInReach(session.items(), { ...current, yaw: look.yaw }) : undefined;
     itemOffer = hint.prompt ?? ownOffer ?? (offer && itemPrompt(offer, (weapon) => getWeapon(weapon).displayName, hasFreeSlot(current)));
     const refused = free && !itemOffer ? refusedTrunk(session.items(), { ...current, yaw: look.yaw }) : undefined;

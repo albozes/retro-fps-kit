@@ -54,6 +54,16 @@ describe("melee", () => {
     expect(hits(events)[0]).toMatchObject({ damage: getWeapon("wrench").meleeDamage! });
   });
 
+  it("strikes with the trigger when a tool is in the hand, once for each press", () => {
+    const simulation = duel(1.2, flatLevel, "wrench");
+    expect(hits(run(simulation, STRIKE, { fire: true }))[0]).toMatchObject({ melee: true });
+    expect(swings(run(simulation, meleeTuning.cooldownSeconds * 2, { fire: true }))).toHaveLength(0);
+    // The picture hangs for 2 seconds, and no input comes. The trigger is still down.
+    for (let i = 0; i < TICK_RATE * 2; i += 1) simulation.step();
+    expect(swings(run(simulation, STRIKE, { fire: true }))).toHaveLength(0);
+    expect(swings(run(duel(1.2), STRIKE, { fire: true }))).toHaveLength(0);
+  });
+
   it("misses an enemy out of reach, behind the player or behind a wall", () => {
     expect(hits(run(duel(meleeTuning.reachMeters + 0.4), STRIKE, { melee: true }))).toEqual([]);
     expect(hits(run(duel(1.2), STRIKE, { melee: true, yaw: Math.PI }))).toEqual([]);

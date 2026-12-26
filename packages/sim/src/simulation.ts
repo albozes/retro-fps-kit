@@ -115,6 +115,8 @@ export interface Seat {
   interactHeld?: boolean;
   /** The melee button was down in the last input. A swing needs a new press. */
   meleeHeld?: boolean;
+  /** The trigger was down in the last input. */
+  fireHeld?: boolean;
   /** The tick at which the running melee swing lands. */
   strikeTick?: number;
   /** The heal button was down in the last input. Each use needs a new press. */
@@ -1261,12 +1263,14 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       seat.interactHeld = input.interact === true;
       if (seat.state.meleeTicks > 0) seat.state.meleeTicks -= 1;
       for (const run of runs) run.input?.(seat, input);
-      if (input.melee && !seat.meleeHeld && startMelee(seat.state)) seat.strikeTick = tick + secondsToTicks(meleeTuning.strikeSeconds ?? 0);
+      const swings = (input.melee && !seat.meleeHeld) || (input.fire && !seat.fireHeld && whacks(seat.state));
+      if (swings && startMelee(seat.state)) seat.strikeTick = tick + secondsToTicks(meleeTuning.strikeSeconds ?? 0);
       if (seat.strikeTick !== undefined && tick >= seat.strikeTick) {
         delete seat.strikeTick;
         strike(seat.state, input.viewTick);
       }
       seat.meleeHeld = input.melee === true;
+      seat.fireHeld = input.fire;
       if (input.heal && !seat.healHeld) useSupply(seat.state);
       seat.healHeld = input.heal === true;
     }
@@ -1285,6 +1289,17 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     state.cooldownTicks = Math.max(state.cooldownTicks, secondsToTicks(meleeTuning.recoverSeconds));
     state.meleeCount += 1;
     return true;
+  }
+
+  /**
+   * The trigger strikes with a tool in the hand that has a `meleeDamage`, for example a wrench. It does not strike at a
+   * thing that the player can work on or use.
+   */
+  function whacks(state: PlayerState): boolean {
+    const tool = getWeapon(state.weapon);
+    if (!tool.hold || tool.meleeDamage === undefined) return false;
+    const near = [objectInAim(level, objects, tool, eyePosition(state), directionFrom(state.yaw, state.pitch)), objectInReach(base, objects, state)];
+    return !near.some((index) => index !== undefined && objectReady(base, objects, index));
   }
 
   /** The melee swing lands. */
@@ -1477,7 +1492,10 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
         seat.idleTicks = inputs.length > 0 ? 0 : seat.idleTicks + 1;
         // A player without input (for example a hidden tab) still falls and stops.
         if (seat.idleTicks > idleTicks) {
+          // No news from the player, for example because the picture hangs. A button that is still down after it is no new press.
+          const { fireHeld = false, meleeHeld = false, interactHeld = false, healHeld = false } = seat;
           run(seat, { ...neutralInput(seat.state.yaw), pitch: seat.state.pitch, crouch: seat.lastInput.crouch });
+          Object.assign(seat, { fireHeld, meleeHeld, interactHeld, healHeld });
         }
       }
       runTimers();

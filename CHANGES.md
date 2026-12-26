@@ -16,9 +16,11 @@ What an agent must do in a game after an update of the kit. The newest version i
 8. `hard` in `difficulty` of `data/bots.json` was not fair: the enemies had more health, saw at once and hardly missed. The starter has new values. Copy the `hard` block, then measure your level: `node kit/tools/bots/mission.ts <level> 12 trackpad hard`.
 9. Shots and looks go through bars now: each block whose name starts with `fence_` or `gate_locked`, for players and enemies. An enemy behind a railing sees the player. A tool reaches through bars too: keep a machine behind a locked gate farther away than the `range` of the tool. For a closed fence, use another name.
 10. Add `"objects": { "triangles": 3000, "texture": 512 }` to `assets` in `data/budgets.json`. The export of a door or a machine needs it.
+11. Does a finished area show the lamps of the layout, without a `LAMP_` mesh in its model? Add `"lamps": "layout"` to `docs/levels/<id>.art.json` before you run `greybox.py` again. Without it, these lamps lose their shape and only their light stays.
 
 New:
 
+- The trigger strikes with a tool in the hand that has a `meleeDamage` (a wrench, empty hands), like the melee button. When the tool aims at a thing that it can repair, or the player stands at a thing that they can use, the trigger does not strike.
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
 - `objects` in `data/view/sfx.json`: sounds of doors, levers and machines. `sound` of a camera moment. See `skills/make-sound/SKILL.md`.
 - The end screen waits until the camera moment of the win is over. Before, `endSeconds` cut a longer one.

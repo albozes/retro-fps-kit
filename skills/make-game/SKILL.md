@@ -108,6 +108,7 @@ Ask the person which one fits the mood and the age rating of the game.
 
 - `zoneMultipliers.head` in `data/weapons.json`: how much more a head hit does. A zone in `lethalZones` takes all health at once: with it, most fights end with the first head hit.
 - `melee.takedown`: a swing from behind at an enemy that has noticed nobody takes it down. The player sees a prompt. Without `takedown`, it is a normal hit. Walking is silent, running is heard.
+- The trigger is a strike too when the hand holds a tool with a `meleeDamage` (a wrench, empty hands), except at a thing that the player can repair or use now. A tool without `meleeDamage` never strikes with the trigger.
 - `melee.strikeSeconds`: the swing lands this long after the press. The view shows the contact at the same moment. The motion is `meleeSwing` in `kit/packages/client/src/data/animation.json`: a gun strikes across, a tool comes down from above, an empty hand punches.
 - `aimAssist` in `game.json`: the first setting for each player. Auto fits most games. High also pulls a mouse.
 
