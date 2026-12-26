@@ -345,7 +345,7 @@ def write_collision(level_id, out_path, layout=None):
         if o.name.startswith("WEAPON_"):
             if not o.get("weapon"):
                 raise ValueError(f"{o.name} has no custom property 'weapon'")
-            weapon_spots.append({**place, "weapon": o["weapon"]})
+            weapon_spots.append({**place, "weapon": o["weapon"], **({"bare": True} if o.get("bare") else {})})
         elif o.name.startswith("CRATE_"):
             lucky_crates.append(place)
         elif o.name.startswith("RESTORE_"):

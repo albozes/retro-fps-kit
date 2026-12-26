@@ -220,11 +220,12 @@ def parse(text):
             lay["markers"].append({"type": "enemy", "character": args[0], "pos": _pos(args[1], line_no),
                                    "facing": _facing(args[2], line_no), "line": line_no, **opts})
         elif key == "weapon":
-            # weapon <weapon id> u,v facing   a weapon spot: WEAPON_<n> (packages/sim/src/pickups.ts)
-            if len(args) != 3:
-                raise LayoutError(f"line {line_no}: weapon <weapon id> u,v facing")
-            lay["markers"].append({"type": "weapon", "weapon": args[0], "pos": _pos(args[1], line_no),
-                                   "facing": _facing(args[2], line_no), "line": line_no})
+            # weapon <weapon id> u,v facing [z=<m>] [bare]   a weapon spot: WEAPON_<n> (packages/sim/src/pickups.ts). bare: it lies on a block at z, without its own furniture
+            opts = _options([a for a in args[3:] if a != "bare"], line_no)
+            if len(args) < 3 or not set(opts) <= {"z"}:
+                raise LayoutError(f"line {line_no}: weapon <weapon id> u,v facing [z=<m>] [bare]")
+            lay["markers"].append({"type": "weapon", "weapon": args[0], "pos": _pos(args[1], line_no), "z": _meters(opts.get("z", "0"), line_no),
+                                   "facing": _facing(args[2], line_no), "bare": "bare" in args[3:], "line": line_no})
         elif key == "crate":
             # crate u,v facing   a lucky crate (placeholder name): CRATE_<n> (packages/sim/src/pickups.ts)
             if len(args) != 2:
@@ -285,16 +286,18 @@ def parse(text):
             lay["markers"].append({"type": "npc", "character": args[0], "pos": _pos(args[1], line_no), "facing": _facing(args[2], line_no),
                                    "solid": solid, "line": line_no, **opts, "z": _meters(opts.get("z", "0"), line_no)})
         elif key == "goal":
-            # goal clear <text> | goal done <object id>,<object id> <text> | goal reach <number of the target line> <text>   (packages/sim/src/goals.ts)
+            # goal clear <text> | goal done <object id>,<object id> <text> | goal carry <weapon id> <text> | goal reach <number of the target line> <text>   (packages/sim/src/goals.ts)
             what = args[0] if args else ""
             if what == "clear" and len(args) > 1:
                 goal = {"type": "clear", "text": " ".join(args[1:])}
             elif what == "done" and len(args) > 2:
                 goal = {"type": "done", "objects": args[1].split(","), "text": " ".join(args[2:])}
+            elif what == "carry" and len(args) > 2:
+                goal = {"type": "carry", "weapon": args[1], "text": " ".join(args[2:])}
             elif what == "reach" and len(args) > 2 and args[1].isdigit():
                 goal = {"type": "reach", "zone": f"ZONE_TARGET_{args[1]}", "text": " ".join(args[2:])}
             else:
-                raise LayoutError(f"line {line_no}: goal clear <text>, goal done <object ids> <text> or goal reach <target number> <text>")
+                raise LayoutError(f"line {line_no}: goal clear <text>, goal done <object ids> <text>, goal carry <weapon id> <text> or goal reach <target number> <text>")
             lay["goals"].append({**goal, "line": line_no})
         elif key == "target":
             # target c0,r0 c1,r1 (cells, both included)
@@ -881,7 +884,7 @@ class Planner:
             if m["type"] in ("spawn", "enemy", "weapon", "crate", "restore", "ammo", "tripod", "npc", "landmark", "prop", "label", "lamp"):
                 x, y = self.to_world(*m["pos"])
                 out["world"] = [round(x, 4), round(y, 4), round(self.floor_z(*m["pos"]), 4) if m["type"] != "label" else 0.0]
-                if m["type"] in ("landmark", "lamp", "enemy", "npc", "restore", "ammo"):
+                if m["type"] in ("landmark", "lamp", "enemy", "npc", "weapon", "restore", "ammo"):
                     out["world"][2] = round(out["world"][2] + m.get("z", 0.0), 4)
             if m["type"] in n:
                 n[m["type"]] += 1

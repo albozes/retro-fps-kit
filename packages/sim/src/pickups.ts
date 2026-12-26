@@ -106,6 +106,8 @@ export interface WorldItem {
   ammo?: string;
   /** The rounds in a box or in a dropped weapon. */
   rounds?: number;
+  /** Spot only: the weapon lies on a thing of the level, without furniture (`bare` of the spot). */
+  readonly bare?: true;
   /** Spot only: the ammo of this place is gone. The weapon has only its magazine, and it gives nothing to a player who has one. */
   spent?: true;
   /** The weapon of a spot, or the restoring item or ammo of its place: it comes back when the place is empty. */
@@ -124,7 +126,7 @@ export function levelItems(level: Level): WorldItem[] {
   const items: WorldItem[] = [];
   for (const spot of level.weaponSpots ?? []) {
     id += 1;
-    items.push({ id, kind: "spot", position: [...spot.position], yaw: spot.yaw, weapon: spot.weapon, home: spot.weapon });
+    items.push({ id, kind: "spot", position: [...spot.position], yaw: spot.yaw, weapon: spot.weapon, home: spot.weapon, ...(spot.bare ? { bare: true } : {}) });
   }
   for (const crate of level.luckyCrates ?? []) {
     id += 1;
@@ -148,9 +150,12 @@ export function roundsIn({ weapon, rounds, spent }: WorldItem): number {
   return spent ? magazine : magazine + reserve;
 }
 
-/** The kind of ammo that this player gets from an item by touch: from a box, or from a weapon that the player carries. */
+/** Tells if a player carries a weapon that fires this kind of ammo. */
+const firesAmmo = (player: ItemUser, kind: string): boolean => [player.weapon, ...(player.tools ?? []).map(({ weapon }) => weapon)].some((id) => getWeapon(id).ammo === kind);
+
+/** The kind of ammo that this player gets from an item by touch: from a box for a weapon that the player carries, or from such a weapon. */
 function ammoFor(item: WorldItem, player: ItemUser): string | undefined {
-  if (item.ammo !== undefined) return item.ammo;
+  if (item.ammo !== undefined) return firesAmmo(player, item.ammo) ? item.ammo : undefined;
   if (item.weapon === undefined || item.spent || !carries(player, item.weapon) || (item.kind === "crate" && item.phase !== "offer")) return undefined;
   return getWeapon(item.weapon).ammo;
 }
@@ -238,7 +243,7 @@ export function itemInReach(
 
 /**
  * Why a trunk with a weapon in reach offers nothing: the player has this weapon already ("same"), or the reason of a
- * rule module. A restoring item gives nothing to a healthy player ("healthy") or to a healthy player with a full bag ("full"). An ammo box gives nothing to a full reserve ("ammo"). Without this note, both look broken.
+ * rule module. A restoring item gives nothing to a healthy player ("healthy") or to a healthy player with a full bag ("full"). An ammo box gives nothing to a full reserve ("ammo"), or to a player without a weapon for it ("noWeapon"). Without this note, both look broken.
  */
 export function refusedTrunk(items: readonly WorldItem[], player: ItemUser): string | undefined {
   if (itemInReach(items, player)) return undefined;
@@ -246,6 +251,7 @@ export function refusedTrunk(items: readonly WorldItem[], player: ItemUser): str
     const ammo = ammoFor(item, player);
     return ammo !== undefined && item.kind !== "loose" && ammoRoom(player, ammo) === 0 && isNear(item.position, player, pickups.ammo!.touchMeters);
   })) return "ammo";
+  if (player.reserves && items.some(({ ammo, position }) => ammo !== undefined && !firesAmmo(player, ammo) && isNear(position, player, pickups.ammo!.touchMeters))) return "noWeapon";
   const near = items.find(({ kind, weapon, position }) => kind === "spot" && weapon !== undefined && isNear(position, player, pickups.reachMeters));
   if (!near) {
     const kit = isHurt(player) ? undefined : items.find(({ restores, position }) => restores !== undefined && !canKeep(player, restores) && isNear(position, player, pickups.restore!.touchMeters));

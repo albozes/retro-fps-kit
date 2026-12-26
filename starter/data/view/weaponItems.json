@@ -10,5 +10,5 @@
   "restores": { "medkit": { "color": "#f2f2ee", "cross": "#e0322b", "size": [0.44, 0.3, 0.24], "name": "First aid kit", "taken": "First aid kit taken", "message": "You feel better" } },
   "ammo": { "rounds": { "name": "rounds", "color": "#4a5240", "band": "#ffd23f", "size": [0.36, 0.24, 0.24] } },
   "prompts": { "take": "Swap for the {weapon}", "add": "Take the {weapon}", "open": "Open the box" },
-  "refused": { "same": "You already have the {weapon}", "healthy": "You are not hurt", "full": "You cannot carry more of these", "ammo": "You cannot carry more ammo" }
+  "refused": { "same": "You already have the {weapon}", "healthy": "You are not hurt", "full": "You cannot carry more of these", "ammo": "You cannot carry more ammo", "noWeapon": "You do not have the weapon for this ammo" }
 }

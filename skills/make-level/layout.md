@@ -45,7 +45,7 @@ crawl 4,1 4,2                  # a low crawl hole between two neighbor cells (bo
 open 1,1 1,2                   # no wall between two areas
 spawn player 2.5,0.5 s         # u,v in cells from the north-west corner, then the facing
 enemy opponent 2.5,2.5 n patrol=a  # optional action=<clip>: a level actor that plays this clip (no AI). optional z=<meters>: above the floor (a person on a bed)
-weapon blaster 3.5,2.5 s  # a weapon spot: WEAPON_<n>, the weapon id of weapons.json. The weapon comes back after a swap.
+weapon blaster 3.5,2.5 s  # a weapon spot: WEAPON_<n>, the weapon id of weapons.json. The weapon comes back after a swap. "weapon wrench 4,2 s z=0.9 bare": it lies flat on a block that is 0.9 m high, without the furniture of a weapon spot
 rock cave_rock 8.5,8.02 2.25,0.46,3.0 hinge=8.14,8.07 turn=90 model=level_parts/cave_rock  # a rock in a doorway: a player pushes it aside with E. center, size w,d,h, the hinge of the model, the turn when it is open
 crate 4.5,2.5 s                # a crate: CRATE_<n>, gives a random weapon
 restore medkit 4.5,3.5 s         # an item that gives health: RESTORE_<n>, an id of restore.items in pickups.json. optional z=<m>: on a table
@@ -55,6 +55,7 @@ object door hatch 6,4 1.8,0.2,2.3 needs=power  # needs=<ids>: these objects come
 npc opponent 3.5,2.5 s solid name=Dr_Lee say=Hello_there|The_door_has_no_power  # a person who does not fight. optional pose=, action=, protect=<reason>, z=<m>
 goal done power Repair the generator  # the goals, in their order. The text is what the player reads. Several objects in any order: goal done a,b,c Repair the pumps: {done} of {all}
 goal clear Beat all enemies
+goal carry stun Take the stun tool    # a weapon that the player needs and could miss. The map shows its place. An advice: the mission can end without it
 goal reach 1 Go to the light square   # 1: the first target line. A place to reach counts last
 target 1,2 3,2                 # the target zone: a block of cells (both corners included)
 prop rubble 1.5,1.5            # a kit piece at a position (optional turn in degrees)

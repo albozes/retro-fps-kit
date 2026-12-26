@@ -19,10 +19,15 @@ What an agent must do in a game after an update of the kit. The newest version i
 11. Does a finished area show the lamps of the layout, without a `LAMP_` mesh in its model? Add `"lamps": "layout"` to `docs/levels/<id>.art.json` before you run `greybox.py` again. Without it, these lamps lose their shape and only their light stays.
 12. The address of `npm run dev` is another one now. Each game has its own port, made from `storage` in `data/game.json`. Settings and best times that the browser saved at the old address do not come along. Correct the address where your notes name port 5173 or 8443.
 13. The colors and fonts of `data/theme.css` had no effect in a game with the plain screens, because `plain.css` came later. They work now. Look at each screen: a token that you set before and never saw shows now.
+14. A player takes ammo only for a weapon that they carry. Add `"noWeapon": "You do not have the weapon for this ammo"` to `refused` in `data/view/weaponItems.json`. Does your level have ammo before its weapon? Put the weapon first.
 
 New:
 
 - The interface can get an own look with a style sheet and few lines of code: the table in `skills/make-game/SKILL.md`, "Texts and screens". New for it: a health bar (`"healthBar": true` in `data/view/feedback.json`, off by default), the share of a work in the prompt, the number of a countdown in its own element, the tool of each slot, a mark on the HUD while the player is down, and `data-names="label"` for the button of a single mission. Nothing changes without them.
+- The trigger strikes with a weapon that has no ammo at all.
+- `goal carry <weapon> <text>` in a layout: the goal line and the map show a weapon that a player could miss. The mission can end without it.
+- `weapon <id> u,v facing z=<m> bare` in a layout: the weapon lies on a table or a shelf, without the furniture of a weapon spot.
+- `"endPicture": "action"` in `data/view/objects.json`: the end screen shows the best takedown of the player, not the last picture.
 - `at` in the `sound` of a camera moment: the sound starts at this second, not with the moment.
 - Several games run at the same time: a port that is taken is no error any more, for `npm run dev`, `npm run host` and `npm run starter`.
 - `turns` in `data/view/objects.json`: a machine of a level can face its own way. A `MOVE_` part with `follows` moves together with the repair. `waitingColor` is the state light before that. `shapes.py` has `beam` (ribs), `rail` (pipe rails) and `sides` of a `shell`.

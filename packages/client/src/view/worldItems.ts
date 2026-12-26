@@ -43,6 +43,8 @@ interface Shown {
   readonly holder: Group;
   /** The weapon lies in a trunk. */
   readonly lies: boolean;
+  /** It lies on a thing of the level, without furniture. */
+  readonly bare: boolean;
   /** The lid of a crate, when its model is there. It turns around the hinge. */
   lid?: Group;
   /** The look of a module for an item of its own kind. */
@@ -148,7 +150,7 @@ export class WorldItemsView {
     this.root.add(root);
     const look = this.lookOf(item);
     if (look) root.add(look.root);
-    const entry: Shown = { root, holder, ...(look ? { look } : {}), lies: item.kind !== "loose", key: "" };
+    const entry: Shown = { root, holder, ...(look ? { look } : {}), lies: item.kind !== "loose", bare: item.bare === true, key: "" };
     this.shown.set(item.id, entry);
     if (item.kind === "restore") {
       const { model, color = "#f2f2ee", cross = "#e0322b", size = [0.44, 0.3, 0.24] } = restoreLook(item.home!);
@@ -166,6 +168,9 @@ export class WorldItemsView {
           ({ scene }) => void root.add(scene.clone()),
           (error: unknown) => this.onError(`The model "${model}" did not load: ${error instanceof Error ? error.message : String(error)}`),
         );
+    } else if (item.bare) {
+      // Flat on its side, with the barrel to the left. `showWeapon` puts it on the surface.
+      holder.rotation.set(-Math.PI / 2, Math.PI, 0, "YXZ");
     } else if (item.kind !== "loose" && !look) {
       const add = async (model: string, use: (scene: Object3D) => void) => {
         try {
@@ -211,6 +216,10 @@ export class WorldItemsView {
       side.add(model);
       entry.holder.add(side);
     } else entry.holder.add(model);
+    if (!entry.bare) return;
+    entry.holder.position.y = 0;
+    entry.root.updateMatrixWorld(true);
+    entry.holder.position.y = entry.root.position.y - new Box3().setFromObject(entry.holder).min.y;
   }
 }
 
@@ -282,5 +291,5 @@ export function itemPrompt(offer: { readonly action: "take"; readonly weapon: st
 
 /** The note at a trunk that offers nothing (`refusedTrunk`). `weapon` is the display name of the weapon in the hand. */
 export function refusedNote(reason: string, weapon: string): string {
-  return ((data.refused as Readonly<Record<string, string>>)[reason] ?? "").replace("{weapon}", weapon);
+  return ((data.refused as Readonly<Record<string, string>>)[reason] ?? (reason === "noWeapon" ? "You do not have the weapon for this ammo" : "")).replace("{weapon}", weapon);
 }

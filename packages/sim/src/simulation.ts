@@ -32,7 +32,7 @@ import type { ObjectState } from "./objects.ts";
 import { bodyHeight, clearOfWalls, hasRoom, moveBody } from "./movement.ts";
 import { eyeHeight, eyePosition, shotDirection, splashing, stamping, stepPlayer } from "./player.ts";
 import type { AimTest, PlayerInput, PlayerState } from "./player.ts";
-import { DEFAULT_CARRY, MAX_SLOTS, addAmmo, ammoKind, refillReserves, fullTool, hasFreeSlot, holdTool, selectTool } from "./tools.ts";
+import { DEFAULT_CARRY, MAX_SLOTS, addAmmo, ammoKind, refillReserves, fullTool, hasFreeSlot, holdTool, reserveOf, selectTool } from "./tools.ts";
 import type { CleanupState } from "./protocol.ts";
 
 export type GameEvent =
@@ -762,7 +762,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   function checkGoals(): void {
     if (!options.mission || won || !base.goals?.length) return;
     const players = [...seats.values()].filter((seat) => !seat.bot && seat.state.alive).map((seat) => seat.state);
-    if (players.length === 0 || nextGoal(base, objects, guardsAlive(), players)) return;
+    if (players.length === 0 || nextGoal(base, objects, guardsAlive(), players, { advice: false })) return;
     // The player at the way out wins. Without one, the player who did the last thing.
     const way = base.goals.find((goal) => goal.type === "reach");
     const zone = way && base.targets?.find(({ name }) => name === way.zone);
@@ -1262,6 +1262,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     const charged = seat.state.chargeTicks ?? 0;
     // Players are solid for each other. The guards make room (`separateBots`), and the actors of a scene follow their marks.
     const solid = seat.bot || seat.staging ? [] : [...seats.values()].filter((other) => other !== seat && !other.bot && !other.staging && other.state.alive).map(({ state }) => state);
+    // Before the step: the press that fires the last shot does not also strike.
+    const dry = isDry(seat.state);
     if (stepPlayer(seat.state, input, level, aimsAtEnemy, solid)) fire(seat.state, input.viewTick);
     const tool = getWeapon(seat.state.weapon);
     if (tool.hold && input.fire && !seat.bot && seat.state.alive && !seat.state.lowered && seat.state.cooldownTicks === 0) workInAim(seat.state, TICK_SECONDS, directionFrom(seat.state.yaw, seat.state.pitch));
@@ -1272,7 +1274,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       seat.interactHeld = input.interact === true;
       if (seat.state.meleeTicks > 0) seat.state.meleeTicks -= 1;
       for (const run of runs) run.input?.(seat, input);
-      const swings = (input.melee && !seat.meleeHeld) || (input.fire && !seat.fireHeld && whacks(seat.state));
+      const swings = (input.melee && !seat.meleeHeld) || (input.fire && !seat.fireHeld && (dry || whacks(seat.state)));
       if (swings && startMelee(seat.state)) seat.strikeTick = tick + secondsToTicks(meleeTuning.strikeSeconds ?? 0);
       if (seat.strikeTick !== undefined && tick >= seat.strikeTick) {
         delete seat.strikeTick;
@@ -1309,6 +1311,11 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     if (!tool.hold || tool.meleeDamage === undefined) return false;
     const near = [objectInAim(level, objects, tool, eyePosition(state), directionFrom(state.yaw, state.pitch)), objectInReach(base, objects, state)];
     return !near.some((index) => index !== undefined && objectReady(base, objects, index));
+  }
+
+  /** The weapon in the hand has no ammo at all: the trigger strikes with it. */
+  function isDry(state: PlayerState): boolean {
+    return !getWeapon(state.weapon).hold && state.ammo === 0 && reserveOf(state, state.weapon) === 0;
   }
 
   /** The melee swing lands. */

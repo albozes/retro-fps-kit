@@ -173,7 +173,7 @@ def greybox(path):
             level["targets"].append({"name": m["object"], **zone(L, m)})
         elif m["type"] == "weapon":
             level.setdefault("weaponSpots", []).append({"name": m["object"], "position": L.to_sim(*m["world"]),
-                                                        "yaw": round(math.radians(m["facing"]), 6), "weapon": m["weapon"]})
+                                                        "yaw": round(math.radians(m["facing"]), 6), "weapon": m["weapon"], **({"bare": True} if m["bare"] else {})})
         elif m["type"] == "crate":
             level.setdefault("luckyCrates", []).append({"name": m["object"], "position": L.to_sim(*m["world"]),
                                                         "yaw": round(math.radians(m["facing"]), 6)})

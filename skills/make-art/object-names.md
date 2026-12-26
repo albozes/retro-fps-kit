@@ -13,7 +13,7 @@ The prefix of an object says what the game does with it.
 | `CONCEAL_` | mesh (box) | Tall plants. The box blocks bot sight, not movement and not shots. Its top is 1.35 m above the floor, so a crouched player hides and a standing player does not. `write_collision` writes it to `concealment`. The game does not draw it. Layout line: `conceal`. |
 | `WATER_` | mesh (box) | A pool or basin that a player can enter. Feet inside the box are in the water (movement and footsteps in the sim). The box reaches from the pool floor to a little above the water surface, inside the rims. `write_collision` writes it to `water`. The game does not draw it. Layout line: `pool`. |
 | `DOOR_` | mesh | Door that opens. |
-| `WEAPON_` | empty | Weapon spot. Custom property `weapon`: a weapon id of `weapons.json`. The weapon comes back after a swap. `write_collision` writes it to `weaponSpots`. Layout line: `weapon`. |
+| `WEAPON_` | empty | Weapon spot. Custom property `weapon`: a weapon id of `weapons.json`. `bare` (true): it lies on a thing of the level, without its furniture. The weapon comes back after a swap. `write_collision` writes it to `weaponSpots`. Layout line: `weapon`. |
 | `CRATE_` | empty | Lucky crate (placeholder name): it gives a random weapon. `write_collision` writes it to `luckyCrates`. Layout line: `crate`. |
 | `RESTORE_` | empty | Item that gives health. Custom property `item`: an id of `restore.items` in `pickups.json`. `write_collision` writes it to `restores`. Layout line: `restore`. |
 | `AMMO_` | empty | Ammo box. Custom property `ammo`: an id of `ammo.kinds` in `pickups.json`. `write_collision` writes it to `ammoBoxes`. Layout line: `ammo`. |

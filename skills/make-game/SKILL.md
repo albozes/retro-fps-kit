@@ -109,6 +109,7 @@ Ask the person which one fits the mood and the age rating of the game.
 - `zoneMultipliers.head` in `data/weapons.json`: how much more a head hit does. A zone in `lethalZones` takes all health at once: with it, most fights end with the first head hit.
 - `melee.takedown`: a swing from behind at an enemy that has noticed nobody takes it down. The player sees a prompt. Without `takedown`, it is a normal hit. Walking is silent, running is heard.
 - The trigger is a strike too when the hand holds a tool with a `meleeDamage` (a wrench, empty hands), except at a thing that the player can repair or use now. A tool without `meleeDamage` never strikes with the trigger.
+- The trigger is also a strike with a weapon that has no ammo at all: an empty magazine and an empty reserve. The press that fires the last shot does not strike.
 - `melee.strikeSeconds`: the swing lands this long after the press. The view shows the contact at the same moment. The motion is `meleeSwing` in `kit/packages/client/src/data/animation.json`: a gun strikes across, a tool comes down from above, an empty hand punches.
 - `aimAssist` in `game.json`: the first setting for each player. Auto fits most games. High also pulls a mouse.
 
@@ -126,6 +127,7 @@ The game can take the view of the player for some seconds: to wake up, to look a
 ```
 
 - The last key has only `at`: the view goes back to the player. The moment of `won` keeps its last picture until the end screen, and the end screen waits for its last key.
+- The picture on the end screen: `"endPicture": "action"` in `data/view/objects.json` shows the best takedown of the player. Use it when the last picture is only the end of a flight.
 - In single player, the world waits. A key or a click ends the moment.
 - Put the start place of the player near the end of the moment, or the camera flies through a wall.
 - Look at one point of it: `npm run look -- --level ship --flag moment=wake@2`. Look at three or more points.

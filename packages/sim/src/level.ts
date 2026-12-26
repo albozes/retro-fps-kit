@@ -63,6 +63,8 @@ export interface LevelWeaponSpot {
   readonly yaw: number;
   /** A weapon id of `weapons.json`. */
   readonly weapon: string;
+  /** It lies flat on a thing of the level, for example a workbench, without the furniture of a weapon spot. */
+  readonly bare?: boolean;
 }
 
 /** A lucky crate (placeholder name, `CRATE_` in Blender): it gives a random weapon (`pickups.ts`). */
