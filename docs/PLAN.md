@@ -18,7 +18,7 @@ Only the current state, next steps first. When a step is done, delete it here.
    - A new project does not get it: it keeps the one grey room.
    - It is not copied into this repo.
 2. **Recipes:** how a special feature was built, what failed, how to check it. First: the train, the animal companion, the films, the newspaper. Their code stays in the first game (`../intrepid`).
-3. **New project:** start it with `npx` from GitHub. Bring tests into a project.
+3. **New project:** bring tests into a project.
 4. **Hosting skill:** a game goes online with the Cloudflare account of its maker. It names the costs before each step and asks before it publishes. Done when the ship runs online.
 5. **Publish check:** the release stops when it finds art, music, names, addresses or keys of another game.
 6. **Landing page** on another repo: the ship to play at once, the sentence for the agent, the instructions (from this repo), games made with the kit.
@@ -33,9 +33,8 @@ Only the current state, next steps first. When a step is done, delete it here.
 ## Decisions of the owner that are open
 
 - The last check of the name (trademark, web address).
-- The license.
 - Support: what the makers promise.
-- The day of the release. The repo is private until then.
+- The day of the release. The repo is private until then. License: MIT (2026-12-26).
 
 ## Not tested yet
 

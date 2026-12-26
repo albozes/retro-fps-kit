@@ -11,6 +11,7 @@
     "check": "node kit/tools/check.ts && tsc -p . && vite build --config kit/packages/client/vite.config.ts --logLevel error",
     "look": "node kit/tools/look.ts",
     "cert": "node kit/tools/cert.ts",
+    "release": "node kit/tools/release/release.ts",
     "host": "npm run build && node kit/packages/server/src/main.ts --lan"
   },
   "devDependencies": {

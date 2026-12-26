@@ -150,7 +150,7 @@ export class Music {
       this.fadeOut(musicData.transitions.cut.outSeconds);
       // A game without any music file is silent.
       if (this.groups.size === 0) return;
-      this.fail(`No music for "${group}". Add art/music/${group}.mp3 or art/music/${group}-1.mp3.`);
+      this.fail(`No music for "${group}". Add assets/music/${group}.mp3 or assets/music/${group}-1.mp3 to the game.`);
       return;
     }
     const track = this.picks.get(group) ?? pickTrack(tracks, Math.random);

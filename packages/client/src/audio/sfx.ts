@@ -124,7 +124,7 @@ export class Sfx implements StepSink {
     this.loadClips(false);
   }
 
-  /** The clips of the menus have names that start with `ui-` (folder `art/soundfx/ui/`). */
+  /** The clips of the menus have names that start with `ui-` (folder `assets/sounds/ui/`). */
   private loadClips(menu: boolean): void {
     for (const clip of [...this.groups.values()].flat()) if (clip.name.startsWith("ui-") === menu) void this.load(clip);
   }
@@ -229,7 +229,7 @@ export class Sfx implements StepSink {
     }
     const clip = this.groups.get(group)?.[0];
     const points = clip && (loopPoints.loops as Record<string, { start: number; seconds: number } | undefined>)[clip.name];
-    if (!clip || !points) return this.onError(`No loop "${group}". Add it to art/soundfx/sounds.json with "loop": true.`);
+    if (!clip || !points) return this.onError(`No loop "${group}". Add it to the table of sounds (skills/make-sound) with "loop": true.`);
     const buffer = this.buffers.get(clip.name);
     // It starts in a later frame, when the clip is there.
     if (!buffer) return;
@@ -358,7 +358,7 @@ export class Sfx implements StepSink {
       if (this.groups.size === 0) return undefined;
       // A sound without a file yet is silent without a message.
       if ((sfxData.pending.groups as readonly string[]).includes(group)) return undefined;
-      this.onError(`No sound for "${group}". Add it to art/soundfx/sounds.json.`);
+      this.onError(`No sound for "${group}". Add it to the table of sounds (skills/make-sound).`);
       return undefined;
     }
     const clip = pickNext(clips, this.last.get(group), Math.random);

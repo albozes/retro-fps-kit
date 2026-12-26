@@ -20,6 +20,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 12. The address of `npm run dev` is another one now. Each game has its own port, made from `storage` in `data/game.json`. Settings and best times that the browser saved at the old address do not come along. Correct the address where your notes name port 5173 or 8443.
 13. The colors and fonts of `data/theme.css` had no effect in a game with the plain screens, because `plain.css` came later. They work now. Look at each screen: a token that you set before and never saw shows now.
 14. A player takes ammo only for a weapon that they carry. Add `"noWeapon": "You do not have the weapon for this ammo"` to `refused` in `data/view/weaponItems.json`. Does your level have ammo before its weapon? Put the weapon first.
+15. Add `"release": "node kit/tools/release/release.ts"` to `scripts` in `package.json`. `npm run release` makes the folder for the web host. Before, a game with own sounds could not do it.
 
 New:
 

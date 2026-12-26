@@ -4,15 +4,24 @@ Make the console shooter you wish you had in 1998.
 
 You say what you want. Your coding agent builds it: a first-person game with levels, enemies, tools and missions, for the web browser. It runs on computers and phones, alone or with up to 4 players.
 
-> This repo is private and not released yet. The name, the license and the support are open.
-
 ## Start
 
 You need [Node.js](https://nodejs.org) 24 or later, a coding agent, and [Blender](https://www.blender.org) for your own models.
 
+Copy this to your agent:
+
+```text
+Make a new game for me with the Retro FPS Kit (https://github.com/albozes/retro-fps-kit).
+1. Run: npx --yes github:albozes/retro-fps-kit my-game
+2. In the folder my-game, run npm install. Then start npm run dev in the background and tell me the address.
+3. Read AGENTS.md in that folder. Then ask me what game I want to make.
+```
+
+Or do it yourself:
+
 ```sh
-node tools/new/create.mjs ../my-game
-cd ../my-game
+npx github:albozes/retro-fps-kit my-game
+cd my-game
 npm install
 npm run dev
 ```
@@ -31,6 +40,10 @@ Image and 3D generators are optional. Magnific is tested and works.
 
 ## Update a game
 
-`node tools/new/create.mjs --update <folder of the game>` replaces its folder `kit/`. The game does not change.
+`npx github:albozes/retro-fps-kit --update .` in the folder of the game replaces its folder `kit/`. The game does not change. Then read `kit/CHANGES.md`.
 
-To change the kit itself, read [AGENTS.md](AGENTS.md). Parts of others: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+To change the kit itself, read [AGENTS.md](AGENTS.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). You can sell the games that you make with it. Keep the license text with the kit. Parts of others: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

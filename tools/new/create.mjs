@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Makes a new game project, or puts the newest kit into a project.
+//   npx github:albozes/retro-fps-kit <folder>     the same without a copy of this repo
 //   node tools/new/create.mjs <folder>            a new project: the kit in kit/, one grey room in game/
 //   node tools/new/create.mjs --update <folder>   replaces kit/ only. The game does not change. A game without kit/ gets one.
 // Plain JavaScript: Node does not run TypeScript from node_modules, and `npx` starts this file from there.
@@ -10,7 +11,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 const engine = resolve(import.meta.dirname, "../..");
 const templates = join(import.meta.dirname, "project");
 /** The parts of the engine folder that a project needs. */
-const PARTS = ["packages", "tools", "starter", "skills", "tsconfig.base.json"];
+const PARTS = ["packages", "tools", "starter", "skills", "tsconfig.base.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "CHANGES.md"];
 /** Tests of the engine and results of a build stay out. */
 const LEAVE = /(^|\/)(node_modules|dist|__pycache__|\.DS_Store|\.wrangler)(\/|$)|\.test\.ts$/;
 const LIST = "kit.json";

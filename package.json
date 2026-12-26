@@ -2,6 +2,8 @@
   "name": "retro-fps-kit",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "bin": "tools/new/create.mjs",
   "type": "module",
   "engines": {
     "node": ">=24"

@@ -7,10 +7,12 @@ import { join, relative, resolve } from "node:path";
 import { build } from "vite";
 import game from "@game/data/game.json" with { type: "json" };
 import site from "@game/data/site.json" with { type: "json" };
+import releaseData from "@game/data/view/release.json" with { type: "json" };
 import { lastAssetReport } from "../build/assetPlugin.ts";
 import { engineFolder, projectFolder } from "../build/gameFolder.ts";
 
 const repoRoot = projectFolder;
+const { withheld } = releaseData;
 const project = JSON.parse(readFileSync(join(projectFolder, "package.json"), "utf8")) as { name: string; version: string };
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
 
@@ -80,9 +82,10 @@ async function make(name: "public" | "test"): Promise<void> {
   const html = readFileSync(join(outDir, "index.html"), "utf8");
   const absolute = [...html.matchAll(/(?:src|href)="(\/[^"/][^"]*)"/g)].map((match) => match[1]);
   if (absolute.length > 0) fail(`${name}: index.html has addresses from the root of the host: ${absolute.join(", ")}`);
-  // The age label for youth protection programs. It must be in the root of the domain.
-  for (const label of ["age-de.xml", "age.xml", "miracle.xml"]) if (!existsSync(join(outDir, label))) fail(`${name}: the age label file ${label} is missing.`);
-  if (name === "public" && report.withheld.length === 0) fail("public: the build left no file out. Check game/data/view/release.json.");
+  // The age label for youth protection programs. It must be in the root of the domain. A game without one has none of the files.
+  const labels = ["age-de.xml", "age.xml", "miracle.xml"];
+  if (labels.some((label) => existsSync(join(outDir, label)))) for (const label of labels) if (!existsSync(join(outDir, label))) fail(`${name}: the age label file ${label} is missing.`);
+  if (name === "public" && withheld.files.length > 0 && report.withheld.length === 0) fail("public: the build left no file out. Check game/data/view/release.json.");
   if (name === "test" && report.withheld.length > 0) fail("test: the build left files out.");
   // The source of each pack file, for the measuring test. It stays outside the upload folder.
   writeFileSync(resolve(repoRoot, "release", `names-${name}.json`), `${JSON.stringify(report.names, null, 1)}\n`);
