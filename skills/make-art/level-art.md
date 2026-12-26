@@ -36,6 +36,7 @@ The grey boxes stay. They are what people walk on and hide behind. The art is a 
    ```
 
    `spaces`: boxes from the lowest to the highest corner, in game meters. A grey box with its middle inside is hidden.
+   A lamp of the layout inside has no ball: the art shows it with a `LAMP_` mesh. When the art has none, add `"lamps": "layout"`, and the game shows its own lamps.
 7. `python3 -I kit/tools/levels/greybox.py docs/levels/<id>.layout` again, then `npm run check`.
 8. Pictures of each area at eye height. Do the review in `make-world`.
 9. Play it on a phone. The first thing to remove is a light, the second is a material.
