@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Makes a new game project, or puts the newest kit into a project.
-//   npx github:albozes/retro-fps-kit <folder>     the same without a copy of this repo
-//   node tools/new/create.mjs <folder>            a new project: the kit in kit/, one grey room in game/
-//   node tools/new/create.mjs --update <folder>   replaces kit/ only. The game does not change. A game without kit/ gets one.
+//   npx github:albozes/retro-fps-kit [folder]     the same without a copy of this repo
+//   node tools/new/create.mjs [folder]            a new project: the kit in kit/, one grey room in game/
+//   node tools/new/create.mjs --update [folder]   replaces kit/ only. The game does not change. A game without kit/ gets one.
+// Without a folder, it works in the folder where you are.
 // Plain JavaScript: Node does not run TypeScript from node_modules, and `npx` starts this file from there.
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -14,6 +15,8 @@ const templates = join(import.meta.dirname, "project");
 const PARTS = ["packages", "tools", "starter", "skills", "tsconfig.base.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "CHANGES.md"];
 /** Tests of the engine and results of a build stay out. */
 const LEAVE = /(^|\/)(node_modules|dist|__pycache__|\.DS_Store|\.wrangler)(\/|$)|\.test\.ts$/;
+/** An agent or an editor can leave these in an empty folder. */
+const QUIET = [".git", ".claude", ".vscode", ".idea", ".DS_Store"];
 const LIST = "kit.json";
 
 function fail(message) {
@@ -55,8 +58,7 @@ function pointToSkills() {
 
 const args = process.argv.slice(2);
 const update = args.includes("--update");
-const folder = args.find((arg) => !arg.startsWith("--"));
-if (!folder) fail("Give the folder of the project, for example: my-game");
+const folder = args.find((arg) => !arg.startsWith("--")) ?? ".";
 const project = resolve(folder);
 const kit = join(project, "kit");
 
@@ -76,15 +78,17 @@ if (update) {
   pointToSkills();
   console.log("The kit is new. Run: npm install && npm run check\nStop `npm run dev` and start it again: a running one still shows the old kit.");
 } else {
-  if (existsSync(project) && readdirSync(project).length) fail(`The folder ${project} is not empty.`);
+  const there = existsSync(project) ? readdirSync(project).filter((name) => !QUIET.includes(name)) : [];
+  if (there.length) fail(`The folder ${project} is not empty (${there.slice(0, 3).join(", ")}). Run this in an empty folder, or add the name of a new folder to the command, for example: my-game`);
   mkdirSync(project, { recursive: true });
   copyKit(kit);
   cpSync(join(engine, "starter"), join(project, "game"), { recursive: true });
+  const name = basename(project).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "my-game";
   for (const file of filesOf(templates)) {
     // npm leaves out a file with the name .gitignore, so the template has another name.
     const target = join(project, file === "gitignore" ? ".gitignore" : file);
     mkdirSync(dirname(target), { recursive: true });
-    const text = readFileSync(join(templates, file), "utf8").replaceAll("{{name}}", basename(project).toLowerCase().replace(/[^a-z0-9-]+/g, "-"));
+    const text = readFileSync(join(templates, file), "utf8").replaceAll("{{name}}", name);
     writeFileSync(target, text);
   }
   pointToSkills();
@@ -96,5 +100,5 @@ if (update) {
   // The browser keeps the settings under this name.
   const start = join(project, "game/data/game.json");
   writeFileSync(start, readFileSync(start, "utf8").replace('"storage": "my-game"', `"storage": "${settings.name}"`));
-  console.log(`\nThe project is in ${project}.\n\n  cd ${folder}\n  npm install\n  npm run dev\n`);
+  console.log(`\nThe project is in ${project}.\n\n${project === process.cwd() ? "" : `  cd ${folder}\n`}  npm install\n  npm run dev\n`);
 }
