@@ -72,6 +72,23 @@ def inset(outline, by):
     return [tuple(p) for p in result]
 
 
+def inward(a, b):
+    """The direction to the left of the way from a to b, on the floor: to the inside of a counterclockwise plan."""
+    d = (Vector(b) - Vector(a)).normalized()
+    return Vector((-d.y, d.x))
+
+
+def miters(points, closed=True):
+    """For each point of a plan: point + miter * d is the corner of the same outline, d meters inward. closed False: a path with two ends."""
+    result = []
+    for i, p in enumerate(points):
+        before = inward(points[i - 1], p) if closed or i > 0 else None
+        after = inward(p, points[(i + 1) % len(points)]) if closed or i < len(points) - 1 else None
+        a, b = before or after, after or before
+        result.append((a + b) / (1 + a.dot(b)))
+    return result
+
+
 # --- the shape --------------------------------------------------------------
 
 class Shape:
@@ -234,6 +251,41 @@ class Shape:
                 self.face([rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]], side or mat if k in (0, 4) else mat, away=hub)
         for ring, near in ((rings[0], rings[1]), (rings[-1], rings[-2])):
             self.face(ring, side or mat, away=sum(near, Vector()) / 6)
+
+    def strut(self, points, ups, half, thick, mat, side=None, bevel=.05):
+        """A rib along any path in space, for example up the corner of a room with many sides and on to the middle of its
+        ceiling. ups: for each part of the path, the direction away from the wall. The rib is 2 x half wide. `beam` does the same in one plane."""
+        points = [Vector(p) for p in points]
+        ways = [(b - a).normalized() for a, b in zip(points, points[1:])]
+        if len(ups) != len(ways):
+            raise ValueError(f"strut: {len(points)} points need {len(ways)} directions in ups, not {len(ups)}")
+        ups = [(Vector(u) - w * Vector(u).dot(w)).normalized() for u, w in zip(ups, ways)]
+        rings = []
+        for i, p in enumerate(points):
+            a, b = max(i - 1, 0), min(i, len(ways) - 1)
+            up = (ups[a] + ups[b]) / (1 + ups[a].dot(ups[b]))
+            across = (ways[a].cross(ups[a]) + ways[b].cross(ups[b])).normalized()
+            rings.append([p + across * x + up * h for x, h in ((-half, -.06), (-half, thick - bevel), (-half + bevel, thick), (half - bevel, thick), (half, thick - bevel), (half, -.06))])
+        for r, q in zip(rings, rings[1:]):
+            hub = (sum(r, Vector()) + sum(q, Vector())) / 12
+            for k in range(5):
+                self.face([r[k], r[k + 1], q[k + 1], q[k]], side or mat if k in (0, 4) else mat, away=hub)
+        self.face(rings[0], side or mat, away=points[1])
+        self.face(rings[-1], side or mat, away=points[-2])
+
+    def sweep(self, path, section, mats, end):
+        """A desk, a bench or a shelf that follows a bent wall. path: the wall on the floor, with the room on its left.
+        section: (meters out of the wall, height), from the front at the floor over the top to the wall. mats: one for each
+        part of the section. end: the material of the two ends."""
+        into = miters(path, False)
+        ring = lambda i: [Vector((*(Vector(path[i]) + into[i] * d), z)) for d, z in section]
+        for i in range(len(path) - 1):
+            a, b = ring(i), ring(i + 1)
+            for k, mat in enumerate(mats):
+                # Against the way of the path, the front looks into the room and up.
+                self.face([a[k + 1], b[k + 1], b[k], a[k]], mat)
+        for i, other in ((0, 1), (len(path) - 1, len(path) - 2)):
+            self.face([*ring(i), Vector((*path[i], 0))], end, away=(*path[other], section[0][1] + .3))
 
     def rail(self, path, mat, high=1.05, radius=.035, every=1.2, foot="steel_dark", middle=True):
         """A pipe rail along the points of a floor or a stair: a pipe on top, one in the middle, posts with a foot."""

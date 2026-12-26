@@ -64,7 +64,7 @@ A grey room says where things are and how far it is between them. It does not sa
 
 5. **What a hand touches has one color**, what a player can use now has another one, and enemies have their own. No other thing has these colors.
    Soft things must not look like cut-out boards: `cushion` for a pillow or a seat (`dent` is where a head was), `cloth` for a shirt, a sleeve or a curtain with folds. `self.smooth = True` gives soft edges to the next faces, for roots and round things. Metal stays hard.
-   A hall with a gallery: one `shell` for the walls from the ground and one for the walls from the gallery, each with `sides` of the same plan. `beam` makes the ribs along the bent wall, `rail` the pipe rails. A rib that stands out more than 0.2 m needs a block.
+   A hall with a gallery: one `shell` for the walls from the ground and one for the walls from the gallery, each with `sides` of the same plan. `beam` makes the ribs along the bent wall, `rail` the pipe rails. A rib that stands out more than 0.2 m needs a block. For a room with many sides, `strut` runs up each corner and on to the middle of the ceiling, and `sweep` makes a desk along its bent wall. A front that leans in is a second `shell` with its own profile and `sides`: end both profiles at the same height and inset, so that the ceiling fits.
 6. Then the traces of people (`make-world`), then soft shadows: `level_kit.py`, `bake_contact`. Start it in its own call.
 7. One script for the parts that come back (vent, handle, bolts, growth), one for each room. The room is then built again in one run.
 

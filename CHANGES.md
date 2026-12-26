@@ -29,6 +29,7 @@ New:
 - `weather` of a sky in `data/view/sky.json`: a round part of the sky picture flows slowly, like the clouds of a planet. `storms` in it turn around their eyes.
 - Repaired: at the picture quality low or medium, a room in the reach of many lamps was dark. No work in the game.
 - `lampWeak` and `lampEbb` from `@kit/client/parts`: a lamp on weak power trembles a little, and light that goes away for some seconds and comes back.
+- `strut` and `sweep` in `tools/blender/shapes.py`: a rib along any path in space (a dome, a room with many sides), and a desk that follows a bent wall.
 - `match.add(enemy)` in a rule module: one more enemy in a running match, for example a second wave.
 - `lampStart`, `lampStop` and `roomStart` from `@kit/client/parts`: lamps that go out or come on with a flicker and are too bright for a moment. `light.pool.artShare` in `update` of a client module dims the lights of the art.
 - The trigger strikes with a tool in the hand that has a `meleeDamage` (a wrench, empty hands), like the melee button. When the tool aims at a thing that it can repair, or the player stands at a thing that they can use, the trigger does not strike.
