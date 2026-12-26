@@ -6,15 +6,18 @@ You say what you want. Your coding agent builds it: a first-person game with lev
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 24 or later, a coding agent, and [Blender](https://www.blender.org) for your own models.
+You need [Node.js](https://nodejs.org) 24 or later, a coding agent, and [Blender](https://www.blender.org). Your agent builds the 3D models with it.
 
 Copy this to your agent:
 
 ```text
-Make a new game for me with the Retro FPS Kit (https://github.com/albozes/retro-fps-kit).
+I want to make a game with the Retro FPS Kit (https://github.com/albozes/retro-fps-kit).
+
 1. Run: npx --yes github:albozes/retro-fps-kit my-game
 2. In the folder my-game, run npm install. Then start npm run dev in the background and tell me the address.
-3. Read AGENTS.md in that folder. Then ask me what game I want to make.
+3. Read AGENTS.md in that folder.
+
+I will then describe what game I want.
 ```
 
 Or do it yourself:
