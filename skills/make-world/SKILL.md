@@ -67,6 +67,6 @@ Measure again after each change with collision (`make-level`, step 3).
 
 - A texture on each surface. No floor, wall, wood or cloth in one flat color.
 - Two or three versions of large textures, marks on walls and floor, things in the corners.
-- One strong light with a color, and dark parts beside it. The way to the goal is the brightest.
+- One strong light with a color, and dark parts beside it. The way to the goal is the brightest. Things that a player needs stand out too: `make-level`, "Things that a player must not miss".
 - Even spread looks like a game. Make groups with empty space between them.
 - The look of one area does not reach into the next one. Look at each border from both sides.

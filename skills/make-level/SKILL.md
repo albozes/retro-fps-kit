@@ -90,6 +90,28 @@ The limits that the tool checks are in `game/data/budgets.json`, `level`.
 5. No long walk back through empty rooms.
 6. Things to find on the way: the tool before its machine, the machine before its door.
 
+7. Each thing that the player must not miss stands out. See below.
+
+## Things that a player must not miss
+
+A player who walks past the first weapon or a tool does not know it. The mission then only feels unfair.
+
+1. Make a list of the things that the mission needs, or that it is much harder without: weapons, tools, the machine to repair, the way out. Write it into `docs/levels/<id>.md`.
+2. Give each one at least two signs. One works from the door of the room. Choose what fits the place:
+
+   | Sign | Examples |
+   |---|---|
+   | Contrast | The brightest spot of a dark room, a dark thing on a light cloth, the only strong color, the only thing that moves |
+   | Place | At the end of the view from the door, on the way that everybody walks, alone with free space around it |
+   | Sense | Where a person looks for it: a wrench on the workbench, not in a corner |
+   | Lines | Pipes, cables, a rail or a row of lamps lead to it |
+   | Words | The goal line and the map: `goal carry <weapon> <text>` in the layout |
+   | Sound | It hums, ticks or drips |
+
+3. Use one sign for one meaning in the whole game, for example one color for what a player can use. Decoration never has it.
+4. The less a thing matters, the weaker its signs. When everything shines, nothing stands out.
+5. Test: take a picture from the door with `npm run look`, also in the darkest light of the level. Make it small. Can you point at the thing? Then ask the person after their first play what they missed.
+
 ## Rules for a multiplayer map
 
 1. Loops. Each area has two ways out.
@@ -109,4 +131,5 @@ The limits that the tool checks are in `game/data/budgets.json`, `level`.
 | The enemies stand still | They have not seen the player. Use `patrol=<letter>` |
 | "Visible floor that is not reachable" names the top of a machine | Fine, when nobody should stand there |
 | No enemies and no goals | The level has no `goal` line, or the address has `mode=free`. `npm run look -- --at ...` shows a still place, also with enemies |
+| The player did not find a weapon or a tool | It has too few signs. See "Things that a player must not miss" |
 | The mission does not end | A `goal done` names an object that no tool can reach |

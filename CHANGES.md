@@ -24,6 +24,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 New:
 
 - The interface can get an own look with a style sheet and few lines of code: the table in `skills/make-game/SKILL.md`, "Texts and screens". New for it: a health bar (`"healthBar": true` in `data/view/feedback.json`, off by default), the share of a work in the prompt, the number of a countdown in its own element, the tool of each slot, a mark on the HUD while the player is down, and `data-names="label"` for the button of a single mission. Nothing changes without them.
+- `skills/make-level/SKILL.md`, "Things that a player must not miss": how a level marks its important things.
 - The trigger strikes with a weapon that has no ammo at all.
 - `goal carry <weapon> <text>` in a layout: the goal line and the map show a weapon that a player could miss. The mission can end without it.
 - `weapon <id> u,v facing z=<m> bare` in a layout: the weapon lies on a table or a shelf, without the furniture of a weapon spot.
