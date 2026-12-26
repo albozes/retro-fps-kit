@@ -75,7 +75,6 @@ export function createMatchHost(level: Level, mode = DEFAULT_MODE, difficulty = 
   const members = new Map<number, Transport<ServerMessage, unknown>>();
   let nextId = 1;
   let nextBotId = FIRST_BOT_ID;
-  let bots: number[] = [];
   let restartTick: number | undefined;
   let pending: GameEvent[] = [];
   /** The mission clock starts when the first player joins. A restart after all players are down is a retry. */
@@ -89,14 +88,13 @@ export function createMatchHost(level: Level, mode = DEFAULT_MODE, difficulty = 
     for (const enemy of level.enemies ?? []) {
       if (enemy.action !== undefined) continue;
       simulation.addBot(nextBotId, enemy);
-      bots.push(nextBotId);
       nextBotId += 1;
     }
   }
 
   function removeBots(): void {
-    for (const id of bots) simulation.removePlayer(id);
-    bots = [];
+    // Also the ones that a rule module added.
+    for (const { id } of [...simulation.players()]) if (simulation.isBot(id)) simulation.removePlayer(id);
   }
 
   /** A mission: when all players are down, the bots come back at their posts just before the players respawn. */

@@ -1,4 +1,4 @@
-import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } from "three";
 import type { Texture } from "three";
 
 /** `weather` of a sky in sky.json: a round part of the picture that flows slowly, for example a planet or a bank of clouds. */
@@ -14,7 +14,11 @@ export interface SkyWeather {
   whirls: number;
   /** One pass of the flow. A long time is slow weather. */
   seconds: number;
+  /** Storms that turn, at most 4. Middle and radius in degrees. `turnSeconds`: one full turn at the eye, negative: the other way. */
+  storms?: { azimuth: number; elevation: number; radius: number; turnSeconds: number }[];
 }
+
+const STORMS = 4;
 
 const VERTEX = /* glsl */ `
 varying vec3 vWay;
@@ -28,6 +32,8 @@ const FRAGMENT = /* glsl */ `
 uniform sampler2D picture;
 uniform vec3 middle, right, up;
 uniform float radius, strength, whirls, passes, turn;
+// The storms: middle (x, y), radius, all as parts of the big radius, and the angle of one pass.
+uniform vec4 storms[${STORMS}];
 varying vec3 vWay;
 const float PI = 3.14159265;
 float hash(vec2 p) {
@@ -55,6 +61,19 @@ vec3 look(vec2 p) {
   vec2 uv = vec2(fract((atan(way.z, way.x) + turn) / (2.0 * PI) + 0.5), asin(clamp(way.y, -1.0, 1.0)) / PI + 0.5);
   return textureLod(picture, uv, 0.0).rgb;
 }
+// The place where the picture at p was at this part of the pass: the clouds flow, and the storms turn around their eyes.
+vec2 back(vec2 p, vec2 by, float part) {
+  vec2 q = p - by * part;
+  for (int i = 0; i < ${STORMS}; i += 1) {
+    vec4 storm = storms[i];
+    if (storm.z <= 0.0) continue;
+    vec2 d = q - storm.xy;
+    float near = 1.0 - smoothstep(0.3, 1.0, length(d) / storm.z);
+    float a = storm.w * near * part;
+    q = storm.xy + mat2(cos(a), sin(a), -sin(a), cos(a)) * d;
+  }
+  return q;
+}
 void main() {
   vec3 way = normalize(vWay);
   float far = acos(clamp(dot(way, middle), -1.0, 1.0)) / radius;
@@ -63,9 +82,9 @@ void main() {
   p *= far / max(length(p), 1e-5);
   vec2 by = flow(p / whirls) * strength * (1.0 - smoothstep(0.72, 0.98, far));
   // Two pictures flow one after the other. Each one starts again while the other one shows, so the flow has no end and no jump.
-  float time = passes + noise(p * 3.0 + 11.0);
+  float time = passes + 0.35 * noise(p * 3.0 + 11.0);
   float a = fract(time), b = fract(time + 0.5);
-  gl_FragColor = vec4(mix(look(p - by * (a - 0.5)), look(p - by * (b - 0.5)), abs(1.0 - 2.0 * a)), 1.0);
+  gl_FragColor = vec4(mix(look(back(p, by, a - 0.5)), look(back(p, by, b - 0.5)), abs(1.0 - 2.0 * a)), 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -82,6 +101,18 @@ export class SkyWeatherView {
     const middle = new Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
     const right = new Vector3(Math.cos(azimuth), 0, Math.sin(azimuth));
     this.seconds = weather.seconds;
+    const up = right.clone().cross(middle);
+    const list = weather.storms ?? [];
+    if (list.length > STORMS) throw new Error(`"weather" of a sky in sky.json has ${list.length} storms. At most ${STORMS} work.`);
+    const storms = Array.from({ length: STORMS }, (_, i) => {
+      const storm = list[i];
+      if (!storm) return new Vector4();
+      const [east, high] = [(storm.azimuth * Math.PI) / 180, (storm.elevation * Math.PI) / 180] as const;
+      const way = new Vector3(Math.sin(east) * Math.cos(high), Math.sin(high), -Math.cos(east) * Math.cos(high));
+      const far = way.angleTo(middle) / radius;
+      const side = new Vector2(way.dot(right), way.dot(up)).setLength(far);
+      return new Vector4(side.x, side.y, storm.radius / weather.radius, (2 * Math.PI * weather.seconds) / storm.turnSeconds);
+    });
     this.mesh = new Mesh(
       new SphereGeometry(500, 32, 16),
       new ShaderMaterial({
@@ -92,7 +123,7 @@ export class SkyWeatherView {
         depthWrite: false,
         toneMapped: false,
         uniforms: {
-          picture: { value: picture }, middle: { value: middle }, right: { value: right }, up: { value: right.clone().cross(middle) },
+          picture: { value: picture }, middle: { value: middle }, right: { value: right }, up: { value: up }, storms: { value: storms },
           radius: { value: radius }, strength: { value: weather.strength }, whirls: { value: weather.whirls }, passes: { value: 0 }, turn: { value: turn },
         },
       }),

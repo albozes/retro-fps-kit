@@ -5,7 +5,6 @@ const START = { strikes: 2, strikeEvery: 0.42, on: 0.95, glare: 0.8, settle: 0.5
 const STOP = { surge: 0.12, glare: 0.35, end: 0.45 };
 const ROOM = { fall: 0.35, rise: 1.6, glare: 0.35, settle: 0.6 };
 
-const WEAK = { every: 2.4, chance: 0.55, dip: 0.5 };
 
 const smooth = (t: number): number => {
   const x = Math.min(1, Math.max(0, t));
@@ -49,15 +48,20 @@ export function roomStart(t: number, wait: number, from: number, low: number, to
   return low + (to * (1 + glare) - low) * smooth(since / ROOM.rise);
 }
 
-/**
- * The brightness of a lamp on weak power, around 1: it always trembles a little, and now and then it dips two times, very
- * short. The seed gives each lamp its own moments.
- */
+/** The brightness of a lamp on weak power: it always trembles a little, around 1. It never jumps: a hard dip looks like a fault of the picture. */
 export function lampWeak(t: number, seed: number): number {
-  const tremble = 0.95 + 0.05 * Math.sin(t * 13 + seed * 1.7) * Math.sin(t * 4.1 + seed * 2.9);
-  const window = Math.floor(t / WEAK.every);
-  if (hash01(seed, 200 + window) > WEAK.chance) return tremble;
-  const since = t - window * WEAK.every - 0.6 * WEAK.every * hash01(seed, 900 + window);
-  const dips = (since > 0 && since < 0.07) || (since > 0.16 && since < 0.27);
-  return tremble * (dips ? WEAK.dip : 1);
+  return 0.93 + 0.07 * Math.sin(t * 9 + seed * 1.7) * Math.sin(t * 3.1 + seed * 2.9);
+}
+
+/**
+ * The light goes away for a while and comes back, again and again: 1 is normal, 0 is dark. About every `everySeconds` it
+ * fades out in `fadeSeconds`, stays dark for `darkSeconds` and fades in again. The first time is after one full pause.
+ */
+export function lampEbb(t: number, { everySeconds, darkSeconds, fadeSeconds }: { readonly everySeconds: number; readonly darkSeconds: number; readonly fadeSeconds: number }): number {
+  const round = Math.floor(t / everySeconds);
+  if (round < 1) return 1;
+  // Not a clock: each round starts a little earlier or later.
+  const since = t - round * everySeconds - 0.3 * everySeconds * hash01(round, 77);
+  if (since < 0) return 1;
+  return 1 - smooth(since / fadeSeconds) + smooth((since - fadeSeconds - darkSeconds) / (fadeSeconds * 1.5));
 }

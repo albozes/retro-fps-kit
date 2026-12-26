@@ -85,7 +85,7 @@ A layout does not know the own fields of a game, and `greybox.py` writes the lev
 
 ## Change the light
 
-`update({ light, fog })` of a client view gives the even light of the level (`light.ambient`, `light.bounce`, `light.sun`). Remember the first intensity and multiply it, for example for a power cut. `light.pool.artShare` dims the lights of the art. `lampStop`, `lampStart` and `roomStart` from `@kit/client/parts` give the brightness while the power goes and comes back: a surge, darkness, short strikes, then too bright for a moment. `lampWeak` is the tremble of an emergency lamp. Start each lamp a little later the farther away it is. The lamps of a layout are the `PointLight` children of `group.getObjectByName("lamps")` in `showLevel`, in the order of `level.lamps`.
+`update({ light, fog })` of a client view gives the even light of the level (`light.ambient`, `light.bounce`, `light.sun`). Remember the first intensity and multiply it, for example for a power cut. `light.pool.artShare` dims the lights of the art. `lampStop`, `lampStart` and `roomStart` from `@kit/client/parts` give the brightness while the power goes and comes back: a surge, darkness, short strikes, then too bright for a moment. `lampWeak` is the tremble of an emergency lamp, `lampEbb` lets light go away for some seconds. Start each lamp a little later the farther away it is. The lamps of a layout are the `PointLight` children of `group.getObjectByName("lamps")` in `showLevel`, in the order of `level.lamps`.
 
 To look at such a state: read an own option of the address in the module, then `npm run look -- --level <id> --flag power=on`.
 
@@ -93,6 +93,7 @@ To look at such a state: read an own option of the address in the module, then `
 
 1. Put all values into a data file.
 2. The state that the screen needs goes into the snapshot: `state()` and `ModuleState`. Keep it small, because it goes over the network 30 times a second.
+   One more enemy during the match: `match.add({ name, position, yaw, character })`. It gives the id. Call `match.seats.get(id)!.bot!.alarm(...)` when it must know the player at once. Show its place a moment before (an own event), or it looks like a fault.
 3. Tell the client about a moment with `match.emit` and `ModuleEvents`, for example to play a sound.
 4. A thing that moves with people on it, like a lift or a train, needs `Carrier` in the rule and `Prediction` in `game/client/predict.ts`. This is the hardest kind of module. Make everything else first.
 5. Test with two players before you call it done: `npm run host`, and open the address on two devices.

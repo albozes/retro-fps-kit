@@ -222,6 +222,9 @@ function neutralInput(yaw: number): PlayerInput {
   };
 }
 
+/** The ids of the enemies that a rule module adds. The match host counts its own from 10 000. */
+const FIRST_ADDED_ID = 1_000_000;
+
 const navGrids = new Map<Level, NavGrid>();
 const shutGrids = new Map<Level, Map<string, NavGrid>>();
 
@@ -395,6 +398,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     nav = undefined;
     goalDistances = undefined;
   };
+  let nextAddedId = FIRST_ADDED_ID;
   const match: Match = {
     base,
     options,
@@ -420,6 +424,11 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     },
     win,
     emit: (event) => void events.push(event),
+    add(enemy) {
+      nextAddedId += 1;
+      addBot(nextAddedId, enemy);
+      return nextAddedId;
+    },
     remove: (id) => void seats.delete(id),
     hold,
     lyingPlace,
@@ -1358,6 +1367,19 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     }
   }
 
+  function addBot(id: number, enemy: LevelEnemy): void {
+    if (seats.has(id)) throw new Error(`The player ${id} is already in the match.`);
+    // Each guard gets a random skin of its character.
+    // A few guards get a stronger rank variant instead (`spawnEvery`).
+    const skin = guardCharacter(enemy.character, hash01(id, 3079), hash01(id, 7919));
+    const character = getCharacter(skin);
+    const state = newPlayerState(id, skin, character.weapon);
+    spawn(state, enemy);
+    state.health = rankHealth(bots, character);
+    const bot = createBotBrain(id, enemy, guardTuning(enemy, character));
+    seats.set(id, { state, bot, post: enemy, queue: [], lastInput: neutralInput(state.yaw), acknowledged: 0, idleTicks: 0 });
+  }
+
   return {
     level: base,
     tick: () => tick,
@@ -1379,18 +1401,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
       seats.set(id, seat);
       for (const run of runs) run.joined?.(seat);
     },
-    addBot(id, enemy) {
-      if (seats.has(id)) throw new Error(`The player ${id} is already in the match.`);
-      // Each guard gets a random skin of its character.
-      // A few guards get a stronger rank variant instead (`spawnEvery`).
-      const skin = guardCharacter(enemy.character, hash01(id, 3079), hash01(id, 7919));
-      const character = getCharacter(skin);
-      const state = newPlayerState(id, skin, character.weapon);
-      spawn(state, enemy);
-      state.health = rankHealth(bots, character);
-      const bot = createBotBrain(id, enemy, guardTuning(enemy, character));
-      seats.set(id, { state, bot, post: enemy, queue: [], lastInput: neutralInput(state.yaw), acknowledged: 0, idleTicks: 0 });
-    },
+    addBot,
     isBot: (id) => seats.get(id)?.bot !== undefined,
     botMode: (id) => seats.get(id)?.bot?.mode,
     act: (id) => firstOf(runs, (run) => run.act?.(id)),

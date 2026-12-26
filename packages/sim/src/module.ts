@@ -98,6 +98,8 @@ export interface Match {
   /** This player wins the mission, by a goal that only the module knows. */
   win(player: number): void;
   emit(event: GameEvent): void;
+  /** Puts one more enemy into the running match, for example a second wave. It gives its id. Its `position` must be free floor. */
+  add(enemy: LevelEnemy): number;
   /** Takes a seat out of the match. */
   remove(id: number): void;
   /** Puts a body at a place and stops it. */
