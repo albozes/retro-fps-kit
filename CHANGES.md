@@ -20,6 +20,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
+- The trigger strikes with a tool in the hand that has a `meleeDamage` (a wrench, empty hands), like the melee button. When the tool aims at a thing that it can repair, or the player stands at a thing that they can use, the trigger does not strike.
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
 - `objects` in `data/view/sfx.json`: sounds of doors, levers and machines. `sound` of a camera moment. See `skills/make-sound/SKILL.md`.
 - The end screen waits until the camera moment of the win is over. Before, `endSeconds` cut a longer one.
