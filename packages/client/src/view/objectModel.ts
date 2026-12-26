@@ -26,6 +26,7 @@ const LEAN = 40;
  * An object of a level with its own model (`model` in view/objects.json). The origin of the model is the middle of the
  * bottom of the box. The model has its long side along x. The game turns it when the box is longer along z.
  * - `MOVE_<n>` with the property `move` [x, y, z] in Blender meters: moves so far when the object is done (a door leaf).
+ *   With the property `follows` = 1, it moves together with the work: a pipe that closes while the player repairs it.
  * - `LEVER_<n>` with `lean` in degrees: swings around its own x axis with each press, to the other side and back.
  * - A material `state_<name>` shines in the color of the state: ready, locked or done.
  */
@@ -33,7 +34,7 @@ export class ObjectModel {
   readonly group = new Group();
   private readonly settings: ObjectModelSettings;
   private readonly lights: MeshLambertMaterial[] = [];
-  private readonly moving: { readonly part: Object3D; readonly from: Vector3; readonly by: Vector3 }[] = [];
+  private readonly moving: { readonly part: Object3D; readonly from: Vector3; readonly by: Vector3; readonly follows: boolean }[] = [];
   private readonly levers: { readonly part: Object3D; readonly from: number; readonly lean: number }[] = [];
   private open = 0;
   private shownWork = 0;
@@ -62,7 +63,7 @@ export class ObjectModel {
       if (starts(part, "MOVE_")) {
         const move = named(part, "move") as readonly number[] | undefined;
         if (move?.length !== 3) throw new Error(`"${part.name}" in "${this.settings.model}" needs the custom property "move" with three numbers in meters.`);
-        this.moving.push({ part, from: part.position.clone(), by: new Vector3(move[0], move[2], -move[1]!) });
+        this.moving.push({ part, from: part.position.clone(), by: new Vector3(move[0], move[2], -move[1]!), follows: Boolean(named(part, "follows")) });
       }
       if (starts(part, "LEVER_")) this.levers.push({ part, from: part.rotation.x, lean: (Number(named(part, "lean", LEAN)) * Math.PI) / 180 });
       if (!(part instanceof Mesh) || Array.isArray(part.material) || !part.material.name.startsWith("state_")) return;
@@ -83,8 +84,9 @@ export class ObjectModel {
     }
     this.open = state?.done ? Math.min(1, this.open + seconds / slideSeconds) : 0;
     const share = this.open * this.open * (3 - 2 * this.open);
-    for (const { part, from, by } of this.moving) part.position.copy(from).addScaledVector(by, share);
     const work = state?.work ?? 0;
+    const worked = state?.done ? 1 : this.settings.work > 0 ? work / this.settings.work : 0;
+    for (const { part, from, by, follows } of this.moving) part.position.copy(from).addScaledVector(by, follows ? worked : share);
     if (work > this.shownWork) this.since = 0;
     this.shownWork = work;
     this.since += seconds;

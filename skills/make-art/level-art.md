@@ -64,6 +64,7 @@ A grey room says where things are and how far it is between them. It does not sa
 
 5. **What a hand touches has one color**, what a player can use now has another one, and enemies have their own. No other thing has these colors.
    Soft things must not look like cut-out boards: `cushion` for a pillow or a seat (`dent` is where a head was), `cloth` for a shirt, a sleeve or a curtain with folds. `self.smooth = True` gives soft edges to the next faces, for roots and round things. Metal stays hard.
+   A hall with a gallery: one `shell` for the walls from the ground and one for the walls from the gallery, each with `sides` of the same plan. `beam` makes the ribs along the bent wall, `rail` the pipe rails. A rib that stands out more than 0.2 m needs a block.
 6. Then the traces of people (`make-world`), then soft shadows: `level_kit.py`, `bake_contact`. Start it in its own call.
 7. One script for the parts that come back (vent, handle, bolts, growth), one for each room. The room is then built again in one run.
 
@@ -73,10 +74,10 @@ A window that would show the wall of the next room: close it with a pane that ha
 
 An object of the layout is a plain box until it has a model: `"model": "objects/<name>"` in `game/data/view/objects.json`.
 
-- File `art/blender/objects/<name>.blend`, export `run("objects", "<name>")`. Long side along x, front to the south, origin at the bottom in the middle. The game turns it when the box is longer from north to south. `"turn": 180` turns it more.
-- `MOVE_<n>` with the property `move` `[x, y, z]`: goes there when the object is done. Two leaves that slide into the wall look better than one that goes up. The wall must be deeper than the leaf.
+- File `art/blender/objects/<name>.blend`, export `run("objects", "<name>")`. Long side along x, front to the south, origin at the bottom in the middle. The game turns it when the box is longer from north to south. `"turn": 180` turns it more. For one object of a level: `"turns": {"<object id>": 180}` beside `kinds`.
+- `MOVE_<n>` with the property `move` `[x, y, z]`: goes there when the object is done. Two leaves that slide into the wall look better than one that goes up. The wall must be deeper than the leaf. With `follows` = 1 it moves together with the work: the player sees how the repair goes.
 - `LEVER_<n>` with `lean` in degrees: swings around its x axis with each press.
-- A material `state_<n>` shines in the color of the state (`frame` in the same file: ready, locked). Give each door and machine one. Without it, nobody knows what works.
+- A material `state_<n>` shines in the color of the state (`frame` in the same file: ready, locked). Give each door and machine one. Without it, nobody knows what works. `doneColor` and `waitingColor` in `view/objects.json` change the colors, for example the dark glass of a machine that lights up when it runs.
 - The same folder is good for the furniture below a weapon: `trunk.model` in `game/data/view/weaponItems.json`, with `"lid": ""` when it has no lid.
 
 ## Faults

@@ -29,6 +29,8 @@ export class LampGlass {
       if (!lamp) throw new LevelError(`The lamp glass "${mesh.name}" has no lamp within ${REACH} m. Put a "lamp" line at x ${middle.x.toFixed(1)}, z ${middle.z.toFixed(1)} into the layout.`);
       // One lamp, one material: each lamp has its own strength.
       const material = copyMaterial(mesh.material as MeshLambertMaterial);
+      // A glass with a picture shines through it: a painted shade, a glowing egg.
+      if (material.map) material.emissiveMap = material.map;
       mesh.material = material;
       mesh.castShadow = false;
       this.found.push({ material, lamp });

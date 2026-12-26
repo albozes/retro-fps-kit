@@ -17,9 +17,13 @@ What an agent must do in a game after an update of the kit. The newest version i
 9. Shots and looks go through bars now: each block whose name starts with `fence_` or `gate_locked`, for players and enemies. An enemy behind a railing sees the player. A tool reaches through bars too: keep a machine behind a locked gate farther away than the `range` of the tool. For a closed fence, use another name.
 10. Add `"objects": { "triangles": 3000, "texture": 512 }` to `assets` in `data/budgets.json`. The export of a door or a machine needs it.
 11. Does a finished area show the lamps of the layout, without a `LAMP_` mesh in its model? Add `"lamps": "layout"` to `docs/levels/<id>.art.json` before you run `greybox.py` again. Without it, these lamps lose their shape and only their light stays.
+12. The address of `npm run dev` is another one now. Each game has its own port, made from `storage` in `data/game.json`. Settings and best times that the browser saved at the old address do not come along. Correct the address where your notes name port 5173 or 8443.
 
 New:
 
+- Several games run at the same time: a port that is taken is no error any more, for `npm run dev`, `npm run host` and `npm run starter`.
+- `turns` in `data/view/objects.json`: a machine of a level can face its own way. A `MOVE_` part with `follows` moves together with the repair. `waitingColor` is the state light before that. `shapes.py` has `beam` (ribs), `rail` (pipe rails) and `sides` of a `shell`.
+- A `LAMP_` mesh with a texture shines through its picture. One without a texture has one flat color.
 - The trigger strikes with a tool in the hand that has a `meleeDamage` (a wrench, empty hands), like the melee button. When the tool aims at a thing that it can repair, or the player stands at a thing that they can use, the trigger does not strike.
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
 - `objects` in `data/view/sfx.json`: sounds of doors, levers and machines. `sound` of a camera moment. See `skills/make-sound/SKILL.md`.

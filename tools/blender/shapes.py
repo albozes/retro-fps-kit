@@ -106,14 +106,16 @@ class Shape:
 
     # --- a room
 
-    def shell(self, plan, profile, mats, floor=None, ceiling=None, panel=1.3, cells=2, step=.8):
+    def shell(self, plan, profile, mats, floor=None, ceiling=None, panel=1.3, cells=2, step=.8, sides=None):
         """The inside of a room. plan: its outline from above, counterclockwise. profile: (height, inset) from the floor to
         the ceiling, so a wall can lean. mats: one for each band between two heights.
-        Each band shows whole panels: the texture has cells x cells of them, each about `panel` meters wide."""
+        Each band shows whole panels: the texture has cells x cells of them, each about `panel` meters wide.
+        sides: only these sides of the plan, by number (side 0 goes from point 0 to point 1). A hall with a gallery has
+        two shells: one for the walls from the ground, one for the walls from the gallery."""
         rings = [[Vector((x, y, h)) for x, y in inset(plan, by)] for h, by in profile]
         for band, mat in enumerate(mats):
             low, high = rings[band], rings[band + 1]
-            for i in range(len(plan)):
+            for i in range(len(plan)) if sides is None else sides:
                 j = (i + 1) % len(plan)
                 a, b, c, d = low[i], low[j], high[j], high[i]
                 length = (Vector(plan[j]) - Vector(plan[i])).length
@@ -213,6 +215,39 @@ class Shape:
                 strips += [(outer, z1 - bevel, a, z1, mat), (b, z1, inner, z1 - bevel, mat)]
             for p, zp, q, zq, m in strips:
                 self.face([point(p[i], zp), point(p[j], zp), point(q[j], zq), point(q[i], zq)], m, away=hub)
+
+    def beam(self, path, thick, deep, frame, mat, bevel=.05, side=None):
+        """A rib or an arch along a wall that leans or bends. path: (x, y) points of the wall in the frame. The beam stands
+        `thick` meters out from it, to the left of the path, and is 2 x deep wide along z. The wall side stays open."""
+        points = [Vector(p) for p in path]
+        ways = [(b - a).normalized() for a, b in zip(points, points[1:])]
+        out = []
+        for i in range(len(points)):
+            a, b = ways[max(i - 1, 0)], ways[min(i, len(ways) - 1)]
+            na, nb = Vector((-a.y, a.x)), Vector((-b.y, b.x))
+            out.append((na + nb) / (1 + na.dot(nb)))
+        cross = [(0, -deep), (thick - bevel, -deep), (thick, -deep + bevel), (thick, deep - bevel), (thick - bevel, deep), (0, deep)]
+        rings = [[frame @ Vector((*(p + o * h), z)) for h, z in cross] for p, o in zip(points, out)]
+        for i in range(len(points) - 1):
+            hub = frame @ Vector((*((points[i] + points[i + 1]) / 2 + (out[i] + out[i + 1]) * thick / 4), 0))
+            for k in range(5):
+                self.face([rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]], side or mat if k in (0, 4) else mat, away=hub)
+        for ring, near in ((rings[0], rings[1]), (rings[-1], rings[-2])):
+            self.face(ring, side or mat, away=sum(near, Vector()) / 6)
+
+    def rail(self, path, mat, high=1.05, radius=.035, every=1.2, foot="steel_dark", middle=True):
+        """A pipe rail along the points of a floor or a stair: a pipe on top, one in the middle, posts with a foot."""
+        path = [Vector(p) for p in path]
+        lift = lambda h: [p + Vector((0, 0, h)) for p in path]
+        self.tube(lift(high), radius, mat, 6)
+        if middle:
+            self.tube(lift(high * .52), radius * .75, mat, 5)
+        for n, (a, b) in enumerate(zip(path, path[1:])):
+            count = max(1, round((b - a).length / every))
+            for k in range(0 if n == 0 else 1, count + 1):
+                p = a.lerp(b, k / count)
+                self.tube([p, p + Vector((0, 0, high))], radius * .85, mat, 6, False)
+                self.lathe([(radius * 2.2, -.02), (radius * 2.2, .03), (radius * .8, .05)], upright(p), foot, 6)
 
     def niche(self, outline, depth, frame, mat, back=None):
         """The inside of a hole in a wall: its sides, and its end `depth` meters behind the frame."""

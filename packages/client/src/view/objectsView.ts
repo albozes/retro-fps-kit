@@ -17,6 +17,8 @@ interface Look {
   readonly turn?: number;
   readonly color?: string;
   readonly doneColor?: string;
+  /** With a model: the color of the state light until the object can be used or is done. Without it, the color `locked`. */
+  readonly waitingColor?: string;
   readonly slides?: boolean;
   /** A long handle on the box. It swings to the other side and back with each press. */
   readonly lever?: boolean;
@@ -41,6 +43,8 @@ interface Shown {
 const frames = (data as { readonly frame?: { readonly ready: string; readonly locked: string } }).frame ?? { ready: "#ffe14a", locked: "#ff4038" };
 const READY = new Color(frames.ready);
 const LOCKED = new Color(frames.locked);
+/** An own `turn` for single objects of a level, by their id. */
+const turns = (data as { readonly turns?: Readonly<Record<string, number>> }).turns ?? {};
 /** The width of the bars of the frame, and how far they stand out of the box, in meters. */
 const BAR = 0.07;
 const OUT = 0.015;
@@ -103,7 +107,7 @@ export class ObjectsView {
       if (!look?.color) throw new Error(`The object kind "${kind}" has no color in view/objects.json.`);
       const { work = 0, accepts, pauseSeconds = 0.6 } = objectKind(kind);
       if (look.model) {
-        const own = new ObjectModel({ id, min, max, model: look.model, turn: look.turn ?? 0, work, auto: accepts === AUTO, pauseSeconds, slideSeconds: data.slideSeconds, colors: { ready: READY, locked: LOCKED, done: look.doneColor ? new Color(look.doneColor) : undefined } }, onError);
+        const own = new ObjectModel({ id, min, max, model: look.model, turn: turns[id] ?? look.turn ?? 0, work, auto: accepts === AUTO, pauseSeconds, slideSeconds: data.slideSeconds, colors: { ready: READY, locked: look.waitingColor ? new Color(look.waitingColor) : LOCKED, done: look.doneColor ? new Color(look.doneColor) : undefined } }, onError);
         this.group.add(own.group);
         return own;
       }
