@@ -1,8 +1,10 @@
+<p align="center"><img src="docs/logo/logo.png" width="520" alt="The Retro FPS Kit logo: the letters, a blaster, a wrench and a first aid kit in the frame of a plastic model kit"></p>
+
 # Retro FPS Kit for coding agents
 
 Make the console shooter you wish you had in 1998.
 
-You describe what you want. Your coding agent builds it: a first-person game with levels, enemies, tools and missions, for the web browser. It runs on computers and phones, alone or with up to 4 players.
+You describe what you want, and your coding agent builds it: a first-person game with levels, enemies, tools and missions, for the web browser. It runs on computers and phones, alone or with up to 4 players.
 
 ## Start
 
@@ -16,7 +18,7 @@ You describe what you want. Your coding agent builds it: a first-person game wit
 
 Your agent can check what is missing and help you to install it.
 
-Optional: `ffmpeg` for own sounds, and an image and 3D generator for finished art. Magnific is tested and works. Such services cost money.
+Optional: `ffmpeg` for own sounds, and an image and 3D generator for finished art. Magnific is tested and works. Commercial services can cost money. Untested with local generators, but may work!
 
 ### 2. Start your agent in an empty folder
 
@@ -36,8 +38,6 @@ I will then describe what game I want.
 
 Your agent asks if it may run commands. Allow it. Then a grey room opens in your browser: repair the machine, open the door, beat the two opponents. Now tell your agent your idea. It changes the grey room into your game, step by step, and you try each step in the browser.
 
-The next day: open the same folder with your agent and tell it to start the game.
-
 Or do it without an agent first:
 
 ```sh
@@ -51,7 +51,7 @@ npm run dev
 
 - **Rules:** movement, weapons, tools, doors, machines, goals, enemies, checkpoints, difficulty, co-op and versus. All values are data.
 - **View:** rendering, light, sky, water, sound, menus, touch and controller.
-- **Tools:** levels from a text plan, checks, pictures without a window, Blender scripts for people, weapons and level art.
+- **Tools:** your agent designs the levels, checks the game for faults, and builds characters, weapons and rooms in Blender.
 - **Skills:** the instructions that your agent reads. They start in [skills/README.md](skills/README.md).
 - **A plain grey person** with a skeleton and moves (CC0).
 - **A finished game:** [Something in the Hold](examples/something-in-the-hold/README.md), with its level, models, textures, music and rules. Its sound effects are not here, for reasons of license. To run it: `npx github:albozes/retro-fps-kit --example=something-in-the-hold` in an empty folder.

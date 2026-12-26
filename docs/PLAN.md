@@ -13,15 +13,14 @@ Only the current state, next steps first. When a step is done, delete it here.
 
 ## Next steps
 
-1. **The example game.** The owner approved it as finished on 2026-12-26. Open: the link in the README, when the game has a public address. It was built with the kit only, as a test of the kit. It lives in its own repo beside this one: `../something-in-the-hold`. Its state, its plan and its files are there, never here.
-   - A fault or a gap of the kit is repaired here first, then the game gets the update. Never edit the `kit/` folder of the game.
-   - A new project does not get it: it keeps the one grey room.
-   - It is not copied into this repo.
-2. **Recipes:** how a special feature was built, what failed, how to check it. First: the train, the animal companion, the films, the newspaper. Their code stays in the first game (`../intrepid`).
+1. **The example game** is finished and lies in `examples/something-in-the-hold/`, without its sound effects (license). The original has its own repo. Its script `tools/to_kit.py` writes the copy here. Do not edit the copy.
+   - A fault or a gap of the kit is repaired here first, then the game gets the update.
+   - A new project does not get the example: it keeps the one grey room.
+2. **Recipes:** how a special feature was built, what failed, how to check it. First: the train, the animal companion, the films, the newspaper. Their code stays in the first game.
 3. **New project:** bring tests into a project.
 4. **Hosting skill:** a game goes online with the Cloudflare account of its maker. It names the costs before each step and asks before it publishes. Done when the ship runs online.
 5. **Publish check:** the release stops when it finds art, music, names, addresses or keys of another game.
-6. **Landing page** on another repo: the ship to play at once, the sentence for the agent, the instructions (from this repo), games made with the kit.
+6. **Landing page:** https://albertbozesan.com/retro-fps-kit. Its text for the agent is the same as in the README. Change both.
 
 ## Gaps that the example game found
 
@@ -34,9 +33,9 @@ Only the current state, next steps first. When a step is done, delete it here.
 
 - The last check of the name (trademark, web address).
 - Support: what the makers promise.
-- The day of the release. The repo is private until then. License: MIT (2026-12-26).
 
 ## Not tested yet
 
+- Windows, and agents other than Claude Code.
 - Real phones, a real controller, Safari, Firefox.
 - Multiplayer in a new project.
