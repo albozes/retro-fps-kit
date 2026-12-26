@@ -37,7 +37,7 @@ DARK_AREAS = {"Dark road"}
 DARK = "#15171b"
 # A plain night sky. A painted sky and its trees belong to one theme, so a grey level does not show them.
 SKY = "#1c2740"
-# Blocks with these names are iron bars: solid for players and shots, but the game draws bars, so players see through.
+# Blocks with these names are bars with gaps (a railing, a fence): solid for bodies. Players see and shoot through.
 BARS = ("fence_", "gate_locked")
 # Collision without a shape of its own (a block with `invisible`).
 PLAIN = "#a5a8a8"

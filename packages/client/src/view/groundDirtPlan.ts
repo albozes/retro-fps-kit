@@ -184,7 +184,7 @@ export class DirtGround {
   constructor(level: Level, area?: readonly number[]) {
     this.level = level;
     for (const box of level.boxes) {
-      if (BODY_ONLY_KINDS.has(box.kind) || box.kind === "bars") continue;
+      if (BODY_ONLY_KINDS.has(box.kind)) continue;
       const ring = ringOf(box);
       let [west, north, east, south] = [0, 1].flatMap((far) => [0, 1].map((axis) => (far ? Math.max : Math.min)(...ring.map((p) => p[axis]!)))) as [number, number, number, number];
       if (area) {

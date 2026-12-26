@@ -14,9 +14,11 @@ What an agent must do in a game after an update of the kit. The newest version i
 6. The aim assist is Auto by default, and it helps toward the body, never toward the head. A game that wants the strong help for each device adds `"aimAssist": "high"` to `data/game.json`. Saved settings with High go to the default once.
 7. The starter has no lethal head hit any more: `"lethalZones": []` and `"head": 2.0` in `zoneMultipliers` of `data/weapons.json`. Your file stays as it is. Take the new values if a head hit is too strong.
 8. `hard` in `difficulty` of `data/bots.json` was not fair: the enemies had more health, saw at once and hardly missed. The starter has new values. Copy the `hard` block, then measure your level: `node kit/tools/bots/mission.ts <level> 12 trackpad hard`.
+9. Shots and looks go through bars now: each block whose name starts with `fence_` or `gate_locked`, for players and enemies. An enemy behind a railing sees the player. A tool reaches through bars too: keep a machine behind a locked gate farther away than the `range` of the tool. For a closed fence, use another name.
 
 New:
 
+- Enemies do not shoot into the wall beside them any more. They aim at the part of the player that they see, check the line of the gun, and step out of their corner when it is not free.
 - A tool with a model (`"kind": "tool"` and `model` in `data/weapons.json`) stands upright in the fist and turns while it works. Before, it lay in the hand like a gun.
 - `weaponViewTurns` in `data/view/look.json`: a turn of a weapon in the view of the player, for example to show its muzzle.
 - `tools/blender/prep_weapon.py`: `load(..., turn=90)` for a model from several views.

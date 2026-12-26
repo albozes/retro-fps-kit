@@ -38,9 +38,10 @@ export interface LevelBox {
 
 /**
  * Box kinds that hold bodies only: shots and sight lines go through them. "guard": the unseen walls of a
- * moving thing. "border": the unseen walls behind the fences at the edge of a play area.
+ * moving thing. "border": the unseen walls behind the fences at the edge of a play area. "bars": a railing, a fence or a
+ * gate with gaps.
  */
-export const BODY_ONLY_KINDS: ReadonlySet<string> = new Set(["guard", "border"]);
+export const BODY_ONLY_KINDS: ReadonlySet<string> = new Set(["guard", "border", "bars"]);
 
 /** An AI enemy spawn (`SPAWN_ENEMY_` in Blender). */
 export interface LevelEnemy {

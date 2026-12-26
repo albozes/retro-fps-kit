@@ -4,7 +4,7 @@ import movement from "@game/data/movement.json" with { type: "json" };
 import { TICK_SECONDS, secondsToTicks } from "./fixedClock.ts";
 import { raycastBoxes, raycastLevel } from "./level.ts";
 import type { Level } from "./level.ts";
-import { approach, clamp, hash01, wrapAngle } from "./math.ts";
+import { approach, clamp, directionFrom, hash01, wrapAngle } from "./math.ts";
 import type { Vec3 } from "./math.ts";
 import type { NavGrid } from "./navGrid.ts";
 import { eyePosition } from "./player.ts";
@@ -144,6 +144,13 @@ export interface BotBrain {
 }
 
 const between = (range: readonly number[], part: number) => range[0]! + (range[1]! - range[0]!) * part;
+/** A gun is this far to the right of the eye. A bot fires only when the gun has a free line too, not only the eye. */
+const GUN_SIDE_METERS = 0.35;
+/** A shot into a wall that is nearer than this, and nearer than half of the way to the target, looks stupid. */
+const NEAR_WALL_METERS = 3;
+/** A bot without a free line looks again after this time. */
+const BLOCKED_SECONDS = 0.3;
+
 const flat = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.z - a.z);
 const yawTo = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
@@ -200,6 +207,8 @@ export function createBotBrain(
   let nextShotTick = 0;
   let burstLeft = 0;
   let aimHead = false;
+  /** The parts of the target that the bot saw last. It aims only at a part that it sees. */
+  let seen = { head: true, chest: true };
 
   // Walking.
   let path: number[] = [];
@@ -283,7 +292,9 @@ export function createBotBrain(
       // The current target stays in view in each direction. A new one must be in the field of view.
       const inView = other.id === target || Math.abs(wrapAngle(yawTo(self, other) - yaw)) <= fov / 2;
       if (!inView) continue;
-      if (!visiblePoints(other).some((point) => canSee(world.level, eye, point))) continue;
+      const [head, chest] = visiblePoints(other).map((point) => canSee(world.level, eye, point)) as [boolean, boolean];
+      if (!head && !chest) continue;
+      seen = { head, chest };
       best = other;
       bestDistance = distance;
     }
@@ -387,7 +398,7 @@ export function createBotBrain(
     // The bot stood here for some seconds. A new place must be almost as good, and not better, or the bot never moves.
     let bestScore = leave || !visible ? -Infinity : rate(self) - combat.stayPenalty;
     for (const { node, place } of placesAround(world, self, combat.standRadii, 10)) {
-      if (!inRange(place) || !canSee(level, eyeAt(place), chest) || !nav.canWalkStraight(here, node)) continue;
+      if (!inRange(place) || !canSee(level, eyeAt(place), chest) || !canSee(level, gunAt(place, enemy), chest) || !nav.canWalkStraight(here, node)) continue;
       const score = rate(place);
       if (score > bestScore) {
         best = place;
@@ -493,7 +504,7 @@ export function createBotBrain(
   function aimAt(self: PlayerState, enemy: PlayerState): { onTarget: boolean } {
     const eye = eyePosition(self);
     const scale = 1 + (movement.crouch.hitZoneScale - 1) * enemy.crouch;
-    const height = (aimHead ? aim.headHeight : aim.chestHeight) * scale;
+    const height = ((aimHead && seen.head) || !seen.chest ? aim.headHeight : aim.chestHeight) * scale;
     const dx = enemy.x - eye[0];
     const dz = enemy.z - eye[2];
     const drift = Math.min(1, aim.driftPerSecond * TICK_SECONDS);
@@ -506,6 +517,25 @@ export function createBotBrain(
     turn(wantYaw, wantPitch, 1);
     const off = Math.hypot(wrapAngle(wantYaw - yaw), wantPitch - pitch);
     return { onTarget: off <= aim.fireWithinDegrees * DEGREES };
+  }
+
+  /** The gun of a body at a place that looks at the target. */
+  function gunAt(place: Point, enemy: Point): Vec3 {
+    const eye = eyeAt(place);
+    const side = yawTo(place, enemy);
+    return [eye[0] + Math.cos(side) * GUN_SIDE_METERS, eye[1], eye[2] - Math.sin(side) * GUN_SIDE_METERS];
+  }
+
+  /** Tells if the gun has a free line to a part of the target that the bot sees. */
+  function gunIsFree(self: Point, enemy: PlayerState, level: Level): boolean {
+    const [head, chest] = visiblePoints(enemy) as [Vec3, Vec3];
+    return canSee(level, gunAt(self, enemy), seen.chest ? chest : head);
+  }
+
+  /** Tells if a shot in the view direction of now goes into a wall right in front of the bot. */
+  function wallInFront(self: PlayerState, enemy: PlayerState, level: Level): boolean {
+    const near = Math.min(NEAR_WALL_METERS, flat(self, enemy) / 2);
+    return raycastLevel(level, eyePosition(self), directionFrom(yaw, pitch), near) !== undefined;
   }
 
   /** A new aim error for the next shot: smaller after a long look, larger at a moving target. */
@@ -606,6 +636,18 @@ export function createBotBrain(
 
     let fire = false;
     const ready = tick >= fireFromTick && tick >= nextShotTick && self.reloadTicks === 0 && self.cooldownTicks === 0;
+    const behindCorner = ready && onTarget && !gunIsFree(self, enemy, world.level);
+    if (behindCorner || (ready && onTarget && wallInFront(self, enemy, world.level))) {
+      // The shot would hit the wall beside the bot. Another bot may shoot, and this one steps out of its corner.
+      release();
+      nextShotTick = tick + secondsToTicks(BLOCKED_SECONDS);
+      rollError(self, enemy, tick);
+      if (behindCorner) {
+        stand = chooseStand(self, enemy, world, true) ?? { x: enemy.x, y: enemy.y, z: enemy.z };
+        standUntil = tick + secondsToTicks(combat.moveSeconds);
+      }
+      return { fire: false, reload: false, crouch: false, ...still };
+    }
     const allowed = ready && onTarget && world.mayFire(id, enemy.id);
     if (ready && onTarget && !allowed && hadTurn) {
       // Its turn to shoot is over. The bot changes its place while another bot shoots.

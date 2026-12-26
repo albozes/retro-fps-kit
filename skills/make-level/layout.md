@@ -134,6 +134,7 @@ The game shows a plain lamp with a glow and gives its light to the light pool. T
 
 ### Blocks and plants
 
+- A block whose name starts with `fence_` is a railing with bars: it stops bodies. Looks and shots go through it.
 - `block` makes the object `block_<name>` with a flat color and the collision box `COL_block_<name>`. `nocollide` leaves out the collision. Heights: low cover 1.0 to 1.2 m, full cover 1.5 m or more, or below the step height. The plan collision has the block boxes, so `measure.py` checks them.
 - `conceal` makes the box `CONCEAL_<n>` (written to `concealment` in the collision file, not drawn) and the placeholder plants `plants_conceal_<n>` (no collision). A crouched player inside is hidden from bots, a standing player is not.
 
