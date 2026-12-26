@@ -30,7 +30,7 @@ export class PlainEnd implements EndView {
       ["Best time", run?.best === undefined ? undefined : clockText(run.best)],
       ["Target time", run?.target === undefined ? undefined : clockText(run.target)],
       ["Retries", String(result.retries)],
-      ["Difficulty", result.difficulty],
+      ["Difficulty", result.difficulty[0]!.toUpperCase() + result.difficulty.slice(1)],
       ["Taken down", enemies && String(enemies.takenDown)],
       ["Got away", enemies && String(enemies.gotAway)],
     ];
