@@ -32,6 +32,8 @@ export interface Moment {
   readonly level?: string;
   /** false: a key or a click does not end it. */
   readonly skip?: boolean;
+  /** A sound that starts with the moment: a group of the sound files, and its volume from 0 to 1. */
+  readonly sound?: { readonly group: string; readonly volume: number };
   readonly keys: readonly MomentKey[];
 }
 
@@ -79,6 +81,11 @@ export function momentPose({ keys }: Moment, seconds: number, own: { readonly ey
   return shake === 0 ? pose : { ...pose, eye: [pose.eye[0] + Math.sin(seconds * 71) * shake, pose.eye[1] + Math.sin(seconds * 53) * shake, pose.eye[2]] };
 }
 
+/** The seconds of the moment after the win of a level. 0 without one. The end screen waits for it. */
+export function winSeconds(level: string): number {
+  return Object.values(moments).find((moment) => moment.on === "won" && (moment.level ?? level) === level)?.keys.at(-1)?.at ?? 0;
+}
+
 /** The moment that plays now. */
 export class Moments {
   private name: string | undefined;
@@ -86,10 +93,12 @@ export class Moments {
   private readonly held: { readonly name: string; readonly seconds?: number } | undefined;
   private readonly lids: HTMLElement;
   private readonly flag: string | null;
+  private readonly cue: (group: string, volume: number) => void;
 
   /** `flag`: the debug launch flag `moment`. `off` plays none. `<name>@<seconds>` holds one at this time, for a picture. `<name>` plays it at the start. */
-  constructor(lids: HTMLElement, flag: string | null) {
+  constructor(lids: HTMLElement, flag: string | null, cue: (group: string, volume: number) => void) {
     this.lids = lids;
+    this.cue = cue;
     this.flag = flag;
     if (flag === null || flag === "off") return;
     const [name, seconds] = flag.split("@");
@@ -122,6 +131,8 @@ export class Moments {
     if (!Object.hasOwn(moments, name)) throw new Error(`view/moments.json has no moment "${name}".`);
     this.name = name;
     this.seconds = this.held?.seconds ?? 0;
+    const { sound } = moments[name]!;
+    if (sound) this.cue(sound.group, sound.volume);
   }
 
   /** A key or a click: the moment goes to its end. The first half second does not count, because it can be the click that started the game. */

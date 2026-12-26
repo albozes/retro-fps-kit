@@ -17,6 +17,7 @@
     "water": { "group": "water-running-loop", "volume": 0.3, "fullVolumeMeters": 3, "silentFromMeters": 25 },
     "waterfall": { "volume": 0.35, "fullVolumeMeters": 25, "silentFromMeters": 120, "cellMeters": 8, "searchSeconds": 1 }
   },
+  "objects": { "_": "The sounds of doors and machines, for each kind of data/objects.json: use (each press), done (it opens, starts or is repaired), volume.", "kinds": {} },
   "melee": { "swing": "melee-swing", "hit": "melee-hit" },
   "hitConfirm": { "group": "hit-confirm", "standIn": "ui-tick", "minSeconds": 0.07 },
   "pending": { "_": "Sound groups without a file yet. They are silent. A game without any sound file is silent as a whole.", "groups": [] },

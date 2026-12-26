@@ -33,6 +33,8 @@ Do not play audio out loud on the computer of the person. Give them the page or 
 |---|---|
 | Shot and reload of a weapon | `weapons`: `"<weapon id>": { "shot": "blaster-shot", "reload": "blaster-reload" }` |
 | A tool that the player holds down | `weapons`: `"<tool id>": { "work": { "group": "wrench-repair", "everySeconds": 0.95, "volume": 0.8 } }`. It stops with the work |
+| A door, a lever, a machine | `objects`, `kinds`: `"<kind>": { "use": "lever", "done": "door-open", "volume": 0.8 }`. `use` is each press, `done` is when it opens or starts, also by itself |
+| A camera moment, for example the flight after the win | `"sound": { "group": "pod-launch", "volume": 0.9 }` in the moment, in `view/moments.json` |
 | Steps, for each ground | `steps` |
 | Buttons and screens | `click`, `hover`, `start`, `page`, `confirm` |
 | Water, engines | `loops` |

@@ -5,9 +5,11 @@ import { goalText, inSwing, isBehind, levelObjects } from "@kit/sim";
 import { GoalEnding } from "./goalEnding.ts";
 import { goalWon, objectHint } from "./objectHints.ts";
 import { isTeamMode, versusLadderSteps } from "@kit/sim";
-import type { GameEvent, Level, PlayerState, RemotePlayer, Vec3, VersusState, WorldItem } from "@kit/sim";
+import type { GameEvent, Level, ObjectState, PlayerState, RemotePlayer, Vec3, VersusState, WorldItem } from "@kit/sim";
 import { probeRoom, roomMix } from "./audio/acoustics.ts";
 import { Footsteps } from "./audio/footsteps.ts";
+import { objectCues } from "./audio/objectSounds.ts";
+import type { ObjectSound } from "./audio/objectSounds.ts";
 import { Music } from "./audio/music.ts";
 import { Sfx } from "./audio/sfx.ts";
 import type { Heard } from "./audio/sfx.ts";
@@ -86,6 +88,8 @@ import { ammoLook, itemPrompt, refusedNote, restoreLook } from "./view/worldItem
 import { createStairView } from "./view/stairView.ts";
 
 /** Esc on the pause sheet resumes only this long after the sheet opened. */
+/** An older game has no `objects` in sfx.json: its doors are silent. */
+const objectSounds: Readonly<Record<string, ObjectSound | undefined>> = (sfxData as { readonly objects?: { readonly kinds: Record<string, ObjectSound> } }).objects?.kinds ?? {};
 const ESC_AFTER_PAUSE_MS = 300;
 /** Keys that do not resume the game from "Click to play": modifier keys alone, and Esc (it opens the pause sheet). */
 const RESUME_IGNORED_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Tab"]);
@@ -338,7 +342,9 @@ function start(): void {
   let arrival: Arrival | undefined;
   let arrivalWanted = false;
   /** The camera moments of the game (moments.ts). `startMoment`: the match is new, and its first moment has not played. */
-  const moments = new Moments(byId("eyelids"), params.get("moment"));
+  const moments = new Moments(byId("eyelids"), params.get("moment"), (group, volume) => sfx.cue(group, volume));
+  /** The objects of the last frame, for their sounds. */
+  let heardObjects: { readonly level: Level; readonly states: readonly ObjectState[] } | undefined;
   let startMoment = false;
   /** Fades the car sound of the arrival out, while it plays. */
   let carFade: (() => void) | undefined;
@@ -1043,6 +1049,13 @@ function start(): void {
     for (const { position: [x, y, z] } of crateOpenings(world)) {
       if (audible) sfx.crateOpen(heard({ x, y, z }));
     }
+    const [level, states] = [session?.level(), session?.objects()];
+    if (level && states && audible && heardObjects?.level === level) {
+      for (const { group, volume, ...place } of objectCues(level, heardObjects.states, states, objectSounds)) {
+        sfx.cue(group, volume, heard(place));
+      }
+    }
+    heardObjects = level && states ? { level, states } : undefined;
     const ear = view.camera.position;
     for (const part of parts) part.sounds?.(audible);
     if (!audible) return sfx.stopLoops();

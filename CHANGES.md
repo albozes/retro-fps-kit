@@ -20,6 +20,8 @@ What an agent must do in a game after an update of the kit. The newest version i
 New:
 
 - Rooms that are no boxes: `tools/blender/shapes.py` builds walls that lean, cut corners, niches, frames and pipes from numbers. How to plan them: `skills/make-art/level-art.md`, "A room that is no box".
+- `objects` in `data/view/sfx.json`: sounds of doors, levers and machines. `sound` of a camera moment. See `skills/make-sound/SKILL.md`.
+- The end screen waits until the camera moment of the win is over. Before, `endSeconds` cut a longer one.
 - `work` in `weapons` of `data/view/sfx.json`: the sound of a tool while it works on an object. A weapon can now give only some of its sounds, the rest come from `default`.
 - The picture tool also reports a missing sound or file that the game shows in red.
 - `shapes.py` also has soft things: `cushion` and `cloth`, and `smooth` for round shapes.

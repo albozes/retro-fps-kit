@@ -124,7 +124,7 @@ The game can take the view of the player for some seconds: to wake up, to look a
 ] }
 ```
 
-- The last key has only `at`: the view goes back to the player. The moment of `won` keeps its last picture until the end screen.
+- The last key has only `at`: the view goes back to the player. The moment of `won` keeps its last picture until the end screen, and the end screen waits for its last key.
 - In single player, the world waits. A key or a click ends the moment.
 - Put the start place of the player near the end of the moment, or the camera flies through a wall.
 - Look at one point of it: `npm run look -- --level ship --flag moment=wake@2`. Look at three or more points.
