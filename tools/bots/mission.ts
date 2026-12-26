@@ -89,7 +89,7 @@ const level = machines.size
   : wholeLevel;
 if (machines.size) console.log(`Done from the start, because the player here uses no tools: ${[...machines].join(", ")}.`);
 /** The health that comes back by itself: up to `upToShare` of the full health, or nothing. This player looks for no first aid kit. */
-const recovery = getMode("mission").regenerate;
+const recovery = getMode(MISSION_MODE!).regenerate;
 const fullHealth = getCharacter(DEFAULT_CHARACTER).health;
 const healsTo = recovery ? fullHealth * (recovery.upToShare ?? 1) : 0;
 /** It leaves its cover at this health. */
