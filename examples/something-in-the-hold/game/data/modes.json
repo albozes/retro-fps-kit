@@ -1,0 +1,23 @@
+{
+  "_": "regenerate: the health of a player comes back by itself after afterSeconds without damage, up to upToShare of the full health. The rest needs a first aid kit (pickups.json, `restore` in the layout).",
+  "default": "free",
+  "modes": {
+    "free": { "aiEnemies": false, "restartWhenAllPlayersDown": false, "endlessAmmo": true },
+    "mission": {
+      "aiEnemies": true,
+      "restartWhenAllPlayersDown": true,
+      "regenerate": { "afterSeconds": 4, "healthPerSecond": 8, "upToShare": 0.4 },
+      "checkpoints": { "calmSeconds": 1.5 },
+      "cleanup": { "guards": 4, "hunters": 2, "passedMeters": 10, "quietSeconds": 20, "lostSeconds": 60, "trackSeconds": 1 },
+      "mission": true
+    },
+    "versus": {
+      "_": "Players against players in a room (versus.ts, room.ts). The rules of the match come from versus.json.",
+      "aiEnemies": false,
+      "restartWhenAllPlayersDown": false,
+      "regenerate": { "afterSeconds": 5, "healthPerSecond": 12 },
+      "endlessAmmo": true
+    },
+    "coop": { "_": "The players of a room as one team against the opponents of the level.", "extends": "mission", "team": {"respawnSeconds": 8, "protectSeconds": 1.5} }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "_": "The deep water around a level (`deepWater` in the level file), its drifting mist and the lanterns of a grey level (view/sea.ts, view/mist.ts, view/lamps.ts). Colors are sRGB hex, lengths are meters.",
+  "water": {
+    "deep": "#020609",
+    "sky": "#0b1620",
+    "beyondMeters": 110,
+    "waveMeters": [5.5, 1.7, 0.55],
+    "waveSlope": [0.035, 0.05, 0.045],
+    "waveSpeed": [0.5, 0.8, 1.1],
+    "calmMeters": 45,
+    "shore": 1.5,
+    "moon": { "color": "#a9c4e6", "strength": 0.75 },
+    "lamps": { "max": 16, "strength": 0.95, "wide": 0.036, "tall": 0.24, "farMeters": 70 }
+  },
+  "mist": {
+    "color": "#3a5870",
+    "opacity": 0.6,
+    "cards": 34,
+    "width": [14, 26],
+    "height": [2.2, 4.6],
+    "clearMeters": 2.5,
+    "nearMeters": 45,
+    "nearFade": [3, 11],
+    "farFade": [45, 80],
+    "driftSpeed": 0.35,
+    "seed": 11
+  },
+  "lamps": {
+    "_": "The lamps of a level. paper: a paper lantern, else a plain ball. glow: the width of the soft light around a lantern.",
+    "paper": false,
+    "radius": 0.12,
+    "candela": 6,
+    "decay": 1.6,
+    "glowMeters": 1.5,
+    "glow": 0.5,
+    "flicker": 0.06
+  }
+}

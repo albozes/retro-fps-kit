@@ -1,0 +1,9 @@
+{
+  "_": "The clips of the acts that the rule modules send (`BodyAct` in the sim), by act name. time 'stroke': the act time is the place in a stroke, for example of a pump (0 to 1), the clip plays at that share of its length plus strokeShift. time 'seconds': the clip plays the seconds since the act started times rate (a clip without loop holds its last frame). handsFree: the left hand leaves the weapon and follows the clip. An enemy that fired in the last aimHoldSeconds shows the normal aim pose and not the act.",
+  "aimHoldSeconds": 1.2,
+  "acts": {
+    "pump": { "clip": "push", "time": "stroke", "strokeShift": 0, "handsFree": true },
+    "run": { "clip": "run", "time": "seconds", "rate": 1 },
+    "jump": { "clip": "jump", "time": "seconds", "rate": 1 }
+  }
+}

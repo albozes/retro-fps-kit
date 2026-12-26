@@ -1,0 +1,114 @@
+/* The tokens of the interface: colors, fonts, frames. The layout of the screens is game/client/page/ship.css.
+   What they mean: DESIGN.md. The names without `--ship-` belong to the engine (kit/packages/client/src/ui/tokens.css).
+   Glass is what the ship tells you. Enamel is what you can press. */
+
+@font-face {
+  font-family: "Saira Stencil One";
+  src: url("../assets/fonts/saira-stencil-one-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Saira Semi Condensed";
+  src: url("../assets/fonts/saira-semi-condensed-latin-500-normal.woff2") format("woff2");
+  font-weight: 400 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "Saira Semi Condensed";
+  src: url("../assets/fonts/saira-semi-condensed-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: "Saira Semi Condensed";
+  src: url("../assets/fonts/saira-semi-condensed-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+
+:root {
+  /* Raw colors */
+  --ship-black: #050d0c;
+  --ship-glass: #071412;
+  --ship-glass-lit: #12302a;
+  --ship-line: #55695c;
+  --ship-text: #d5e8d6;
+  --ship-text-soft: #9db8a6;
+  --ship-amber: #f3ab54;
+  --ship-yellow: #ffcc40;
+  --ship-red: #ff6a4d;
+  --ship-red-deep: #a3201a;
+  --ship-cream: #ded2b0;
+  --ship-cream-bright: #fff3d6;
+  --ship-ink: #101a18;
+  --ship-ink-soft: #46493c;
+
+  /* Type */
+  --font-stencil: "Saira Stencil One", "Saira Semi Condensed", system-ui, sans-serif;
+  --font-display: "Saira Semi Condensed", system-ui, sans-serif;
+  --font-text: "Saira Semi Condensed", system-ui, sans-serif;
+  --font-ammo: "Saira Semi Condensed", system-ui, sans-serif;
+
+  /* Frames with cut corners (game/assets/ui/draw.py). The slice sizes are in picture pixels. */
+  --ship-plate: url("../assets/ui/plate-cream.webp");
+  --ship-plate-main: url("../assets/ui/plate-orange.webp");
+  --ship-plate-focus: url("../assets/ui/plate-yellow.webp");
+  --ship-plate-slice: 44;
+  --ship-panel: url("../assets/ui/panel-cream.webp");
+  --ship-panel-slice: 120;
+  --ship-screen: url("../assets/ui/glass-frame.webp");
+  --ship-screen-slice: 80;
+  --ship-strip: url("../assets/ui/glass.webp");
+  --ship-strip-slice: 32;
+  --ship-stars: url("../assets/ui/stars.webp");
+  --ship-key: url("../assets/ui/key-cream.webp");
+  --ship-key-use: url("../assets/ui/key-yellow.webp");
+  --ship-key-slice: 32;
+
+  /* The names of the engine */
+  --surface-desk: var(--ship-black);
+  --surface-panel: var(--ship-glass);
+  --sheet-back: var(--ship-glass);
+  --text-on-dark: var(--ship-text);
+  --text-on-dark-muted: var(--ship-text-soft);
+  --text-on-paper: var(--ship-text);
+  --text-on-paper-muted: var(--ship-text-soft);
+  --rule-on-paper-soft: color-mix(in srgb, var(--ship-line) 55%, transparent);
+  --paper-page: var(--ship-glass);
+  --accent: var(--ship-yellow);
+  --accent-strong: var(--ship-line);
+  --accent-bright: var(--ship-cream-bright);
+  --focus-on-paper: var(--ship-yellow);
+  --chosen-on-paper: var(--ship-amber);
+  --rule: var(--ship-line);
+  --outline: var(--ship-black);
+  --shadow: rgb(2 8 7 / 80%);
+  --shadow-soft: rgb(2 8 7 / 50%);
+  --shade-strong: rgb(4 12 11 / 86%);
+  --danger: var(--ship-red);
+  --damage: var(--ship-red-deep);
+  --journal-fold: transparent;
+  --art-plate: var(--ship-plate);
+  --slice-plate: var(--ship-plate-slice);
+  --art-key: var(--ship-key);
+  --slice-key: var(--ship-key-slice);
+  --art-journal-cover: none;
+
+  --hud-plaque: var(--ship-strip);
+  --slice-hud-plaque: var(--ship-strip-slice);
+  --hud-text: var(--ship-text);
+  --hud-text-edge: var(--ship-black);
+  --hud-warn: var(--ship-red);
+  --hud-line: var(--ship-cream-bright);
+  --hud-map-floor: #6c9583;
+  --hud-map-line: var(--ship-black);
+  --hud-map-own: var(--ship-cream-bright);
+  --hud-map-goal: var(--ship-yellow);
+  --hud-map-guard: var(--ship-red);
+  --hud-guard-mark: var(--ship-red);
+}
+
+/* This game has no multiplayer. */
+#title-multiplayer {
+  display: none;
+}

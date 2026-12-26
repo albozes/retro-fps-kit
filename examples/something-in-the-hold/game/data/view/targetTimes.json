@@ -1,0 +1,10 @@
+{
+  "_": "The target time of each mission in seconds, by mission id and difficulty. A mission without an entry has no target.",
+  "missions": {
+    "ship": {
+      "easy": 300,
+      "normal": 300,
+      "hard": 300
+    }
+  }
+}

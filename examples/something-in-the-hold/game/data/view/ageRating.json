@@ -1,0 +1,5 @@
+{
+  "_": "The age rating of the game: 0, 6, 12, 16 or 18, with the reasons ({ \"de\": ..., \"en\": ... }). null: no label. Some countries ask for a rating of a public game. The maker of the game decides it.",
+  "age": null,
+  "reasons": []
+}

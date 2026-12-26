@@ -15,12 +15,13 @@ Write code comments, commits and docs in short, simple English sentences.
 | `packages/server`, `packages/signal` | The game server, and the room codes on Cloudflare |
 | `tools` | Level, art, sound and check tools. `tools/new/` makes a project |
 | `skills` | What the agent of a game reads. In a skill, `kit/tools/...` is `tools/...` here |
+| `examples` | Finished games, to learn from. A copy: the original has its own repo and a script that writes here. Do not edit it here |
 | `starter` | The grey room. It is `@game/data` in this repo, and `game/` in a new project |
 
 ## Rules
 
-1. Only the engine lies here. Pictures, sounds, notes and tests of a game go into the folder of that game, also when they are temporary or ignored by git. There is no `review/` folder here: `npm run look` writes into a temporary folder.
-2. The kit names no game. A name, a look or a value of one game belongs into that game.
+1. Only the engine lies here, and finished games in `examples/`. Pictures, sounds, notes and tests of a game go into the folder of that game, also when they are temporary or ignored by git. There is no `review/` folder here: `npm run look` writes into a temporary folder.
+2. The engine names no game. A name, a look or a value of one game belongs into that game.
 3. All values are in data files. Code reads abstract actions (move, fire), not keys.
 4. Special rules are modules of a game (`packages/sim/src/module.ts`, `packages/client/src/module.ts`). The engine knows none by name.
 5. Keep it simple. A part that most small first-person games do not need stays out.

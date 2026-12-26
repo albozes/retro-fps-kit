@@ -3,6 +3,7 @@
 //   npx github:albozes/retro-fps-kit [folder]     the same without a copy of this repo
 //   node tools/new/create.mjs [folder]            a new project: the kit in kit/, one grey room in game/
 //   node tools/new/create.mjs --update [folder]   replaces kit/ only. The game does not change. A game without kit/ gets one.
+//   ... --example=<name>                          a finished game from examples/ instead of the grey room
 // Without a folder, it works in the folder where you are.
 // Plain JavaScript: Node does not run TypeScript from node_modules, and `npx` starts this file from there.
 import { createHash } from "node:crypto";
@@ -58,6 +59,10 @@ function pointToSkills() {
 
 const args = process.argv.slice(2);
 const update = args.includes("--update");
+const example = args.find((arg) => arg.startsWith("--example"))?.split("=")[1] ?? (args.includes("--example") ? "" : undefined);
+const examples = readdirSync(join(engine, "examples"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+if (example !== undefined && !examples.includes(example)) fail(`Give the name of an example: ${examples.map((name) => `--example=${name}`).join(", ")}`);
+if (example !== undefined && update) fail("Use --update without --example.");
 const folder = args.find((arg) => !arg.startsWith("--")) ?? ".";
 const project = resolve(folder);
 const kit = join(project, "kit");
@@ -82,14 +87,15 @@ if (update) {
   if (there.length) fail(`The folder ${project} is not empty (${there.slice(0, 3).join(", ")}). Run this in an empty folder, or add the name of a new folder to the command, for example: my-game`);
   mkdirSync(project, { recursive: true });
   copyKit(kit);
-  cpSync(join(engine, "starter"), join(project, "game"), { recursive: true });
+  const source = example ? join(engine, "examples", example) : templates;
+  if (!example) cpSync(join(engine, "starter"), join(project, "game"), { recursive: true });
   const name = basename(project).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "my-game";
-  for (const file of filesOf(templates)) {
+  for (const file of filesOf(source)) {
     // npm leaves out a file with the name .gitignore, so the template has another name.
     const target = join(project, file === "gitignore" ? ".gitignore" : file);
     mkdirSync(dirname(target), { recursive: true });
-    const text = readFileSync(join(templates, file), "utf8").replaceAll("{{name}}", name);
-    writeFileSync(target, text);
+    if (example) cpSync(join(source, file), target);
+    else writeFileSync(target, readFileSync(join(source, file), "utf8").replaceAll("{{name}}", name));
   }
   pointToSkills();
   const versions = JSON.parse(readFileSync(join(engine, "package.json"), "utf8")).devDependencies;
@@ -97,7 +103,7 @@ if (update) {
   const settings = JSON.parse(readFileSync(own, "utf8"));
   settings.devDependencies = Object.fromEntries(Object.keys(settings.devDependencies).map((name) => [name, versions[name]]));
   writeFileSync(own, `${JSON.stringify(settings, null, 2)}\n`);
-  // The browser keeps the settings under this name.
+  // The browser keeps the settings under this name. An example has its own.
   const start = join(project, "game/data/game.json");
   writeFileSync(start, readFileSync(start, "utf8").replace('"storage": "my-game"', `"storage": "${settings.name}"`));
   console.log(`\nThe project is in ${project}.\n\n${project === process.cwd() ? "" : `  cd ${folder}\n`}  npm install\n  npm run dev\n`);

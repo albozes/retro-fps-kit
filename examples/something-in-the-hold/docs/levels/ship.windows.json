@@ -1,0 +1,18 @@
+{
+  "_": "Windows in the hull. game/tools/level.py cuts them out of the grey walls. min and max in meters (x, y, z), through the whole wall. The deck is at y 4.5. bare: the color of lamps that give light without a lamp (starlight, planet light, the glass of the reactor, the reading lamp with its own shape).",
+  "bare": ["#ffd9a1", "#8fb0ff", "#a9d4bc", "#7fe9ff", "#ffc878"],
+  "windows": [
+    { "min": [5.4, 5.5, 13.25], "max": [6.4, 6.75, 14.75] },
+    { "min": [5.4, 5.5, 15.45], "max": [6.4, 6.75, 16.95] },
+    { "min": [8.4, 5.5, 18.875], "max": [9.4, 6.75, 20.375] },
+    { "min": [8.4, 5.5, 20.725], "max": [9.4, 6.75, 22.225] },
+    { "min": [8.4, 5.5, 22.775], "max": [9.4, 6.75, 24.275] },
+    { "min": [8.4, 5.5, 24.625], "max": [9.4, 6.75, 26.125] },
+    { "min": [5.4, 5.5, 31.0], "max": [6.4, 6.75, 32.0] },
+    { "min": [6.9, 5.2, -0.6], "max": [11.1, 8.3, 0.4] },
+    { "min": [11.5, 5.2, -0.6], "max": [15.5, 8.3, 0.4] },
+    { "min": [15.9, 5.2, -0.6], "max": [20.1, 8.3, 0.4] },
+    { "min": [21.5, 5.5, 2.4], "max": [23.5, 7.7, 3.6] },
+    { "min": [5.4, 5.2, 1.0], "max": [6.4, 8.3, 6.0] }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "flow": {
+    "_": "fx_ materials with the property `flow` (texture heights per second). A pattern of short dashes moves over the texture, so water seems to run.",
+    "size": [16, 64],
+    "dashes": 40,
+    "dashLength": [0.06, 0.2],
+    "repeat": [2, 1],
+    "seed": 7
+  },
+  "dust": {
+    "_": "Dust that falls at each hammer hit. Meters and seconds.",
+    "perHit": 26,
+    "max": 400,
+    "lifeSeconds": [1.2, 2.4],
+    "spread": 0.35,
+    "outSpeed": 0.7,
+    "gravity": 1.8,
+    "drag": 1.6,
+    "size": 0.14,
+    "color": "#bfb196",
+    "opacity": 0.8
+  },
+  "actors": { "_": "What people of a level do again and again, by the action of their spawn (view/levelEffects.ts).", "idle": {}, "phaseStep": 0.5 },
+  "pipeSmoke": {
+    "_": "A thin column of smoke over each smoker: one grain per burst, perSecond bursts. above: meters over the bowl.",
+    "perSecond": 7,
+    "above": 0.03,
+    "perHit": 1,
+    "max": 160,
+    "lifeSeconds": [2.6, 4.2],
+    "spread": 0.05,
+    "outSpeed": 0.05,
+    "gravity": -0.07,
+    "drag": 0.35,
+    "size": 0.2,
+    "color": "#a9b8c4",
+    "opacity": 0.2
+  },
+  "fire": {
+    "_": "Fire on FX_ empties with the property fx = \"fire\" (braziers). The flames use art/textures/fx/fire-sheet (2 x 2 tiles, additive). Meters, seconds. rate: flame particles per second at the highest quality tier. minShare: the lowest part of the rate on a tier with fewer particles.",
+    "flames": {
+      "rate": 42,
+      "life": [0.55, 1.0],
+      "speed": [0.7, 1.15],
+      "size": [0.5, 0.75],
+      "shrink": 0.35,
+      "radius": 0.22,
+      "cone": 8,
+      "rise": 1.0,
+      "color": "#fff0c0",
+      "fade": "#d8380c",
+      "alpha": 0.85
+    },
+    "embers": { "rate": 6, "life": [1.0, 1.8], "speed": [0.6, 1.1], "size": [0.04, 0.07], "radius": 0.2, "cone": 25, "rise": 0.4, "color": "#ffc060", "fade": "#ff5010", "alpha": 1 },
+    "minShare": 0.5,
+    "light": {
+      "_": "The LIGHT_ intensity changes by up to depth x flicker, up and down. Each wave: [hertz, weight]. noise: [hertz, weight] pairs of smooth random steps.",
+      "depth": 0.5,
+      "waves": [[0.9, 0.35], [2.3, 0.25], [5.1, 0.12]],
+      "noise": [[9, 0.28]]
+    },
+    "bulb": {
+      "_": "A LIGHT_ with the property loose (0 to 1): an electric lamp with a loose contact. In each window (seconds) comes one burst of 1 to dips short dips with this chance. gap: from dip to dip, at least 0.34, so it never flashes more than 3 times in one second (epilepsy). dip: the length of one dip. tremble: a small unrest at all times.",
+      "window": 5,
+      "chance": 0.8,
+      "dips": 3,
+      "gap": 0.36,
+      "dip": 0.2,
+      "tremble": 0.08
+    }
+  },
+  "motes": {
+    "_": "Dust motes in the air. camera: a box around the camera that wraps. shaft: more motes, brighter, inside each light shaft (a mesh with fx = \"lightshaft\", 1.5 m wide, hanging down from its origin). count: motes at the highest quality tier. minShare: the lowest part of the count on a tier with fewer particles. Meters, seconds.",
+    "camera": {
+      "count": 260,
+      "box": [12, 6, 12],
+      "size": 0.12,
+      "color": "#ffeccc",
+      "alpha": 0.6,
+      "speed": [0.02, 0.07],
+      "rise": [-0.012, 0.006],
+      "edge": 0.3,
+      "near": [0.35, 1.1],
+      "minShare": 0.35
+    },
+    "shaft": {
+      "count": 70,
+      "radius": 0.65,
+      "height": 6,
+      "size": 0.13,
+      "color": "#fff4dc",
+      "alpha": 1,
+      "speed": [0.01, 0.04],
+      "rise": [-0.03, 0.01],
+      "edge": 0.18,
+      "near": [0.35, 1.1],
+      "minShare": 0.5
+    },
+    "wobble": [0.04, 0.25],
+    "twinkle": [0.45, 0.6],
+    "seed": 11
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "_": "The arrival of the hero by car at the start of a mission in single player (cinema/arrival.ts). levels: the scene in cinema/scenes/ and its shot, from and to in seconds of the scene. The teaser uses the same scenes. fadeSeconds: the dip to black between the arrival and the first-person view (#arrival-fade in style.css is a little faster). warmFrames: pictures behind the loading screen before the arrival starts, so the first use of each shader and texture does not show.",
+  "fadeSeconds": 0.25,
+  "warmFrames": 4,
+  "levels": {}
+}

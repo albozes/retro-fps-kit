@@ -1,0 +1,1359 @@
+/* The look of all screens of this game. The colors, fonts and frames are tokens in game/data/theme.css. The idea: DESIGN.md.
+   Glass (dark, light letters) is what the ship tells you. Enamel (cream or orange plate, dark stencil letters) is what you
+   can press. Yellow is the thing that you use now: the focus in a menu, the key in a prompt. */
+
+/* --- Parts --------------------------------------------------------------------------------------------------- */
+
+.plate,
+.action.quiet,
+.bookmark,
+.legal-tabs button,
+.pad-letter {
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-image: var(--ship-plate) var(--ship-plate-slice) fill / 1.05rem;
+  background: none;
+  color: var(--ship-ink);
+  font-family: var(--font-stencil);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.plate,
+.action.quiet {
+  min-height: 3.1rem;
+  padding: 0.5rem 1.5rem;
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+/* The first thing to do on a screen, and the open page. */
+.plate.main,
+#missions .plate,
+#play,
+#settings-back,
+#resume-hint,
+.bookmark[aria-selected="true"],
+.legal-tabs button[aria-pressed="true"] {
+  border-image-source: var(--ship-plate-main);
+  color: var(--ship-cream-bright);
+}
+
+#front:not([data-pointer]) button.plate:focus-visible,
+:is(#menu, #lobby, #results) :is(button.plate, .action.quiet, .bookmark):focus-visible,
+.legal-tabs button:focus-visible,
+#pad-keyboard .pad-letter:is(:hover, :focus-visible) {
+  outline: none;
+  border-image-source: var(--ship-plate-focus);
+  background: none;
+  color: var(--ship-ink);
+  filter: none;
+}
+
+button.plate:hover:not(:disabled, [aria-disabled="true"]) {
+  filter: none;
+}
+
+/* A finger leaves no hover behind. The open page stays orange. */
+@media (hover: hover) {
+  :is(button.plate, .action.quiet, .bookmark, .legal-tabs button):not(:disabled, [aria-disabled="true"], [aria-selected="true"], [aria-pressed="true"]):hover {
+    border-image-source: var(--ship-plate-focus);
+    color: var(--ship-ink);
+    filter: none;
+  }
+}
+
+button.plate:active:not(:disabled, [aria-disabled="true"]),
+.action.quiet:active {
+  translate: 0 0.12rem;
+}
+
+button.plate:is(:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  filter: saturate(0.35) brightness(0.62);
+}
+
+.key,
+.use-prompt kbd,
+.supplies kbd,
+.special-call kbd {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9em;
+  height: 1.75em;
+  padding: 0 0.45em;
+  border: 0 solid transparent;
+  border-radius: 0;
+  border-image: var(--ship-key) var(--ship-key-slice) fill / 0.6em;
+  color: var(--ship-ink);
+  font-family: var(--font-text);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+.ship-title,
+.journal h1 {
+  margin: 0;
+  color: var(--ship-cream);
+  font-family: var(--font-stencil);
+  font-size: clamp(2rem, 7vh, 4rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+* {
+  scrollbar-color: var(--ship-line) transparent;
+  scrollbar-width: thin;
+}
+
+/* --- Title and mission --------------------------------------------------------------------------------------- */
+
+.front-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 50%;
+}
+
+/* The left side is dark, so the name and the plates stand clear of the picture. */
+.ship-screen {
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--ship-black) 78%, transparent), transparent 24%),
+    linear-gradient(to right, color-mix(in srgb, var(--ship-black) 90%, transparent), color-mix(in srgb, var(--ship-black) 68%, transparent) 34%, transparent 66%);
+}
+
+.ship-screen {
+  --edge: max(5vw, env(safe-area-inset-left));
+  align-content: center;
+  justify-items: start;
+  gap: clamp(1.1rem, 4vh, 2.6rem);
+  padding: 1.6rem var(--edge) 4.6rem;
+}
+
+/* Three lines of one width, like the name on a hull. The first line gives the width. */
+.ship-name {
+  --letters: min(12.4vh, 7.4vw);
+  display: grid;
+  justify-items: stretch;
+  width: max-content;
+  margin: 0;
+  color: var(--ship-cream);
+  font-family: var(--font-stencil);
+  font-size: var(--letters);
+  font-weight: 400;
+  line-height: 0.74;
+  text-shadow: 0 0.03em 0.12em var(--shadow);
+}
+
+.name-something {
+  font-size: 0.92em;
+}
+
+.name-in {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5em;
+  margin-block: 0.5em 0.44em;
+  font-size: 0.4em;
+}
+
+.name-in b {
+  font-weight: 400;
+}
+
+.name-in::before,
+.name-in::after {
+  content: "";
+  height: 0.2em;
+  background: #ae4814;
+}
+
+.name-hold i {
+  font-style: normal;
+}
+
+.name-hold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.8em;
+}
+
+.porthole {
+  width: 0.8em;
+  height: 0.8em;
+  filter: drop-shadow(0 0.03em 0.06em var(--shadow));
+}
+
+/* The visitor looks around and blinks. It is the only thing that moves on the title. */
+.visitor {
+  animation: visitor-peek 17s var(--ease-in-out) infinite;
+}
+
+.eyes {
+  animation: visitor-look 17s var(--ease-in-out) infinite;
+}
+
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: visitor-blink 5.7s linear infinite;
+}
+
+@keyframes visitor-peek {
+  0%,
+  56%,
+  100% {
+    transform: none;
+  }
+  64%,
+  78% {
+    transform: translateY(66px);
+  }
+  88% {
+    transform: translateY(30px);
+  }
+}
+
+@keyframes visitor-look {
+  0%,
+  12%,
+  100% {
+    transform: none;
+  }
+  18%,
+  30% {
+    transform: translate(6px, 1px);
+  }
+  37%,
+  50% {
+    transform: translate(-6px, 2px);
+  }
+  56% {
+    transform: none;
+  }
+}
+
+@keyframes visitor-blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+  97.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+.ship-choices,
+.ship-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.ship-choices {
+  width: 17rem;
+}
+
+#missions .plate {
+  min-height: 3.9rem;
+  font-size: 1.75rem;
+}
+
+.ship-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.ship-row .plate {
+  min-width: 10.5rem;
+}
+
+.ship-status {
+  margin: 0;
+  color: var(--ship-text);
+  font-weight: 600;
+}
+
+.ship-status:empty {
+  display: none;
+}
+
+.ship-brief {
+  box-sizing: border-box;
+  width: min(31rem, 100%);
+  padding: 1.5rem 1.8rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-strip) var(--ship-strip-slice) fill / 1rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ship-brief p {
+  margin: 0;
+}
+
+#mission-times {
+  margin-top: 0.7rem;
+  color: var(--ship-amber);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Small print of the menus --------------------------------------------------------------------------------- */
+
+.legal-mark,
+.ai-mark,
+.age-number {
+  box-sizing: border-box;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 0 solid transparent;
+  border-radius: 0;
+  border-image: var(--ship-key) var(--ship-key-slice) fill / 0.8rem;
+  background: none;
+  color: var(--ship-ink);
+  font: 700 1.1rem / 1 var(--font-text);
+}
+
+.ai-mark {
+  font-size: 0.95rem;
+}
+
+#legal-button:is(:hover, :focus-visible) .legal-mark,
+.ai-label:is(:hover, :focus-visible) .ai-mark {
+  border-image-source: var(--ship-key-use);
+  box-shadow: none;
+  color: var(--ship-ink);
+}
+
+.ai-label {
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+/* --- Pause and settings --------------------------------------------------------------------------------------- */
+
+:is(#menu, #lobby) {
+  --bookmark-reach: 0rem;
+  background: color-mix(in srgb, var(--ship-black) 74%, transparent);
+}
+
+/* Over the title there is no game behind the sheet. */
+body:has(#front:not([hidden])) #menu {
+  background: color-mix(in srgb, var(--ship-black) 88%, transparent);
+}
+
+.journal {
+  grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+  gap: 1rem;
+  width: min(62rem, 100%);
+  padding: 0;
+  color-scheme: dark;
+  accent-color: var(--ship-amber);
+}
+
+.journal-page::after {
+  content: none;
+}
+
+.journal-left {
+  align-self: start;
+  gap: 1.3rem;
+  padding: 2.4rem 1.9rem 2.2rem;
+  border-image: var(--ship-panel) var(--ship-panel-slice) fill / 3.6rem;
+}
+
+.journal-left h1 {
+  padding-inline: 0.5rem;
+  color: var(--ship-ink);
+  font-size: 2.5rem;
+}
+
+.sheet-actions {
+  gap: 0.7rem;
+}
+
+/* A cream plate on the cream panel needs a dark bed. The plate has its own dark edge. */
+.journal-left .action {
+  width: 100%;
+  padding-inline: 0.8rem;
+}
+
+#status {
+  padding-inline: 0.5rem;
+  color: var(--ship-ink-soft);
+  font-weight: 600;
+}
+
+#status:empty {
+  display: none;
+}
+
+.journal-right {
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 2.1rem 2.3rem 2.2rem;
+  border-image: var(--ship-screen) var(--ship-screen-slice) fill / 2.6rem;
+}
+
+.bookmarks {
+  position: static;
+  z-index: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.bookmark,
+.bookmark[data-color] {
+  width: auto;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.6rem;
+  border-image-width: 0.85rem;
+  color: var(--ship-ink);
+  font: 400 1.05rem / 1.1 var(--font-stencil);
+  letter-spacing: 0.02em;
+  text-align: center;
+  filter: none;
+  transform: none;
+  transition: none;
+}
+
+.bookmark[aria-selected="true"]:not(:focus-visible) {
+  color: var(--ship-cream-bright);
+}
+
+.journal .bookmark:is(:hover, :focus-visible) {
+  filter: none;
+}
+
+/* The controller buttons that change the page stand at both ends of the row. */
+body[data-pad] .bookmarks {
+  grid-template-columns: auto repeat(4, minmax(0, 1fr)) auto;
+  align-items: center;
+}
+
+body[data-pad] .bookmark-keys {
+  display: contents;
+}
+
+.bookmark-keys .key {
+  font-size: 0.95rem;
+}
+
+.bookmark-keys .key:first-child {
+  order: -1;
+}
+
+.journal-entry {
+  grid-area: 2 / 1;
+}
+
+.journal h2 {
+  margin-bottom: 0.8rem;
+  color: var(--ship-amber);
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The tab above names the page already. The heading stays for screen readers. */
+.journal-entry > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.journal :is(th, td) {
+  padding-block: 0.2rem;
+  line-height: 1.3;
+}
+
+.journal thead th {
+  color: var(--ship-amber);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.journal tbody td {
+  color: var(--ship-text-soft);
+}
+
+.settings {
+  grid-template-columns: minmax(9rem, auto) minmax(0, 1fr) 3.4rem;
+  gap: 0.75rem 1.2rem;
+  font-weight: 600;
+}
+
+.settings select,
+.lobby-setup select {
+  --arrow: var(--ship-amber);
+  appearance: none;
+  min-height: 2.4rem;
+  padding: 0.3rem 2.2rem 0.3rem 0.9rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-strip) var(--ship-strip-slice) / 0.75rem;
+  color: var(--ship-text);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--arrow) 50%) calc(100% - 1.25rem) 52% / 0.4rem 0.4rem no-repeat,
+    linear-gradient(135deg, var(--arrow) 50%, transparent 50%) calc(100% - 0.85rem) 52% / 0.4rem 0.4rem no-repeat;
+  cursor: pointer;
+}
+
+.settings option {
+  background: var(--ship-glass);
+  color: var(--ship-text);
+}
+
+/* The picture gives only the line. The background is cut at the same corners. */
+.settings select {
+  background-color: var(--ship-black);
+  clip-path: polygon(0.52rem 0, calc(100% - 0.52rem) 0, 100% 0.52rem, 100% calc(100% - 0.52rem), calc(100% - 0.52rem) 100%, 0.52rem 100%, 0 calc(100% - 0.52rem), 0 0.52rem);
+}
+
+.settings select:is(:hover, :focus-visible) {
+  --arrow: var(--ship-ink);
+  outline: none;
+  background-color: var(--ship-yellow);
+  color: var(--ship-ink);
+}
+
+.settings input[type="range"] {
+  appearance: none;
+  height: 1.7rem;
+  background: none;
+  cursor: pointer;
+}
+
+.settings input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border: 0.1rem solid var(--ship-line);
+  background: var(--ship-black);
+}
+
+.settings input[type="range"]::-moz-range-track {
+  height: 0.35rem;
+  border: 0.1rem solid var(--ship-line);
+  background: var(--ship-black);
+}
+
+.settings input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.1rem;
+  height: 1.6rem;
+  margin-top: -0.65rem;
+  border: 0;
+  background: var(--ship-cream);
+  clip-path: polygon(28% 0, 72% 0, 100% 20%, 100% 80%, 72% 100%, 28% 100%, 0 80%, 0 20%);
+}
+
+.settings input[type="range"]::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--ship-cream);
+  clip-path: polygon(28% 0, 72% 0, 100% 20%, 100% 80%, 72% 100%, 28% 100%, 0 80%, 0 20%);
+}
+
+.settings input[type="range"]:is(:hover, :focus-visible) {
+  outline: none;
+}
+
+.settings input[type="range"]:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  background: var(--ship-yellow);
+}
+
+.settings input[type="range"]:is(:hover, :focus-visible)::-moz-range-thumb {
+  background: var(--ship-yellow);
+}
+
+.settings input[type="range"]:focus-visible::-webkit-slider-runnable-track {
+  border-color: var(--ship-yellow);
+}
+
+.settings input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  width: 1.7rem;
+  height: 1.7rem;
+  background: var(--ship-line);
+  clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+  cursor: pointer;
+}
+
+.settings input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  inset: 0.12rem;
+  background: var(--ship-black);
+  clip-path: inherit;
+}
+
+.settings input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  inset: 0.42rem;
+  background: var(--ship-amber);
+  clip-path: inherit;
+}
+
+.settings input[type="checkbox"]:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--ship-yellow);
+}
+
+output {
+  color: var(--ship-amber);
+}
+
+/* The game stands still behind the sheet. Its values would only disturb. */
+body:has(#menu:not([hidden])) #hud {
+  visibility: hidden;
+}
+
+/* "Click to play" */
+#resume-hint {
+  min-height: 3.6rem;
+  padding-inline: 2.2rem;
+  font-size: 1.6rem;
+}
+
+/* The bar of the controller buttons. The menus end above it. */
+#pad-hints {
+  gap: 0.2rem 1.8rem;
+  padding: 0.55rem 1.6rem;
+  margin-bottom: max(0.7rem, env(safe-area-inset-bottom));
+  border: 0 solid transparent;
+  border-image: var(--ship-strip) var(--ship-strip-slice) fill / 0.9rem;
+}
+
+.hint {
+  color: var(--ship-text);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pad-directions svg {
+  fill: var(--ship-cream);
+}
+
+/* --- Legal ---------------------------------------------------------------------------------------------------- */
+
+#legal {
+  padding: 2rem 2.2rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-screen) var(--ship-screen-slice) fill / 2.6rem;
+  background: none;
+}
+
+#legal h2 {
+  color: var(--ship-cream);
+  font-family: var(--font-stencil);
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.legal-tabs button {
+  min-height: var(--tap, 2.4rem);
+  padding: 0.2rem 1.1rem;
+  border-image-width: 0.8rem;
+  font-size: 1rem;
+}
+
+.legal-tabs button[aria-pressed="true"] {
+  background: none;
+}
+
+.legal-tabs button[aria-pressed="true"]:not(:focus-visible) {
+  color: var(--ship-cream-bright);
+}
+
+#legal-body {
+  font-weight: 500;
+}
+
+#legal-body pre {
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+#legal-body h3 {
+  color: var(--ship-amber);
+}
+
+#legal-body a {
+  color: var(--ship-amber);
+  text-underline-offset: 0.2em;
+}
+
+/* --- Loading -------------------------------------------------------------------------------------------------- */
+
+.loading-photo {
+  filter: brightness(0.85);
+}
+
+.loading-photos::after {
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--ship-black) 88%, transparent), transparent 45%),
+    linear-gradient(to right, color-mix(in srgb, var(--ship-black) 72%, transparent), transparent 70%);
+}
+
+.briefing {
+  inset: auto auto calc(clamp(1.6rem, 7vh, 4rem) + 1.9rem) max(5vw, env(safe-area-inset-left));
+  display: block;
+  width: min(33rem, 100% - 10vw);
+  margin: 0;
+  padding: 1.7rem 2rem 1.8rem;
+  border-image: var(--ship-screen) var(--ship-screen-slice) fill / 2.2rem;
+  filter: none;
+  color: var(--ship-text);
+  rotate: none;
+}
+
+.briefing-text {
+  margin: 0;
+  text-align: left;
+}
+
+.briefing h2 {
+  color: var(--ship-cream);
+  font-family: var(--font-stencil);
+  font-size: 1.9rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.briefing :is(.briefing-goal, .briefing-note) {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.briefing-note:empty {
+  display: none;
+}
+
+/* Twenty small lamps. They light up from left to right. */
+.loading-bar {
+  bottom: clamp(1.6rem, 7vh, 4rem);
+  left: max(5vw, env(safe-area-inset-left));
+  width: min(33rem, 100% - 10vw);
+  height: 0.85rem;
+  translate: none;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ship-line) 45%, transparent);
+  box-shadow: none;
+  -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(5% - 0.25rem), transparent calc(5% - 0.25rem) 5%);
+  mask: repeating-linear-gradient(to right, #000 0 calc(5% - 0.25rem), transparent calc(5% - 0.25rem) 5%);
+}
+
+.loading-fill {
+  background: var(--ship-amber);
+  box-shadow: none;
+}
+
+/* --- In the game ---------------------------------------------------------------------------------------------- */
+
+.plaque,
+.ammo-count {
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0.06rem 0.15rem var(--ship-black);
+}
+
+.plaque {
+  border-image-width: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+#crosshair {
+  width: 1.7rem;
+}
+
+/* The map: a small screen with cut corners, the count is its lower edge. */
+.guard-finder {
+  --map-size: 10.5rem;
+  --map-cut: 1.05rem;
+}
+
+.map-frame {
+  position: relative;
+  padding: 0.35rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-strip) var(--ship-strip-slice) fill / 1.5rem;
+  background: none;
+  filter: none;
+}
+
+#mini-map {
+  clip-path: polygon(var(--map-cut) 0, calc(100% - var(--map-cut)) 0, 100% var(--map-cut), 100% calc(100% - var(--map-cut)), calc(100% - var(--map-cut)) 100%, var(--map-cut) 100%, 0 calc(100% - var(--map-cut)), 0 var(--map-cut));
+}
+
+.guard-count {
+  min-width: 78%;
+  margin-top: -0.15rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 1.05rem;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.objective {
+  margin-top: 0;
+  padding: 0.6rem 1.4rem;
+  font-size: 1.2rem;
+}
+
+.objective[data-done="true"] {
+  opacity: 1;
+}
+
+/* A countdown is the one number that the player must see from the corner of the eye. */
+.objective[data-countdown] {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+}
+
+.objective b {
+  min-width: 1.2em;
+  color: var(--ship-amber);
+  font-size: 2.1em;
+  font-weight: 700;
+  line-height: 0.8;
+  text-align: center;
+}
+
+.notice {
+  padding: 0.6rem 1.5rem;
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.use-prompt {
+  padding: 0.5rem 1.2rem;
+  font-size: 1.3rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.use-prompt:has(kbd:not(:empty)) {
+  padding-left: 0.6rem;
+}
+
+.use-prompt kbd {
+  border-image-source: var(--ship-key-use);
+}
+
+/* The work at a machine: a bar inside the lower edge of the prompt. */
+.use-prompt[data-part] {
+  min-width: 17rem;
+  justify-content: center;
+  padding-bottom: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.use-prompt[data-part]::before,
+.use-prompt[data-part]::after {
+  content: "";
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.6rem;
+  left: 1.1rem;
+  height: 0.45rem;
+  background: color-mix(in srgb, var(--ship-line) 55%, transparent);
+}
+
+.use-prompt[data-part]::after {
+  background: var(--ship-amber);
+  transform: scaleX(var(--part));
+  transform-origin: left;
+}
+
+/* Lower left: the body. A cross, the health, and the kits that the player keeps. */
+.health {
+  --bar: 11rem;
+  box-sizing: border-box;
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  left: max(1.25rem, env(safe-area-inset-left));
+  width: calc(var(--bar) + 3.4rem);
+  height: 2.2rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-strip) var(--ship-strip-slice) fill / 0.75rem;
+  background: none;
+}
+
+.health::before {
+  content: "";
+  position: absolute;
+  top: 0.6rem;
+  left: 0.8rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--ship-text);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
+
+/* A dark bed under the bar, so the lost part shows too. */
+.health::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.7rem 0.95rem 0.7rem 2.3rem;
+  background: color-mix(in srgb, var(--ship-line) 60%, transparent);
+}
+
+.health-fill {
+  inset: 0.7rem 0.95rem 0.7rem 2.3rem;
+  background: var(--ship-text);
+  transition: transform 160ms var(--ease-out);
+}
+
+.health-mark {
+  inset-block: 0.5rem;
+  left: calc(2.3rem + var(--back-to, 0) * (100% - 3.25rem));
+  width: 0.16rem;
+  background: var(--ship-amber);
+}
+
+.health[data-low="true"]::before {
+  background: var(--ship-red);
+}
+
+.supplies {
+  bottom: calc(max(1.1rem, env(safe-area-inset-bottom)) + 2.5rem);
+  left: max(1.25rem, env(safe-area-inset-left));
+  translate: none;
+  padding: 0.3rem 1rem 0.3rem 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.supplies:not([data-useful="true"]) {
+  color: var(--ship-text-soft);
+}
+
+.supplies[data-useful="true"] kbd {
+  border-image-source: var(--ship-key-use);
+}
+
+/* Lower right: the hands. The slots stay at their place, the rounds stand above them. */
+.tools {
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  grid-auto-flow: column;
+  gap: 0.3rem;
+}
+
+.tools li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.7rem;
+  padding: 0 0.7rem 0 0.6rem;
+  color: var(--ship-text-soft);
+  font-size: 0.95rem;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.tools li::before {
+  margin: 0;
+}
+
+.tools li::after {
+  content: "";
+  width: 3.5rem;
+  height: 1.7rem;
+  background: currentcolor;
+  -webkit-mask: var(--tool) center / contain no-repeat;
+  mask: var(--tool) center / contain no-repeat;
+  opacity: 0.75;
+}
+
+.tools li[data-tool="wrench"] {
+  --tool: url("../../assets/ui/tool-wrench.webp");
+}
+
+.tools li[data-tool="stun"] {
+  --tool: url("../../assets/ui/tool-stun.webp");
+}
+
+.tools li[data-tool="shell"] {
+  --tool: url("../../assets/ui/tool-shell.webp");
+}
+
+.tools li[data-tool="hands"] {
+  --tool: none;
+}
+
+/* The tool in the hand: light glass. */
+.tools li[aria-current="true"] {
+  border-image: var(--ship-key) var(--ship-key-slice) fill / 0.8rem;
+  color: var(--ship-ink);
+  text-shadow: none;
+}
+
+.tools li[aria-current="true"]::after {
+  opacity: 1;
+}
+
+/* Only a screen reader needs the name. */
+.tool-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ammo {
+  bottom: calc(max(1.1rem, env(safe-area-inset-bottom)) + 3rem);
+  padding: 0.35rem 1.1rem 0.4rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-strip) var(--ship-strip-slice) fill / 0.75rem;
+}
+
+/* One tool alone has no slots. */
+body:not([data-touch]) #hud:has(#tools[hidden]) .ammo {
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+}
+
+.ammo-icon {
+  display: none;
+}
+
+.ammo-count {
+  display: flex;
+  align-items: baseline;
+  font-size: 3.1rem;
+  font-weight: 700;
+  line-height: 0.95;
+}
+
+.ammo-size {
+  color: var(--ship-text-soft);
+  font-size: 1.35rem;
+  letter-spacing: 0;
+}
+
+/* The health bar gives the number, so the red edge leaves the middle of the picture free. */
+#wounded {
+  background: radial-gradient(ellipse, transparent 46%, var(--damage) 118%);
+}
+
+/* A short arc that points at the shooter. */
+#damage-direction {
+  border-top-width: 1.8vmin;
+  border-top-color: var(--ship-red);
+  filter: none;
+  -webkit-mask: conic-gradient(from -30deg, #000 60deg, transparent 0);
+  mask: conic-gradient(from -30deg, #000 60deg, transparent 0);
+}
+
+/* The player is down: the picture goes out like a screen without power. */
+#hud[data-down]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ship-black) 84%, transparent);
+  animation: ship-out 0.7s var(--ease-out);
+}
+
+#hud[data-down] :is(#crosshair, #ammo-box, #tools, #supplies, #health, #use-prompt, #marker, #guard-finder) {
+  visibility: hidden;
+}
+
+#hud[data-down] .notice {
+  top: 44%;
+  border-image: none;
+  color: var(--ship-cream);
+  font-family: var(--font-stencil);
+  font-size: clamp(2.4rem, 9vh, 5rem);
+  font-weight: 400;
+}
+
+@keyframes ship-out {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- The end -------------------------------------------------------------------------------------------------- */
+
+#results.ship-end {
+  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 25rem);
+  gap: 3vw;
+  align-content: center;
+  align-items: center;
+  padding-inline: max(5vw, env(safe-area-inset-left)) max(5vw, env(safe-area-inset-right));
+  background: var(--ship-black) var(--ship-stars) center / 60rem;
+}
+
+/* The last look, in the frame of a window of the ship. */
+.ship-photo {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 120vh);
+  box-sizing: border-box;
+  padding: 1rem;
+  border: 0 solid transparent;
+  border-image: var(--ship-screen) var(--ship-screen-slice) fill / 2.6rem;
+}
+
+.ship-photo canvas {
+  --cut: 1rem;
+  display: block;
+  width: 100%;
+  max-height: none;
+  height: auto;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+
+.ship-report {
+  /* No star behind the letters. */
+  background: var(--ship-black);
+  box-shadow: 0 0 1.5rem 1.5rem var(--ship-black);
+  display: grid;
+  gap: 1.3rem;
+  min-width: 0;
+}
+
+.ship-record {
+  margin: -0.5rem 0 0;
+  color: var(--ship-amber);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.ship-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.ship-facts :is(dt, dd) {
+  margin: 0;
+  padding: 0.4rem 0;
+  border-bottom: 0.06rem solid var(--rule-on-paper-soft);
+}
+
+.ship-facts dt {
+  color: var(--ship-text-soft);
+}
+
+.ship-facts dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* --- Touch ---------------------------------------------------------------------------------------------------- */
+
+.touch-button {
+  border: 0 solid transparent;
+  border-radius: 0;
+  border-image: var(--ship-strip) var(--ship-strip-slice) fill / 1.2rem;
+  background: none;
+  color: var(--ship-cream-bright);
+  font: 600 1rem / 1 var(--font-text);
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.82;
+}
+
+.touch-button[data-held] {
+  border-image: var(--ship-key-use) var(--ship-key-slice) fill / 1.2rem;
+  background: none;
+  color: var(--ship-ink);
+}
+
+.touch-fire {
+  font-size: 1.25rem;
+}
+
+/* A thing to use now is yellow, also here. */
+.touch-prompt {
+  border-image: var(--ship-plate-focus) var(--ship-plate-slice) fill / 1.05rem;
+  color: var(--ship-ink);
+  font-size: 1.15rem;
+  opacity: 1;
+}
+
+.touch-stick,
+.touch-knob {
+  border-color: var(--ship-line);
+}
+
+body[data-touch] .guard-finder {
+  --map-size: 8.4rem;
+  --map-cut: 0.85rem;
+}
+
+/* The body stands below the map: the thumb needs the lower left corner. */
+body[data-touch] .health {
+  --bar: 9rem;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 11rem);
+  bottom: auto;
+  left: max(1.1rem, env(safe-area-inset-left));
+  width: calc(var(--bar) + 3.4rem);
+}
+
+/* The Heal button says it. */
+body[data-touch] .supplies {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 13.4rem);
+  bottom: auto;
+  left: max(1.1rem, env(safe-area-inset-left));
+  padding-left: 0.9rem;
+}
+
+body[data-touch] .supplies kbd {
+  display: none;
+}
+
+body[data-touch] .tools {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 4.1rem);
+  bottom: auto;
+}
+
+body[data-touch] .ammo {
+  bottom: auto;
+}
+
+body[data-touch] :is(.plate, .action.quiet) {
+  min-height: var(--tap);
+}
+
+/* Nobody to steer. */
+body:has(#hud[data-down]) .touch-button:not(.touch-pause) {
+  visibility: hidden;
+}
+
+/* A phone held sideways. */
+@media (max-height: 480px) {
+  .ship-screen {
+    gap: 0.9rem;
+    padding-bottom: 3.6rem;
+  }
+
+  .ship-name {
+    --letters: min(13vh, 7vw);
+  }
+
+  #title-screen .ship-choices {
+    grid-auto-flow: column;
+    width: 26rem;
+    grid-auto-columns: 1fr;
+  }
+
+  #missions .plate {
+    min-height: 3.1rem;
+    font-size: 1.4rem;
+  }
+
+  .ship-brief {
+    padding: 0.9rem 1.3rem;
+    font-size: 1.15rem;
+  }
+
+  .journal {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .journal-left {
+    gap: 0.8rem;
+    padding: 1.5rem 1.2rem;
+    border-image-width: 2.8rem;
+  }
+
+  .journal-left h1 {
+    font-size: 1.9rem;
+  }
+
+
+  .journal-right {
+    padding: 1.3rem 1.5rem;
+    border-image-width: 1.8rem;
+  }
+
+  .bookmarks {
+    margin-bottom: 0.9rem;
+  }
+
+  .briefing {
+    padding: 1.1rem 1.5rem 1.2rem;
+    border-image-width: 1.6rem;
+  }
+
+  .ship-report {
+    gap: 0.7rem;
+  }
+
+  .ship-facts :is(dt, dd) {
+    padding-block: 0.15rem;
+  }
+
+  .ship-row .plate {
+    min-width: 8rem;
+  }
+
+  .ship-photo {
+    padding: 0.7rem;
+    border-image-width: 1.8rem;
+  }
+}
+
+/* A narrow window: one column. */
+@media (width < 46rem) {
+  #results.ship-end,
+  .journal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #results.ship-end {
+    overflow: auto;
+  }
+
+  .bookmarks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visitor,
+  .eyes,
+  .eye,
+  #hud[data-down]::before {
+    animation: none;
+  }
+
+  .health-fill {
+    transition: none;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "_": "People who stand in a level and do not fight (Level.npcs, packages/sim/src/npcs.ts). bodyRadius, bodyHeight: the body that a shot of a player does not hit. solidMeters: a player cannot walk nearer to the middle of a solid person. In meters. A person can have its own values.",
+  "bodyRadius": 0.3,
+  "bodyHeight": 1.8,
+  "solidMeters": 0.6
+}

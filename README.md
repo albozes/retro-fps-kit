@@ -6,9 +6,23 @@ You describe what you want. Your coding agent builds it: a first-person game wit
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 24 or later, a coding agent, and [Blender](https://www.blender.org). Your agent builds the 3D models with it.
+### 1. Install these programs
 
-Open an empty folder with your agent and give it this text:
+- **A coding agent that runs on your computer**, for example Claude Code, Codex or Cursor. A chat in the browser cannot do it. The kit is tested with Claude Code.
+- **[Node.js](https://nodejs.org) 24 or later.** It runs the kit.
+- **[Git](https://git-scm.com).** It downloads the kit.
+- **[Python](https://www.python.org) 3.** It builds the levels.
+- **[Blender](https://www.blender.org).** Your agent builds the 3D models with it. For this, Blender needs an MCP add-on, and your agent must be connected to it. Ask your agent to help you with that. The grey room works without it.
+
+Your agent can check what is missing and help you to install it.
+
+Optional: `ffmpeg` for own sounds, and an image and 3D generator for finished art. Magnific is tested and works. Such services cost money.
+
+### 2. Start your agent in an empty folder
+
+Make a new folder and open it with your agent. The game goes into this folder.
+
+### 3. Give it this text
 
 ```text
 I want to make a game with the Retro FPS Kit (https://github.com/albozes/retro-fps-kit).
@@ -20,7 +34,11 @@ I want to make a game with the Retro FPS Kit (https://github.com/albozes/retro-f
 I will then describe what game I want.
 ```
 
-Or do it yourself:
+Your agent asks if it may run commands. Allow it. Then a grey room opens in your browser: repair the machine, open the door, beat the two opponents. Now tell your agent your idea. It changes the grey room into your game, step by step, and you try each step in the browser.
+
+The next day: open the same folder with your agent and tell it to start the game.
+
+Or do it without an agent first:
 
 ```sh
 mkdir my-game && cd my-game
@@ -29,8 +47,6 @@ npm install
 npm run dev
 ```
 
-A grey room opens. Repair the machine, open the door, beat the two opponents. Then open the folder with your agent and tell it your idea.
-
 ## What is in it
 
 - **Rules:** movement, weapons, tools, doors, machines, goals, enemies, checkpoints, difficulty, co-op and versus. All values are data.
@@ -38,8 +54,7 @@ A grey room opens. Repair the machine, open the door, beat the two opponents. Th
 - **Tools:** levels from a text plan, checks, pictures without a window, Blender scripts for people, weapons and level art.
 - **Skills:** the instructions that your agent reads. They start in [skills/README.md](skills/README.md).
 - **A plain grey person** with a skeleton and moves (CC0).
-
-Image and 3D generators are optional. Magnific is tested and works.
+- **A finished game:** [Something in the Hold](examples/something-in-the-hold/README.md), with its level, models, textures, music and rules. Its sound effects are not here, for reasons of license. To run it: `npx github:albozes/retro-fps-kit --example=something-in-the-hold` in an empty folder.
 
 ## Update a game
 

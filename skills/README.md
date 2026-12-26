@@ -48,6 +48,8 @@ Read the skill before you start such a task. Each one is `kit/skills/<name>/SKIL
 | `make-art` | Textures, props, weapon models, skies, level parts. Blender and image generation |
 | `make-sound` | Sound effects, voices, music |
 
+A finished game to learn from is in the repo of the kit: https://github.com/albozes/retro-fps-kit/tree/main/examples. Look there when you want to see how a whole level, a camera moment or an own rule was made. Do not copy its story or its look.
+
 ## How to work with the person
 
 1. The person decides how things look, sound and feel, and all names. Ask before you decide such a thing. Show pictures, not descriptions.

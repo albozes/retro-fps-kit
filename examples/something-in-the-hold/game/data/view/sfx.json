@@ -1,0 +1,92 @@
+{
+  "defaultVolume": 0.8,
+  "weapons": {
+    "default": { "shot": "blaster-shot", "reload": "blaster-reload" },
+    "stun": { "shot": "stun-shot", "reload": "stun-reload" },
+    "shell": { "shot": "shell-shot", "reload": "shell-reload" },
+    "wrench": { "work": { "group": "wrench-repair", "everySeconds": 0.95, "volume": 0.8 } }
+  },
+  "click": "ui-click",
+  "start": "ui-click",
+  "hover": "ui-click",
+  "page": "ui-click",
+  "confirm": "ui-click",
+  "print": "ui-end",
+  "car": { "group": "car-arrive", "fadeSeconds": 0.3 },
+  "pickup": "weapon-pickup",
+  "crateOpen": "crate-open",
+  "steps": { "_": "The sound group of a step on each surface.", "default": "step", "water": "step-water" },
+  "loops": {
+    "_": "The loops of the world. volume: at full strength. The volume falls beyond fullVolumeMeters and is 0 from silentFromMeters. fadeSeconds: how fast it follows a change. fullSpeed: m/s at which the train is at full volume. waterfall: the falls of ride-level land play the water loop too, and one sounds farther than a fountain. cellMeters: a fall is one place in each cell of this size. searchSeconds: how often the game looks for falls that loaded (view/fallSounds.ts).",
+    "fadeSeconds": 0.4,
+    "water": { "group": "water-running-loop", "volume": 0.3, "fullVolumeMeters": 3, "silentFromMeters": 25 },
+    "waterfall": { "volume": 0.35, "fullVolumeMeters": 25, "silentFromMeters": 120, "cellMeters": 8, "searchSeconds": 1 }
+  },
+  "objects": { "_": "The sounds of doors and machines, for each kind of data/objects.json: use (each press), done (it opens, starts or is repaired), volume.", "kinds": {
+    "cabin_pump": { "use": "lever", "volume": 0.8 },
+    "cabin_door": { "done": "door-open", "volume": 0.7 },
+    "powered_door": { "done": "door-open", "volume": 0.8 },
+    "hatch": { "done": "door-open", "volume": 0.8 },
+    "pod_door": { "done": "door-open", "volume": 0.8 },
+    "reactor": { "done": "reactor-start", "volume": 1 },
+    "pod_start": { "done": "pod-activate", "volume": 1 }
+  } },
+  "melee": { "swing": "melee-swing", "hit": "wrench-hit" },
+  "hitConfirm": { "group": "hit-confirm", "standIn": "ui-tick", "minSeconds": 0.07 },
+  "pending": { "_": "Sound groups without a file yet. They are silent. A game without any sound file is silent as a whole.", "groups": [
+    "blaster-shot", "blaster-reload", "melee-swing", "hit-confirm", "ui-tick", "step-water",
+    "weapon-pickup", "crate-open", "car-arrive", "ui-end"
+  ] },
+  "volumes": {
+    "shot": 0.6,
+    "charge": 0.6,
+    "burst": 0.9,
+    "reload": 0.8,
+    "click": 0.7,
+    "start": 0.9,
+    "hover": 0.22,
+    "page": 0.8,
+    "confirm": 0.6,
+    "step": 0.12,
+    "voice": 0.9,
+    "melee": 1,
+    "hitConfirm": 0.3,
+    "print": 0.7,
+    "car": 0.7,
+    "pickup": 0.7,
+    "crate": 0.7
+  },
+  "confirmDelaySeconds": 0.15,
+  "otherPlayers": { "fullVolumeMeters": 5, "minimumVolume": 0.12 },
+  "voices": {
+    "_": "Who says what (audio/voiceLines.ts). guards: each guard keeps one of these voices. heroes: the voice of each hero. A character without a voice, or without an entry for a line, is silent: nobody borrows the voice of another. An entry is a list of clip groups. `for`: only when the own player is one of these characters.",
+    "guards": [{ "hurt": ["alien-hurt"], "death": ["alien-death"] }],
+    "heroes": {},
+    "pauseSeconds": 1.2,
+    "_rules": "chance is 0 to 1. A line waits for cooldownSeconds of its own kind, and pauseSeconds after each line of its side (guards or heroes). urgent: it does not wait for that pause. delaySeconds: it starts later. maxMeters: only a speaker this near. volume: a factor.",
+    "guardRules": {
+      "spot": { "chance": 0.8, "cooldownSeconds": 7 },
+      "hear": { "chance": 0.8, "cooldownSeconds": 5, "maxMeters": 25 },
+      "lose": { "chance": 0.7, "cooldownSeconds": 12, "maxMeters": 25 },
+      "giveup": { "chance": 0.6, "cooldownSeconds": 15, "maxMeters": 25 },
+      "hide": { "chance": 0.5, "cooldownSeconds": 10, "maxMeters": 25, "urgent": true, "delaySeconds": 0.6 },
+      "taunt": { "chance": 0.35, "cooldownSeconds": 9 },
+      "hurt": { "chance": 1, "cooldownSeconds": 0.3, "urgent": true },
+      "death": { "chance": 1, "cooldownSeconds": 0, "urgent": true }
+    },
+    "heroRules": {
+      "answer": { "chance": 0.35, "cooldownSeconds": 30, "delaySeconds": 1.3 },
+      "fire": { "chance": 0.04, "cooldownSeconds": 40 },
+      "hurt": { "chance": 0.9, "cooldownSeconds": 0.6 },
+      "death": { "chance": 1, "cooldownSeconds": 0, "urgent": true },
+      "kill": { "chance": 0.35, "cooldownSeconds": 12, "delaySeconds": 0.8 },
+      "win": { "chance": 1, "cooldownSeconds": 0, "urgent": true, "delaySeconds": 0.5 },
+      "jump": { "chance": 0.5, "cooldownSeconds": 2, "volume": 0.6 },
+      "land": { "chance": 1, "cooldownSeconds": 2, "volume": 0.6 },
+      "melee": { "chance": 0.7, "cooldownSeconds": 1, "volume": 0.7 },
+      "pickup": { "chance": 0.7, "cooldownSeconds": 30, "delaySeconds": 0.3 }
+    },
+    "_hardLanding": "A normal jump is 0.69 s in the air. A fall this long gives the landing sound.",
+    "hardLandingSeconds": 0.8
+  }
+}

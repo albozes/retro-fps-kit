@@ -1,0 +1,308 @@
+# The freighter. North is the bow. The deck is one story up (6), the lower engine room is the ground (0).
+level ship
+
+area A Cabin roof=yes
+area B Corridor roof=yes
+area C Engine_room roof=yes wall=12
+area D Bridge roof=yes
+area P Escape_pod roof=yes
+area L Locker_bow roof=yes
+area M Locker_port roof=yes
+area K Locker_engine roof=yes
+area N Locker_gallery roof=yes
+
+grid
+.. .. D6 D6 D6 D6 D6 .. .. ..
+.. .. D6 D6 D6 D6 D6 P6 .. ..
+.. .. D6 D6 D6 D6 D6 .. .. ..
+.. .. .. D6 D6 D6 .. .. .. ..
+.. .. B6 B6 B6 .. .. .. .. ..
+.. .. B6 B6 B6 L6 .. .. .. ..
+.. .. .. B6 B6 .. .. .. .. ..
+.. .. .. B6 B6 A6 A6 .. .. ..
+.. .. .. B6 B6 A6 A6 .. .. ..
+.. .. M6 B6 B6 .. .. .. .. ..
+.. .. B6 B6 B6 .. .. .. .. ..
+.. C6 C6 C6 C6 C6 C6 C6 .. ..
+.. C6 C^ C0 C0 C0 C^ C0 .. ..
+N6 C6 C^ C0 C0 C0 C^ C0 .. ..
+.. C6 C0 C0 C0 C0 C0 C0 K0 ..
+.. C6 C0 C0 C0 C0 C0 C0 .. ..
+.. .. C0 C0 C0 C0 C0 .. .. ..
+end
+
+door 4,3 4,4
+door 4,8 5,8
+door 3,10 3,11
+door 4,5 5,5
+door 2,9 3,9
+door 7,14 8,14
+door 0,13 1,13
+door 6,1 7,1
+
+# The first place is beside the bunk: the player gets up there (`wake` in game/data/view/moments.json)
+spawn player 6.2,7.8 w
+spawn player 6.3,8.4 w
+spawn player 5.7,7.6 s
+spawn player 5.7,8.4 w
+
+weapon stun 5.95,7.25 s
+# The wrench lies on the workbench, below the bench lamp
+weapon wrench 4.4167,12.1733 s z=0.98 bare
+
+# First aid kits. Health comes back by itself only to 40 %
+restore medkit 6.3,15.85 n
+restore medkit 1.5,15.4 n
+restore medkit 2.4,10.5 e z=1.1
+restore medkit 5.5,3.4 w
+
+# Charges for the stun tool, on crates and on the chart table. Shells come only from beaten aliens
+ammo charges 3.35,6.8 e z=1.1
+ammo charges 3.6,12.7 s z=1.1
+ammo charges 6.3,14.9 w z=1.1
+ammo charges 4.5,2.6 s z=1.0
+
+# Before the repair. The corridor is empty. The three aliens of the engine room look away from the way in: a player who
+# walks can take each one down from behind
+enemy tide 1.5,12.6 s
+enemy tide 5.8,15.5 s
+enemy tide 3.0,15.4 s
+# After one coupling: out of the locker beside the reactor
+enemy tide 8.4,14.3 w
+enemy tide 8.6,14.7 w
+# After two couplings: from above
+enemy tide 0.4,13.3 e
+enemy tide 0.6,13.7 e
+enemy tide 0.25,13.6 e
+# After three couplings: the power is back, the way to the bridge is not free any more
+enemy tide 2.5,9.5 e
+# The bridge
+enemy elder 4.5,1.3 s
+enemy tide 2.8,2.3 e
+# The last stand: out of the locker beside the bridge door, when the pod starts
+enemy tide 5.35,5.3 w
+enemy tide 5.65,5.7 w
+enemy tide 5.65,5.3 w
+
+# The cabin door is the first sign that the ship runs on emergency power. Only this small door has an emergency pump
+object cabin_pump cabin_pump 5.17,7.85 0.4,0.55,0.9
+object cabin_door cabin_door 5,8.5 0.3,2.25,3.0 needs=cabin_pump
+
+# The couplings have no order. The number of repaired ones opens the lockers
+object reactor reactor 4.5,14.0 2.6,2.6,3 needs=coupling_1,coupling_2,coupling_3
+object coupling coupling_1 4.5,14.55 0.9,0.7,2.0
+object coupling coupling_2 3.95,14.0 0.7,0.9,2.0
+object coupling coupling_3 5.05,14.0 0.7,0.9,2.0
+object powered_door bridge_door 4.5,4 2.25,0.3,3.0 needs=reactor
+object hatch locker_engine 8,14.5 0.3,2.25,3.0 needs=coupling_1,coupling_2,coupling_3 any=1
+object hatch locker_gallery 1,13.5 0.3,2.25,3.0 needs=coupling_1,coupling_2,coupling_3 any=2
+object hatch locker_bow 5,5.5 0.3,2.25,3.0 needs=pod_start
+object hatch locker_port 3,9.5 0.3,2.25,3.0 needs=reactor
+# The last stand: the panel starts the pod, its door opens 30 seconds later, and the bow locker opens at once
+object pod_start pod_start 6.72,2.25 0.5,0.7,1.15 needs=reactor
+object pod_door pod_door 7,1.5 0.3,2.25,3.0 needs=pod_start
+
+goal carry stun Something is on board. Take the stun tool from its chest
+goal done cabin_door Emergency power only. Open the cabin door by hand
+goal done coupling_1,coupling_2,coupling_3 Find a wrench and repair the reactor: {done} of {all} couplings
+goal done pod_start All enemies have been alerted. Get to the escape pod on the bridge
+goal done pod_door The escape pod opens in {seconds} s. Hold out!
+goal reach 1 The escape pod is open. Get in!
+target 7,1 7,1
+
+# Cabin. The look is game/tools/blender/ship_cabin.py. The unseen blocks are its niche, its cut corners and its ceiling
+block bunk 6.6567,7.6667 1.34,2.0,0.7 color=#6b7f86
+block cabin_desk 5.35,7.2267 1.6,0.85,0.82 color=#8a6f52
+block wardrobe 6.5667,8.49 0.4,1.0,2.12 color=#b9b39c
+block cabin_niche_n 6.675,7.2083 1.45,0.75,3.3 invisible
+block cabin_niche_s 6.675,8.075 1.45,0.45,3.3 invisible
+block cabin_niche_top 6.675,7.6667 1.45,2.0,1.42 z=1.88 invisible
+block cabin_east 6.775,8.5333 0.85,2.3,3.3 invisible
+block cabin_corner_mid 6.5804,8.103 0.85,0.4,3.3 135 invisible
+block cabin_corner_ne 6.3804,7.1363 0.85,0.4,3.3 135 invisible
+block cabin_corner_se 6.5888,8.872 0.78,0.4,3.3 45 invisible
+block cabin_ceiling 6,8 5.5,5.5,0.2 z=3.3 invisible
+
+# Corridor: cover and traces
+block crates_bow 2.45,4.6 1.2,1.4,1.1 color=#94826a
+block crates_mid 3.35,6.8 0.9,1.6,1.1 color=#94826a
+block crates_stern 2.4,10.5 1.1,1.6,1.1 color=#94826a
+block crate_door 4.75,10.3 0.9,1.0,1.1 color=#94826a
+block pipe_port 3.12,8 0.25,5.4,0.25 z=3.6 color=#b8643a nocollide
+block shirt 3.9,8.95 0.7,0.04,0.8 z=2.6 color=#c7bfae nocollide
+block trousers 4.25,8.95 0.5,0.04,1.0 z=2.4 color=#59606e nocollide
+block line 4,8.95 5.4,0.03,0.03 z=3.4 color=#d8d2c0 nocollide
+
+# The corridor. The look is game/tools/blender/ship_corridor.py. Unseen: cut corners, posts, the ceiling, the thick door frames
+block cor_post_n 3.0000,6.0000 1.1,1.1,3.3 invisible
+block cor_post_s 3.0000,10.1333 1.1,0.7,3.3 invisible
+block cor_corner_ne_bay 2.1363,4.1363 0.85,0.4,3.3 45 invisible
+block cor_corner_se_bay 2.1363,5.8637 0.85,0.4,3.3 135 invisible
+block cor_corner_nw_s 2.1363,10.1363 0.85,0.4,3.3 45 invisible
+block cor_corner_sw_s 2.1363,10.8637 0.85,0.4,3.3 135 invisible
+block cor_corner_se 4.8637,10.8637 0.85,0.4,3.3 45 invisible
+block cor_ceiling 4.0000,7.5000 5.5,20.5,0.2 z=3.3 invisible
+block cor_ceiling_n 2.5833,5.0000 3.0,5.5,0.2 z=3.3 invisible
+block cor_ceiling_s 2.5833,10.5000 3.0,2.5,0.2 z=3.3 invisible
+block cor_frame_cabin_a 4.8467,8.8000 0.42,0.3,2.85 invisible
+block cor_frame_cabin_b 4.8467,8.2000 0.42,0.3,2.85 invisible
+block cor_frame_bow_a 4.8467,5.8667 0.42,0.3,2.85 invisible
+block cor_frame_bow_b 4.8467,5.1333 0.42,0.3,2.85 invisible
+block cor_frame_port_a 3.1533,9.8667 0.42,0.3,2.85 invisible
+block cor_frame_port_b 3.1533,9.1333 0.42,0.3,2.85 invisible
+block cor_frame_bridge_a 4.1333,4.1533 0.3,0.42,2.85 invisible
+block cor_frame_bridge_b 4.8667,4.1533 0.3,0.42,2.85 invisible
+block cor_frame_engine_a 3.1333,10.8467 0.3,0.42,2.85 invisible
+block cor_frame_engine_b 3.8667,10.8467 0.3,0.42,2.85 invisible
+
+# Engine room: rails, cover
+block fence_rail_a 1.95,13 0.1,5.8,1.1 color=#b8643a
+block fence_rail_a2 1.95,15 0.1,5.6,1.1 color=#b8643a
+block fence_rail_b 4.5,11.95 8.8,0.1,1.1 color=#b8643a
+block fence_rail_c 7.5,11.95 2.8,0.1,1.1 color=#b8643a
+block crates_1 2.7,14.7 1.6,1.2,1.1 color=#94826a
+block crates_2 6.3,14.9 1.2,1.6,1.1 color=#94826a
+block crates_3 4.5,16.1 2.4,1.0,1.1 color=#94826a
+block crates_4 3.6,12.7 1.4,1.0,1.1 color=#94826a
+block crates_5 5.5,12.7 1.0,1.4,1.1 color=#94826a
+block tank 7.4733,12.4333 1.3,1.3,2.6 color=#7f8785
+block bench 4.5,12.13 2.6,0.75,0.95 color=#6f5a44
+# Unseen: the cut corners of the hall and the feet of its ribs. The look is game/tools/blender/ship_engine.py
+block engine_corner_nw 1.1863,11.1863 1.3,0.4,4.5 45 invisible
+block engine_corner_ne 7.8137,11.1863 1.3,0.4,4.5 135 invisible
+block engine_corner_w 1.1863,15.8137 1.3,0.4,4.5 135 invisible
+block engine_corner_sw 2.1363,16.8137 1.3,0.4,9 135 invisible
+block engine_corner_se 6.8137,16.8137 1.3,0.4,9 45 invisible
+block engine_corner_e 7.8137,15.8137 1.3,0.4,9 45 invisible
+block engine_rib_n1 2.6667,11.15 0.5,0.4,4.5 invisible
+block engine_rib_n2 4.5,11.15 0.5,0.4,4.5 invisible
+block engine_rib_n3 6.3333,11.15 0.5,0.4,4.5 invisible
+block engine_rib_s1 2.6667,16.85 0.5,0.4,9 invisible
+block engine_rib_s2 4.5,16.85 0.5,0.4,9 invisible
+block engine_rib_s3 6.3333,16.85 0.5,0.4,9 invisible
+block engine_rib_w1 1.15,12.7333 0.4,0.5,4.5 invisible
+block engine_rib_w2 1.15,15.2 0.4,0.5,4.5 invisible
+block engine_rib_e1 7.85,12.7333 0.4,0.5,9 invisible
+block engine_rib_e2 7.85,15.2 0.4,0.5,9 invisible
+
+# Bridge. The look is game/tools/blender/ship_bridge.py. Its blocks() prints these lines: walls, desk, seats, table, reef, crate
+block bri_wall_0 5.8305,3.8305 1.23,0.40,4 45 invisible
+block bri_wall_8 6.8138,2.8138 1.37,0.40,4 45 invisible
+block bri_wall_10 6.6152,0.6218 2.67,0.40,4 143 invisible
+block bri_wall_11 5.7717,0.1870 3.17,0.40,4 161 invisible
+block bri_wall_12 4.5000,0.0167 4.70,0.40,4 invisible
+block bri_wall_13 3.2283,0.1870 3.17,0.40,4 19 invisible
+block bri_wall_14 2.3848,0.6218 2.67,0.40,4 37 invisible
+block bri_wall_16 2.1862,2.8138 1.37,0.40,4 135 invisible
+block bri_wall_24 3.1695,3.8305 1.23,0.40,4 135 invisible
+block bri_post_e1 5.8833,3.0233 0.70,0.55,4 invisible
+block bri_post_e2 5.9900,2.8900 0.45,0.65,4 invisible
+block bri_frame_e 4.8667,3.8467 0.30,0.42,2.85 invisible
+block bri_post_w1 3.1167,3.0233 0.70,0.55,4 invisible
+block bri_post_w2 3.0100,2.8900 0.45,0.65,4 invisible
+block bri_frame_w 4.1333,3.8467 0.30,0.42,2.85 invisible
+block bri_ring_s 6.8667,2.0033 0.34,0.34,2.4 invisible
+block bri_ring_n 6.8667,0.9967 0.34,0.34,2.4 invisible
+block bri_ceiling 4.5000,1.5000 15.00,9.00,0.2 z=4.0 invisible
+block bri_ceiling_s 4.5000,3.5000 9.00,3.00,0.2 z=4.0 invisible
+block console_1 6.3326,0.7011 1.41,1.00,1.1 143 color=#566a70
+block console_2 5.6957,0.4076 2.72,1.00,1.1 161 color=#566a70
+block console_3 4.5000,0.2500 4.25,1.00,1.1 color=#566a70
+block console_4 3.3043,0.4076 2.72,1.00,1.1 19 color=#566a70
+block console_5 2.6674,0.7011 1.41,1.00,1.1 37 color=#566a70
+block seat_l 3.5000,1.0000 0.75,0.80,1.3 19 color=#8a5a44
+block seat_r 5.5000,1.0000 0.75,0.80,1.3 161 color=#8a5a44
+block chart_table 4.5000,2.6000 1.50,1.50,1.0 color=#8a6f52
+block chart_table_b 4.5000,2.6000 1.50,1.50,1.0 45 invisible
+block reef 3.1000,1.9333 1.50,0.95,1.05 color=#3f7a52
+block crate_bridge 5.7333,2.3667 1.20,1.00,1.1 12 color=#94826a
+
+# Growth of the aliens: strands from the floor and the ceiling. Little at the cabin, much at the bridge
+block growth_4 4.860,6.169 0.14,0.13,0.75 color=#7a5a86 nocollide
+block growth_5 4.860,6.254 0.1,0.09,1.36 z=3.09 color=#2f5f48 nocollide
+block growth_6 4.860,6.350 0.1,0.09,0.8 z=3.65 color=#2f5f48 nocollide
+block growth_7 4.860,6.475 0.2,0.18,0.78 z=3.67 color=#2f5f48 nocollide
+block growth_8 4.860,6.545 0.14,0.13,1.75 color=#56875a nocollide
+block growth_9 2.827,4.150 0.34,0.31,0.29 z=4.16 color=#3f7a52 nocollide
+block growth_10 2.893,4.150 0.1,0.09,1.49 color=#3f7a52 nocollide
+block growth_11 2.998,4.150 0.2,0.18,0.94 color=#7a5a86 nocollide
+block growth_12 3.100,4.150 0.14,0.13,1.87 z=2.58 color=#3f7a52 nocollide
+block growth_13 3.228,4.150 0.2,0.18,0.53 color=#7a5a86 nocollide
+block growth_14 3.309,4.150 0.1,0.09,1.49 color=#2f5f48 nocollide
+block growth_15 3.384,4.150 0.14,0.13,1.82 color=#56875a nocollide
+block growth_16 4.860,4.113 0.2,0.18,0.65 color=#56875a nocollide
+block growth_17 4.860,4.189 0.1,0.09,1.87 color=#2f5f48 nocollide
+block growth_18 4.860,4.345 0.2,0.18,0.98 color=#3f7a52 nocollide
+block growth_19 4.860,4.449 0.2,0.18,1.62 z=2.83 color=#2f5f48 nocollide
+block growth_20 4.860,4.559 0.2,0.18,0.73 color=#3f7a52 nocollide
+block growth_21 4.860,4.640 0.34,0.31,0.44 z=4.01 color=#56875a nocollide
+block growth_22 4.860,4.808 0.34,0.31,0.29 color=#3f7a52 nocollide
+block growth_23 4.860,4.927 0.2,0.18,0.68 color=#2f5f48 nocollide
+block growth_24 2.140,5.312 0.34,0.31,0.36 z=4.09 color=#2f5f48 nocollide
+block growth_25 2.140,5.461 0.34,0.31,0.36 z=4.09 color=#2f5f48 nocollide
+block growth_26 2.140,5.535 0.34,0.31,0.42 color=#56875a nocollide
+block growth_27 2.140,5.655 0.2,0.18,1.76 color=#3f7a52 nocollide
+block growth_28 2.140,5.758 0.14,0.13,1.2 color=#56875a nocollide
+block growth_29 2.140,5.843 0.34,0.31,0.45 z=4.0 color=#56875a nocollide
+block growth_30 4.860,9.507 0.2,0.18,1.43 color=#56875a nocollide
+block growth_31 4.860,9.600 0.2,0.18,0.87 color=#56875a nocollide
+block growth_32 4.860,9.728 0.2,0.18,1.31 color=#3f7a52 nocollide
+
+# Light without power: red emergency lamps, green pods, starlight at the windows
+lamp 5.883,8.05 z=2.95 color=#ff4a36 power=0.55 range=7
+lamp 4.0,7.0 z=2.95 color=#ff4a36 power=0.7 range=8
+lamp 3.7333,9.5333 z=2.95 color=#ff4a36 power=0.6 range=8
+lamp 4.5,4.6667 z=2.95 color=#ff4a36 power=0.7 range=6
+lamp 4.5,11.7000 z=3.75 color=#ff4a36 power=1.0 range=12
+lamp 1.6667,12.7333 z=3.75 color=#ff4a36 power=0.9 range=11
+lamp 7.3333,15.2000 z=8.25 color=#ff4a36 power=1.0 range=12
+lamp 4.5,12.1667 z=3.2 color=#ff4a36 power=0.6 range=7
+lamp 2.6667,16.3333 z=8.25 color=#ff4a36 power=1.0 range=12
+lamp 4.7333,6.2333 z=0.75 color=#58e0b8 power=0.7 range=6
+lamp 2.9667,4.2833 z=0.9 color=#58e0b8 power=0.8 range=7
+lamp 3.3167,5.65 z=0.7 color=#58e0b8 power=0.6 range=6
+lamp 7.6000,15.4333 z=0.9 color=#58e0b8 power=0.9 range=8
+lamp 5.2667,12.2667 z=0.7 color=#58e0b8 power=0.7 range=7
+lamp 6.5000,16.5667 z=0.8 color=#58e0b8 power=0.7 range=7
+lamp 7.6000,11.4667 z=0.9 color=#58e0b8 power=0.8 range=7
+lamp 6.4000,2.6333 z=0.95 color=#58e0b8 power=0.9 range=7
+lamp 3.1000,1.9333 z=1.4 color=#58e0b8 power=1.1 range=8
+lamp 3.3667,3.5500 z=0.8 color=#58e0b8 power=0.8 range=6
+lamp 2.4333,1.0167 z=0.7 color=#58e0b8 power=0.8 range=6
+lamp 2.4,5.0 z=2.0 color=#8fb0ff power=0.8 range=7
+lamp 3.4,7.5 z=2.0 color=#8fb0ff power=0.6 range=6
+# The light of the planet
+lamp 4.5000,0.8000 z=2.4 color=#a9d4bc power=1.0 range=12
+# The lamp over the workbench, and the lamp over the chest of the stun tool: both run on emergency power
+lamp 4.4167,12.1833 z=2.0 color=#ffc878 power=1.0 range=5
+lamp 5.9733,7.1667 z=1.1 color=#ffc878 power=0.5 range=3.2
+# The reading lamp at the bunk: a weak battery
+lamp 6.7333,7.5333 z=1.3 color=#ffc878 power=0.4333 range=4.5
+
+# Light with power
+lamp 6.183,7.55 z=2.2 color=#ffd9a0 power=1.6 range=10
+lamp 4.0,5.1667 z=3.1 color=#ffd9a0 power=1.6 range=10
+lamp 4.0,6.4667 z=3.1 color=#ffd9a0 power=1.6 range=10
+lamp 4.0,8.5333 z=3.1 color=#ffd9a0 power=1.6 range=10
+lamp 3.5833,11.9000 z=4.0 color=#ffd9a0 power=2.0 range=13
+lamp 5.4167,11.9000 z=4.0 color=#ffd9a0 power=2.0 range=13
+lamp 3.5833,16.0000 z=8.5 color=#ffd9a0 power=2.6 range=16
+lamp 5.4167,16.0000 z=8.5 color=#ffd9a0 power=2.6 range=16
+# The glass of the reactor
+lamp 4.5,12.95 z=2.0 color=#7fe9ff power=1.5 range=10
+lamp 4.5000,1.6667 z=3.4 color=#ffd9a0 power=2.4 range=13
+lamp 4.5000,3.3500 z=3.7 color=#ffd9a0 power=1.4 range=9
+# The screens of the desk and of the chart table
+lamp 6.2833,0.7667 z=1.6 color=#ffd9a1 power=0.5 range=4.5
+lamp 5.6667,0.5000 z=1.6 color=#ffd9a1 power=0.5 range=4.5
+lamp 4.5000,0.3667 z=1.6 color=#ffd9a1 power=0.5 range=4.5
+lamp 3.3333,0.5000 z=1.6 color=#ffd9a1 power=0.5 range=4.5
+lamp 2.7167,0.7667 z=1.6 color=#ffd9a1 power=0.5 range=4.5
+lamp 4.5000,2.6000 z=1.6 color=#ffd9a1 power=0.6 range=4.5
+# The pod: red behind the seat, warm screens, the planet in the window, a cold lamp over the supplies, one egg
+lamp 7.6000,1.7000 z=2.25 color=#ff3a22 power=1.25 range=3.6
+lamp 7.5000,1.3000 z=1.25 color=#ffb55e power=0.5 range=2.2
+lamp 7.5000,1.2000 z=1.7 color=#7fd0b8 power=0.55 range=3.2
+lamp 7.6500,1.5000 z=1.9 color=#cfe0ff power=0.42 range=2.0
+lamp 7.7167,1.8000 z=0.5 color=#58e0b8 power=0.5 range=2
+lamp 6.4667,1.5000 z=0.9 color=#ffb347 power=1.3 range=6

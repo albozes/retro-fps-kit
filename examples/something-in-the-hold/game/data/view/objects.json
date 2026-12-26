@@ -1,0 +1,68 @@
+{
+  "_": "The looks and the texts of the object kinds (game/data/objects.json). prompt: the interact button does something now, or the tool in the hand works on the object. waiting: an object that this one needs is not done. carried: the right tool is in another slot. missing: the player does not have the tool ({part} is the work so far in percent). color and doneColor: the plain placeholder box. model: a model `objects/<name>` in place of the box, and `turn` in degrees. turns: an own turn for one object, by its id. slides: the box moves up by its height when it is done. far: the right tool, but too far away or not in the aim. nearMeters: the distance for `missing` and `far`. won: the goal line after the win. endSeconds: a mission that has only goals shows its end screen this long after the win. endPicture: action shows the best takedown of the player on the end screen, without it the last picture of the mission.",
+  "nearMeters": 3,
+  "far": "Go nearer and aim at it",
+  "won": "You got away",
+  "endSeconds": 5,
+  "endPicture": "action",
+  "slideSeconds": 0.7,
+  "kinds": {
+    "cabin_pump": {
+      "prompt": "Pump the lever: {done} of {all}",
+      "waiting": "",
+      "color": "#c9a227",
+      "model": "objects/cabin_pump"
+    },
+    "cabin_door": {
+      "prompt": "Push the door open",
+      "waiting": "The door motor is dead. Use the hand pump beside the door",
+      "color": "#b9b39c",
+      "model": "objects/cabin_door"
+    },
+    "reactor": {
+      "prompt": "",
+      "waiting": "",
+      "color": "#4d5a60",
+      "doneColor": "#7fe9ff",
+      "waitingColor": "#1a0504",
+      "model": "objects/reactor"
+    },
+    "powered_door": {
+      "prompt": "Open the door",
+      "waiting": "Emergency power is too weak for this door. Repair the reactor",
+      "color": "#c07a3c",
+      "model": "objects/bridge_door"
+    },
+    "hatch": {
+      "prompt": "",
+      "waiting": "",
+      "color": "#8a7f6a",
+      "model": "objects/ship_hatch"
+    },
+    "coupling": {
+      "prompt": "Press trigger to repair: {part} %",
+      "waiting": "",
+      "missing": "You need a wrench",
+      "color": "#7a4a3a",
+      "doneColor": "#7fe9ff",
+      "model": "objects/coupling"
+    },
+    "pod_door": {
+      "prompt": "",
+      "waiting": "",
+      "color": "#f4f1e6",
+      "doneColor": "#7fe9a0",
+      "waitingColor": "#ff4a36",
+      "model": "objects/pod_door"
+    },
+    "pod_start": {
+      "prompt": "Start the escape pod",
+      "waiting": "Emergency power is too weak for the escape pod. Repair the reactor",
+      "color": "#ff8a1f",
+      "doneColor": "#ffd9a0",
+      "model": "objects/pod_start"
+    }
+  },
+  "turns": { "coupling_2": 180, "pod_start": 180 },
+  "carried": "Switch to: {tool}"
+}

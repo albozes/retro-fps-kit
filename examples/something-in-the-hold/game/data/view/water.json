@@ -1,0 +1,105 @@
+{
+  "_": "The water look of level materials `water_still`, `water_flow` and `water_fall`. Colors are sRGB hex. Scales count pattern cells per UV unit (one kit texture tile is 3 m).",
+  "still": { "deep": "#1d6470", "shallow": "#4ea5a3", "opacity": 0.8, "rippleScale": 4, "drift": [0.025, 0.018], "glintScale": 34, "glint": 0.45, "glintColor": "#fff6dc" },
+  "flow": {
+    "deep": "#1b5f6c",
+    "shallow": "#58b3ab",
+    "opacity": 0.8,
+    "rippleScale": 4.5,
+    "drift": [0, 0],
+    "defaultFlow": 0.4,
+    "glintScale": 30,
+    "glint": 0.5,
+    "glintColor": "#fff6dc"
+  },
+  "fall": {
+    "deep": "#4a979e",
+    "shallow": "#c4e9e4",
+    "opacity": 0.6,
+    "rippleScale": 2,
+    "drift": [0, 0],
+    "defaultFlow": -1.6,
+    "streaks": 14,
+    "glintScale": 20,
+    "glint": 0.5,
+    "glintColor": "#ffffff"
+  },
+  "edge": {
+    "_": "A brighter, less clear rim near walls. It reads the baked contact shading (vertex color `tint`): a darker tint means a wall is near. `from` and `to` are tint darkness (0 to 1).",
+    "color": "#c9ece4",
+    "from": 0.35,
+    "to": 0.75
+  },
+  "mist": {
+    "_": "Spray at the foot of each `water_fall` mesh. Meters and seconds. The gravity is negative, so the spray rises a little.",
+    "perSecond": 30,
+    "max": 300,
+    "lifeSeconds": [0.8, 1.6],
+    "spread": 0.4,
+    "outSpeed": 0.8,
+    "gravity": -0.25,
+    "drag": 2.2,
+    "size": 0.32,
+    "color": "#e6f4f2",
+    "opacity": 0.75
+  },
+  "sky": {
+    "_": "Optional. The sky water of ride-level land (view/skyWater.ts): only the water of a stage with land (terrainView.ts) reads it, so other levels do not change. One entry for each water kind that gets it. lift (optional, default 0): the lowest up part of the reflected direction, so the water reflects the upper sky and not only the gold horizon. reflect: the highest share of the reflected painted sky. f0 and fresnelPow: the fresnel mix f0 + (1 - f0) x (1 - cos)^fresnelPow. skyLod: the mip level of the sky picture (a soft reflection). waveMeters: the size of the wave cells in m. bump: the slope of the wave normal (rideAtmosphere.json water.bump). waveSpeed: cells per second. sunSharp, sunSharpPow, sunWide, sunWidePow: the sun glint in the reflected direction (a sharp core and a wide path), times the sun color of the sky. pattern: the share of the ripple color contrast that stays (1: all). sparkle: the share of the small glints that stays. deep: the color toward the middle of a lake, full at deepMeters from the rim. shore: the color at the rim, over shoreMeters. deepOpacity and shoreOpacity: the opacity in the middle and at the rim. A mesh without rim distances (a stream ribbon) skips deep and shore.",
+    "still": {
+      "reflect": 0.35,
+      "f0": 0.1,
+      "fresnelPow": 2.6,
+      "lift": 0.55,
+      "skyLod": 3.0,
+      "waveMeters": 10.0,
+      "bump": 0.05,
+      "waveSpeed": 0.08,
+      "sunSharp": 2.5,
+      "sunSharpPow": 400.0,
+      "sunWide": 0.12,
+      "sunWidePow": 60.0,
+      "pattern": 0.1,
+      "sparkle": 0.05,
+      "deep": "#3f6a8c",
+      "deepMeters": 30.0,
+      "deepOpacity": 0.95,
+      "shore": "#7a8a8e",
+      "shoreMeters": 7.0,
+      "shoreOpacity": 0.5
+    },
+    "flow": {
+      "reflect": 0.8,
+      "f0": 0.1,
+      "fresnelPow": 4.0,
+      "skyLod": 2.0,
+      "waveMeters": 1.5,
+      "bump": 0.3,
+      "waveSpeed": 0.4,
+      "sunSharp": 1.5,
+      "sunSharpPow": 200.0,
+      "sunWide": 0.25,
+      "sunWidePow": 16.0,
+      "pattern": 0.4,
+      "sparkle": 0.3,
+      "deep": "#1f4a52",
+      "deepMeters": 4.0,
+      "deepOpacity": 0.9,
+      "shore": "#9aa894",
+      "shoreMeters": 1.0,
+      "shoreOpacity": 0.7
+    }
+  },
+  "looks": {
+    "_": "Water looks by the theme suffix of the material name (water_still__cave). A look replaces the values of each kind that it names. sky false: no sky reflection (a cave). emissive (sRGB) and emissiveStrength: a soft glow of its own.",
+    "cavefilm": {
+      "sky": false,
+      "still": { "deep": "#08242c", "shallow": "#2b7f84", "opacity": 0.6, "emissive": "#0f5a60", "emissiveStrength": 0.22, "glint": 0.7, "glintColor": "#bff4ee" }
+    },
+    "cave": {
+      "sky": false,
+      "still": { "deep": "#0d6a70", "shallow": "#38cfc2", "opacity": 0.86, "emissive": "#1aa8a4", "emissiveStrength": 0.5 },
+      "flow": { "deep": "#10737a", "shallow": "#55dfd0", "opacity": 0.86, "emissive": "#20b2aa", "emissiveStrength": 0.5 },
+      "fall": { "deep": "#47bdb8", "shallow": "#d6fbf5", "opacity": 0.7, "emissive": "#3cc8c0", "emissiveStrength": 0.45 }
+    }
+  }
+}

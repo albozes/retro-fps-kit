@@ -1,0 +1,21 @@
+{
+  "socketPath": "/ws",
+  "signalPath": "/signal",
+  "signalUrl": "",
+  "iceServers": ["stun:stun.cloudflare.com:3478"],
+  "relaySeconds": 5,
+  "relayRenewSeconds": 3600,
+  "joinSeconds": 20,
+  "localLoopMilliseconds": 4,
+  "localSettleSeconds": 0.5,
+  "interpolationTicks": 5,
+  "clockCorrection": 0.1,
+  "clockResetTicks": 15,
+  "snapshotBufferSize": 40,
+  "maxPendingInputs": 120,
+  "errorHalfLifeSeconds": 0.05,
+  "teleportMeters": 2,
+  "reconnectSeconds": 1.5,
+  "ridePullShare": 0.1,
+  "rideSnapMeters": 2
+}

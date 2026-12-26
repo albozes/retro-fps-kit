@@ -1,0 +1,80 @@
+{
+  "lethalZones": [],
+  "zoneMultipliers": {
+    "head": 1.5,
+    "body": 1.0,
+    "limb": 0.6
+  },
+  "melee": {
+    "_": "A hit with the weapon in the hand: the damage and hit reaction of a body hit of that weapon. Distances in meters from the feet. The arc is the full angle in front of the player.",
+    "reachMeters": 1.9,
+    "heightMeters": 1.3,
+    "arcDegrees": 80,
+    "cooldownSeconds": 0.7,
+    "strikeSeconds": 0.12,
+    "recoverSeconds": 0.3,
+    "takedown": {
+      "behindDegrees": 140
+    }
+  },
+  "weapons": {
+    "hands": {
+      "displayName": "Empty hands",
+      "kind": "hands",
+      "effect": "none",
+      "hold": true,
+      "damage": 0,
+      "meleeDamage": 20,
+      "shotsPerSecond": 1,
+      "spreadDegrees": 0,
+      "range": 1,
+      "magazine": 1,
+      "reloadSeconds": 1
+    },
+    "wrench": {
+      "displayName": "Wrench",
+      "model": "weapons/pipe-wrench",
+      "kind": "tool",
+      "effect": "repair",
+      "hold": true,
+      "damage": 0,
+      "meleeDamage": 34,
+      "shotsPerSecond": 1,
+      "spreadDegrees": 0,
+      "range": 2.6,
+      "magazine": 1,
+      "reloadSeconds": 1
+    },
+    "stun": {
+      "displayName": "Stun tool",
+      "model": "weapons/stun-tool",
+      "kind": "hitscan",
+      "damage": 30,
+      "shotsPerSecond": 3,
+      "spreadDegrees": 0.8,
+      "range": 40,
+      "magazine": 10,
+      "reloadSeconds": 1.4,
+      "ammo": "charges",
+      "reserve": 5
+    },
+    "shell": {
+      "displayName": "Shell blaster",
+      "model": "weapons/shell-blaster",
+      "kind": "hitscan",
+      "damage": 60,
+      "guardDamage": 34,
+      "shotsPerSecond": 1.1,
+      "spreadDegrees": 0.2,
+      "range": 80,
+      "magazine": 5,
+      "reloadSeconds": 2.2,
+      "ammo": "shells",
+      "reserve": 0,
+      "dropRounds": [
+        1,
+        2
+      ]
+    }
+  }
+}

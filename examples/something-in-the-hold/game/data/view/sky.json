@@ -1,0 +1,70 @@
+{
+  "default": "plain",
+  "skies": {
+    "plain": {
+      "sunU": 0,
+      "fog": "#c3c8ce",
+      "rings": []
+    },
+    "space": {
+      "image": "sky/space.jpg",
+      "sunU": 0.5,
+      "fog": "#05070d",
+      "fogRange": [
+        0.5,
+        1
+      ],
+      "rings": [],
+      "light": {
+        "sky": "#93a4c8",
+        "ground": "#3a4048",
+        "ambient": 0.95,
+        "sunColor": "#ffffff",
+        "sun": 0,
+        "sunPosition": [
+          0,
+          0.3,
+          -1
+        ],
+        "shadowCenter": [
+          13,
+          0,
+          25
+        ],
+        "shadowRadius": 30,
+        "bounce": {
+          "color": "#c8b8a0",
+          "intensity": 0.25
+        }
+      },
+      "weather": {
+        "azimuth": -38,
+        "elevation": -25,
+        "radius": 57,
+        "strength": 0.045,
+        "whirls": 0.16,
+        "seconds": 10,
+        "storms": [
+          {
+            "azimuth": -35.79,
+            "elevation": 7.96,
+            "radius": 11.9,
+            "turnSeconds": 46
+          },
+          {
+            "azimuth": -32.38,
+            "elevation": -8.04,
+            "radius": 11.9,
+            "turnSeconds": 58
+          },
+          {
+            "azimuth": -50.07,
+            "elevation": -1.81,
+            "radius": 11.9,
+            "turnSeconds": 52
+          }
+        ]
+      }
+    }
+  }
+}

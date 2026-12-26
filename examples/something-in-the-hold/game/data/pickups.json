@@ -1,0 +1,13 @@
+{
+  "_": "Weapons in the world: weapon spots, dropped weapons and the lucky crate (placeholder name). Times in seconds, distances in meters.",
+  "reachMeters": 1.8,
+  "reachHeightMeters": 1.6,
+  "swapSeconds": 0.35,
+  "spotRespawnSeconds": 15,
+  "dropSeconds": 45,
+  "leftSeconds": 45,
+  "maxLoose": 16,
+  "restore": { "touchMeters": 1, "items": { "medkit": { "health": 50, "carry": 3 } } },
+  "ammo": { "touchMeters": 1.2, "kinds": { "charges": { "max": 15, "box": 5 }, "shells": { "max": 15, "box": 5 } } },
+  "luckyCrate": { "rollSeconds": 3, "offerSeconds": 6, "restSeconds": 25, "rollStepSeconds": 0.15, "weapons": ["stun", "wrench"] }
+}

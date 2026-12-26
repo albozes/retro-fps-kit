@@ -1,0 +1,53 @@
+{
+  "_": "The last stand (game/rules/lastStand.ts). While `timer` runs, new aliens beam in as soon as no alien is left within `nearMeters` of a player: a player who still fights gets no more. pauseSeconds: the quiet before the light. lightSeconds: the light stands so long before the alien. group: how many at once, by difficulty. endSeconds: nobody new comes so shortly before the end. places: x, y, z and the yaw in degrees (0 north, 90 west). clearMeters: never so near to a player.",
+  "timer": "pod_door",
+  "character": "tide",
+  "nearMeters": 18,
+  "clearMeters": 4,
+  "pauseSeconds": 1.5,
+  "lightSeconds": 0.7,
+  "endSeconds": 3,
+  "group": {
+    "easy": 1,
+    "normal": 2,
+    "hard": 2
+  },
+  "places": [
+    [
+      7.9,
+      4.5,
+      7.4,
+      -90
+    ],
+    [
+      19.2,
+      4.5,
+      8.1,
+      90
+    ],
+    [
+      13.5,
+      4.5,
+      10.4,
+      0
+    ],
+    [
+      7.2,
+      4.5,
+      3.6,
+      -90
+    ],
+    [
+      13.5,
+      4.5,
+      5.6,
+      180
+    ],
+    [
+      18.4,
+      4.5,
+      4.2,
+      90
+    ]
+  ]
+}

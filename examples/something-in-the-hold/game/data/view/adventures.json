@@ -1,0 +1,20 @@
+{
+  "_": "The missions, in the order of the front screen. mission.id: the key of targetTimes.json. mission.mode: a mode of modes.json. mission.level: a level of data/levels. The own screens of a game can use label, coverText, cover, hudTheme and photo.",
+  "adventures": [
+    {
+      "id": "ship",
+      "label": "Play",
+      "coverText": "Something in the Hold",
+      "cover": "ship",
+      "hudTheme": "plain",
+      "mission": {
+        "id": "ship",
+        "mode": "mission",
+        "title": "Something in the Hold",
+        "level": "ship",
+        "photo": 1,
+        "brief": "Bring the power back and get off your ship."
+      }
+    }
+  ]
+}

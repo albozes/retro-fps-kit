@@ -1,0 +1,7 @@
+{
+  "_": "Controller rumble. strong: the heavy motor, weak: the light motor, 0 to 1. seconds: the length. A running stronger effect does not stop for a weaker one. shots: by weapon id, `default` for the others.",
+  "shots": { "default": {"strong": 0.35, "weak": 0.5, "seconds": 0.1} },
+  "hurt": { "strong": 0.7, "weak": 0.9, "seconds": 0.22 },
+  "down": { "strong": 1, "weak": 1, "seconds": 0.6 },
+  "melee": { "strong": 0.6, "weak": 0.3, "seconds": 0.12 }
+}

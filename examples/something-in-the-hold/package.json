@@ -1,0 +1,33 @@
+{
+  "name": "something-in-the-hold",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "kit/packages/*",
+    "game"
+  ],
+  "scripts": {
+    "dev": "node kit/tools/check.ts && vite --config kit/packages/client/vite.config.ts --open",
+    "build": "vite build --config kit/packages/client/vite.config.ts",
+    "check": "node kit/tools/check.ts && tsc -p . && vite build --config kit/packages/client/vite.config.ts --logLevel error",
+    "look": "node kit/tools/look.ts",
+    "cert": "node kit/tools/cert.ts",
+    "release": "node kit/tools/release/release.ts",
+    "host": "npm run build && node kit/packages/server/src/main.ts --lan",
+    "level": "python3 -I game/tools/level.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "@types/three": "0.187.0",
+    "@types/ws": "8.18.2",
+    "meshoptimizer": "1.1.1",
+    "sharp": "0.35.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}

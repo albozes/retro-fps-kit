@@ -1,0 +1,27 @@
+{
+  "_": "One track for the whole game: assets/music/hold.mp3. scenes: the group of each screen. groups: the mission \"ship\" plays the same group, so the music goes on without a new start. loops: the search of the game finds a worse jump in this track (the level falls by 5 dB), so the points are set by measurement. defaultVolume: quiet, so that the music stays under the shots.",
+  "scenes": { "menu": "hold", "loading": "hold", "complete": "hold" },
+  "groups": { "ship": "hold" },
+  "loops": { "hold": { "startSeconds": 20.82, "endSeconds": 55.12 } },
+  "defaultVolume": 0.35,
+  "fadeSeconds": 1.6,
+  "transitions": { "cut": {"outSeconds": 0.1, "gapSeconds": 0.15} },
+  "startFadeSeconds": 0.05,
+  "loop": {
+    "analysisRate": 12000,
+    "fftSize": 1024,
+    "hop": 256,
+    "blockFrames": 8,
+    "matchSeconds": 4,
+    "minLoopSeconds": 20,
+    "minLoopShare": 0.4,
+    "lengthTolerance": 0.15,
+    "quietDecibels": 12,
+    "chromaWeight": 1,
+    "bandWeight": 1,
+    "fineFftSize": 256,
+    "fineHop": 16,
+    "sampleMatchSeconds": 0.1,
+    "crossfadeSeconds": 0.25
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "_": "ui/loadingScreen.ts. minSeconds: the loading screen stays at least this long once it shows, so its fade does not flash. musicOutSeconds: the menu music fades out in this time when the screen shows. silenceSeconds: then the screen is silent this long before the loading music; a load that ends before keeps the silence. musicFade: the level music fades in when the screen goes. loadedShare: the share of the loading bar for the file loads; the shader compile fills the rest. briefingSeconds: a briefing card that the player did not see yet stays at least this long, also when the level is ready. A click or a key ends it. photoSeconds: each black-and-white photo of the map shows this long, then the next one fades in.",
+  "minSeconds": 1.6,
+  "musicOutSeconds": 1.2,
+  "silenceSeconds": 2,
+  "musicFade": true,
+  "loadedShare": 0.85,
+  "briefingSeconds": 6,
+  "photoSeconds": 4.5
+}

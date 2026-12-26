@@ -1,0 +1,14 @@
+{
+  "_": "The view of weapon items in the world. Distances in meters, times in seconds. The models of the items: game/tools/blender/ship_items.py. trunk is the chest below a weapon: lid is empty or the name of its lid object, hinge the place of the lid axis. trunk.weapon: the middle of the weapon on it. It lies on its side with the barrel to the left, leans back by leanDegrees, and its barrel goes up by riseDegrees.",
+  "turnRadiansPerSecond": 1.4,
+  "bobMeters": 0.04,
+  "bobSeconds": 2.2,
+  "looseHeight": 0.3,
+  "trunk": { "model": "objects/tool_chest", "lid": "", "hinge": [0, 0.427, -0.27], "openRadians": -1.75, "openSeconds": 0.35, "weapon": {"position": [0, 0.52, 0], "leanDegrees": 0, "riseDegrees": 0} },
+  "placeholder": { "size": [0.08, 0.12, 0.5], "color": "#5b5852" },
+  "plainTool": { "_": "A tool (kind tool in weapons.json) without a model, in the first-person hand. The lean of its handle, and the turn to and fro while it works.", "pitchDegrees": 22, "yawDegrees": 0, "rollDegrees": 14, "workSeconds": 0.7, "workDegrees": 16, "workForwardMeters": 0.06 },
+  "restores": { "medkit": { "model": "objects/medkit", "name": "First aid kit", "taken": "First aid kit taken", "message": "First aid kit used" } },
+  "ammo": { "charges": { "name": "charges", "model": "objects/ammo_charges" }, "shells": { "name": "shells", "model": "objects/ammo_shells" } },
+  "prompts": { "take": "Swap for the {weapon}", "add": "Take the {weapon}", "open": "Open the box" },
+  "refused": { "same": "You already have the {weapon}", "healthy": "First aid kit. You are not hurt", "full": "You cannot carry more first aid kits", "ammo": "You cannot carry more ammo", "noWeapon": "You don't have the weapon for this ammo" }
+}

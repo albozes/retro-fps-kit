@@ -1,0 +1,11 @@
+node_modules/
+dist/
+/release/
+/certs/
+/review/
+.env*
+.DS_Store
+*.blend1
+__pycache__/
+/art/blender/characters/archive/
+/art/soundfx/inbox/
