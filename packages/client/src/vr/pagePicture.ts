@@ -3,7 +3,8 @@
 // fonts and art. The spots tell where the buttons and the settings are.
 //
 // Marks in the HTML: `data-vr="skip"` leaves an element out. `data-vr="flat"` shows it, but no hand can press it.
-// On a canvas: `data-vr="backdrop"` is the ground behind all, `data-vr="live"` moves. Both get the event "picture"
+// The style `--vr-depth` makes an element a solid thing of its own (menuLayers.ts).
+// On a canvas: `data-vr="floor"` lies under the feet of the player, `data-vr="live"` moves. Both get the event "picture"
 // before each copy, with the size in `detail` (PictureSize), and draw at once then.
 import data from "../data/vr.json" with { type: "json" };
 
@@ -18,10 +19,32 @@ export interface Spot extends Box {
   readonly element: HTMLElement;
 }
 
+/** A thing that stands before the player. */
+export interface Layer {
+  readonly element: HTMLElement;
+  /** The layer around it. */
+  readonly inside: HTMLElement | undefined;
+  /** The element that a hand presses here. */
+  readonly press: HTMLElement | undefined;
+  /** Without its turn on the page (`angle`, in radians, clockwise). */
+  readonly box: Box;
+  readonly angle: number;
+  /** Meters to the player, from the arc or from the layer around it. */
+  readonly depth: number;
+  readonly thick: number;
+  readonly edge: string;
+  /** A free form, not a box. */
+  readonly shape: boolean;
+  /** Turn around the up axis, in radians. */
+  readonly turn: number;
+}
+
 export interface Taken {
   readonly image: HTMLImageElement;
+  /** Each one after the layer around it. */
+  readonly layers: readonly Layer[];
   readonly spots: readonly Spot[];
-  readonly live: { readonly canvas: HTMLCanvasElement; readonly box: Box } | undefined;
+  readonly live: { readonly canvas: HTMLCanvasElement; readonly box: Box; readonly inside: HTMLElement | undefined } | undefined;
 }
 
 /** Asks a canvas to draw now, at the size of a box in pixels of the page. */
@@ -85,8 +108,8 @@ async function shrunk(source: HTMLImageElement | HTMLCanvasElement, width: numbe
 
 const shrunkImages = new Map<string, Promise<string>>();
 function image(source: HTMLImageElement, width: number, height: number): Promise<string> {
-  // It has not loaded. The next picture of the page has it.
-  if (!source.naturalWidth) return Promise.resolve(EMPTY);
+  // It has not loaded: a width alone is there after the first bytes. The next picture of the page has it.
+  if (!source.complete || !source.naturalWidth) return Promise.resolve(EMPTY);
   const key = `${source.currentSrc} ${Math.round(width / 16)} ${Math.round(height / 16)}`;
   let one = shrunkImages.get(key);
   if (!one) {
@@ -163,6 +186,34 @@ export class PagePicture {
     this.style.catch(() => undefined);
   }
 
+  /**
+   * The browser rounds the line height `normal` in another way inside a picture. Over many rows, the things in the picture
+   * then lie some pixels beside their measured places. So each line gets its height in pixels.
+   */
+  private fixLines(page: Document, copies: readonly HTMLElement[]): void {
+    const view = page.defaultView!;
+    const samples = new Map<string, HTMLElement>();
+    const lines: [HTMLElement, HTMLElement][] = [];
+    for (const one of copies) {
+      if (!one.checkVisibility()) continue;
+      const { lineHeight, fontFamily, fontSize, fontWeight, fontStyle } = view.getComputedStyle(one);
+      if (lineHeight !== "normal") continue;
+      const key = [fontFamily, fontSize, fontWeight, fontStyle].join("|");
+      let sample = samples.get(key);
+      if (!sample) {
+        sample = page.createElement("div");
+        sample.textContent = "X";
+        Object.assign(sample.style, { position: "absolute", visibility: "hidden", lineHeight: "normal", fontFamily, fontSize, fontWeight, fontStyle });
+        samples.set(key, sample);
+      }
+      lines.push([one, sample]);
+    }
+    page.body.append(...samples.values());
+    const heights = new Map([...samples.values()].map((sample) => [sample, sample.getBoundingClientRect().height]));
+    for (const sample of samples.values()) sample.remove();
+    for (const [one, sample] of lines) one.style.lineHeight = `${heights.get(sample)!}px`;
+  }
+
   /** A change of this text needs a new picture. */
   static keyOf(root: HTMLElement): string {
     const values = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")].map((field) => (field instanceof HTMLInputElement && field.type === "checkbox" ? field.checked : field.value));
@@ -218,6 +269,8 @@ export class PagePicture {
     page.body.replaceChildren(copy);
     await page.fonts.ready;
 
+    this.fixLines(page, copies);
+
     // The places without the lift of the chosen thing, else it moves away from the hand.
     const spots: Spot[] = [];
     for (const one of copy.querySelectorAll<HTMLElement>(PRESSABLE)) {
@@ -233,6 +286,14 @@ export class PagePicture {
 
     if (clear) copy.style.background = "none";
     let live: Taken["live"];
+    const layers: Layer[] = [];
+    const layerAround = (one: Element): Layer | undefined => {
+      for (let up = one.parentElement; up; up = up.parentElement) {
+        const found = layers.find(({ element }) => element === twin.get(up));
+        if (found) return found;
+      }
+      return undefined;
+    };
     const waits: Promise<unknown>[] = [];
     const used = new Set<string>();
     const families = new Set<string>();
@@ -244,6 +305,28 @@ export class PagePicture {
         if (one !== copy) one.replaceChildren();
         if (original instanceof HTMLImageElement) one.removeAttribute("src");
         continue;
+      }
+      const own = view.getComputedStyle(one);
+      const depth = own.getPropertyValue("--vr-depth").trim();
+      if (depth && one.offsetWidth > 0) {
+        const round = one.getBoundingClientRect();
+        let angle = 0;
+        for (let up: Element | null = one; up; up = up.parentElement) angle += Number.parseFloat(view.getComputedStyle(up).rotate) || 0;
+        const [width, height] = [one.offsetWidth, one.offsetHeight];
+        const value = (name: string) => Number.parseFloat(own.getPropertyValue(name)) || 0;
+        const press = one.closest(PRESSABLE);
+        layers.push({
+          element: original,
+          inside: layerAround(one)?.element,
+          press: spots.find(({ element }) => press && element === twin.get(press))?.element,
+          box: { x: round.x + (round.width - width) / 2, y: round.y + (round.height - height) / 2, width, height },
+          angle: (angle * Math.PI) / 180,
+          depth: Number.parseFloat(depth),
+          thick: value("--vr-thick"),
+          edge: own.getPropertyValue("--vr-edge").trim() || "#3a2a1c",
+          shape: own.getPropertyValue("--vr-shape").trim() === "free",
+          turn: (value("--vr-turn") * Math.PI) / 180,
+        });
       }
       for (const part of [undefined, "::before", "::after"]) {
         const look = view.getComputedStyle(one, part);
@@ -257,10 +340,10 @@ export class PagePicture {
         one.removeAttribute("loading");
       } else if (original instanceof HTMLCanvasElement) {
         const kind = original.dataset.vr;
-        if (kind === "backdrop") one.style.display = "none";
+        if (kind === "floor") one.style.display = "none";
         else if (kind === "live") {
           const box = one.getBoundingClientRect();
-          live = { canvas: original, box: { x: box.x + one.clientLeft, y: box.y + one.clientTop, width: one.clientWidth, height: one.clientHeight } };
+          live = { canvas: original, box: { x: box.x + one.clientLeft, y: box.y + one.clientTop, width: one.clientWidth, height: one.clientHeight }, inside: layerAround(one)?.element };
         } else {
           // Without scripts, as in a picture, a canvas has no size of its own.
           const [width, height] = [one.offsetWidth, one.offsetHeight];
@@ -295,7 +378,7 @@ export class PagePicture {
     // Not an address of a blob: the browser locks a canvas that shows one with HTML inside.
     picture.src = await dataUrl(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
     await picture.decode();
-    return { image: picture, spots, live };
+    return { image: picture, layers, spots, live };
   }
 
   dispose(): void {

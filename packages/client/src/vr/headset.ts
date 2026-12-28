@@ -82,6 +82,8 @@ export class Headset {
   /** The room stands for a screen before the first picture of the game. */
   private waits = false;
   private given: number | undefined;
+  /** The turn that the room gets when the screen closes, in radians. */
+  private owed = 0;
   private turnReady = true;
   private toolHeld = false;
   private crouchOn = false;
@@ -154,10 +156,17 @@ export class Headset {
     if (this.times.length > 600) this.times.shift();
     const { head } = this;
     if (!head) return { actions: NOTHING, look, hand: undefined, tool: { steps: 0 } };
+    // Behind a screen, the game can turn the player, for example to the start of a mission. The sky must not jump, so the
+    // room turns when the screen closes.
     if (!this.started) {
       this.started = true;
-      this.rig.start(head, look.yaw);
-    } else if (this.given !== undefined) this.rig.turn(wrapAngle(look.yaw - this.given), head);
+      if (this.inMenu && this.waits) this.owed = look.yaw - anglesOf(this.rig.turned(head.turn)).yaw;
+      else this.rig.start(head, look.yaw);
+    } else if (this.given !== undefined) this.owed += wrapAngle(look.yaw - this.given);
+    if (!this.inMenu && this.owed !== 0) {
+      this.rig.turn(wrapAngle(this.owed), head);
+      this.owed = 0;
+    }
 
     const [left, right] = [this.source("left"), this.source("right")];
     const [walk, turn] = [stickOf(left), stickOf(right)];
@@ -185,7 +194,8 @@ export class Headset {
     this.right = frame && this.palmOf(frame, right);
     this.left = frame && this.palmOf(frame, left);
     this.askMenu(left, held.jump);
-    const view = anglesOf(this.rig.turned(head.turn));
+    const seen = anglesOf(this.rig.turned(head.turn));
+    const view = { yaw: wrapAngle(seen.yaw + this.owed), pitch: seen.pitch };
     this.given = view.yaw;
     return {
       actions: { moveRight: move.x, moveForward: -move.y || 0, look: { yaw: 0, pitch: 0 }, held: { ...held, run: this.runOn, crouch: this.crouchOn || this.ducks } },
@@ -206,7 +216,7 @@ export class Headset {
 
   /**
    * Draws the open screen of the page. Call it after each picture of the game, without a screen too.
-   * `overLevel`: the game drew the stopped level already. Else a dark room is around the player.
+   * `overLevel`: the game drew the stopped level already. Else the sky is around the player.
    */
   menu(screen: HTMLElement | undefined, seconds: number, overLevel: boolean): void {
     const wasPlaced = this.placed;
@@ -225,7 +235,7 @@ export class Headset {
     if (!wasPlaced) this.askMenu(left, holds(left, "left", "jump"));
     const pressed = (source: XRInputSource | undefined, side: Side) => holds(source, side, side === "right" ? "fire" : "special") || (source?.gamepad?.buttons[4]?.value ?? 0) > data.triggerThreshold && side === "right";
     // The right hand is the first one: it points until the left one presses.
-    const touched = this.menuPanel.update(screen, seconds, head, this.rig.matrix, [{ place: this.right, pressed: pressed(right, "right") }, { place: this.left, pressed: pressed(left, "left") }], overLevel);
+    const touched = this.menuPanel.update(screen, seconds, head, this.rig.matrix, [{ place: this.right, pressed: pressed(right, "right") }, { place: this.left, pressed: pressed(left, "left") }], overLevel, this.view.haze);
     this.pressing = pressed(right, "right") || pressed(left, "left");
     if (touched !== undefined) this.pulse(touched === 0 ? "right" : "left", 0.25, 18);
     this.view.renderMenu(this.menuPanel.scene, overLevel);

@@ -1,11 +1,14 @@
 // The screens of the game in a headset: the title, the pause sheet, the loading screen and the end of a mission. It shows
-// the picture of the open screen (pagePicture.ts) on a panel in the room. A controller points at it, and its trigger
+// the picture of the open screen (pagePicture.ts) as solid things before the player (menuLayers.ts), or on one panel when
+// the page names none. Without a level, the sky is around the player. A controller points at it, and its trigger
 // presses the real element of the page. So the page stays the one place with the look, the texts and the rules.
-import { BackSide, CanvasTexture, CircleGeometry, Color, CylinderGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
+import { BackSide, CanvasTexture, CircleGeometry, Color, CylinderGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import data from "../data/vr.json" with { type: "json" };
 import { token } from "./hudPanels.ts";
 import { PagePicture, askPicture } from "./pagePicture.ts";
-import type { Spot, Taken } from "./pagePicture.ts";
+import type { Box, Layer, Spot, Taken } from "./pagePicture.ts";
+import { METERS, MenuLayers } from "./menuLayers.ts";
+import type { Object3D } from "three";
 import type { Place } from "./rig.ts";
 
 export interface Pointer {
@@ -34,13 +37,17 @@ export class MenuPanel {
   private readonly pen: CanvasRenderingContext2D;
   private readonly texture: CanvasTexture;
   private readonly panel: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  /** The place of the panel and of the things. */
+  private readonly front = new Group();
   private readonly shade: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly floor: Mesh<CircleGeometry, ShaderMaterial>;
-  /** The dark room around the player. */
+  /** The haze under the horizon: the sky pictures end there, because a level always covers them. */
   private readonly ground: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly rays: readonly { readonly root: Group; readonly dot: Mesh }[];
   private readonly parts: { dispose(): void }[] = [];
   private readonly page = new PagePicture();
+  private readonly layers: MenuLayers;
+  private floorTexture: CanvasTexture | undefined;
   /** A canvas of the page that moves, for example the cast. It lies just in front of the panel. */
   private readonly live: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private liveTexture: CanvasTexture | undefined;
@@ -55,8 +62,6 @@ export class MenuPanel {
   private turn = 0;
   private failures = 0;
   private wait = 0;
-  /** Where the panel is, from the head. */
-  private readonly ahead = new Vector3(0, 0, -1);
   private open = false;
   private aside = 0;
   /** The hand that points: the one that pressed last. */
@@ -82,41 +87,48 @@ export class MenuPanel {
     this.live.position.z = 0.002;
     this.live.renderOrder = 2.5;
     this.live.visible = false;
-    this.panel.add(this.live);
+    this.layers = new MenuLayers(this.texture);
+    // The panel turns to the player. The things stand in its axes, but they show without it.
+    this.front.add(this.layers.root, this.live);
     // Behind the panel, the stopped level gets darker.
     this.shade = new Mesh(new SphereGeometry(8, 16, 12), new MeshBasicMaterial({ ...flat, color: 0x000000, opacity: data.menu.shade, side: BackSide, depthWrite: false }));
-    // Without a level, the player needs a floor: a person who floats gets dizzy.
+    // Without a level, the player needs a floor: a person who floats gets dizzy. Its edge goes into the haze.
     this.floor = new Mesh(
-      new CircleGeometry(floorMeters, 48),
+      new CircleGeometry(floorMeters, 64),
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
+        uniforms: { map: { value: null }, plain: { value: new Color(token("--surface-desk")) } },
         vertexShader: "varying vec2 at;\nvoid main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
         fragmentShader: `varying vec2 at;
+uniform sampler2D map;
+uniform vec3 plain;
 void main() {
-  vec2 cell = abs(fract(at * 2.0) - 0.5);
-  vec2 soft = fwidth(at * 2.0);
-  float line = 1.0 - min(1.0, min((0.5 - cell.x) / soft.x, (0.5 - cell.y) / soft.y));
-  float near = 1.0 - smoothstep(0.3, ${floorMeters.toFixed(2)}, length(at));
-  gl_FragColor = vec4(vec3(0.03 + 0.4 * line), near * 0.75);
+  vec2 uv = at / ${(floorMeters * 2).toFixed(2)} + 0.5;
+#ifdef WITH_MAP
+  vec3 color = texture2D(map, uv).rgb;
+#else
+  vec3 color = plain;
+#endif
+  gl_FragColor = vec4(color, 1.0 - smoothstep(0.55, 1.0, length(at) / ${floorMeters.toFixed(2)}));
+  #include <colorspace_fragment>
 }`,
       }),
     );
     this.floor.rotation.x = -Math.PI / 2;
-    // Without a level it is a dark room, as the page is dark around its things. A little light falls from the panel.
     this.ground = new Mesh(
-      new SphereGeometry(9, 24, 24),
+      new SphereGeometry(9, 32, 32),
       new ShaderMaterial({
         side: BackSide,
+        transparent: true,
         depthWrite: false,
-        uniforms: { tint: { value: new Color(token("--surface-desk")) }, ahead: { value: this.ahead } },
+        uniforms: { haze: { value: new Color() } },
         vertexShader: "varying vec3 way;\nvoid main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
         fragmentShader: `varying vec3 way;
-uniform vec3 tint;
-uniform vec3 ahead;
+uniform vec3 haze;
 void main() {
-  float glow = smoothstep(-0.2, 1.0, dot(normalize(way), ahead));
-  gl_FragColor = vec4(tint * (0.25 + 0.75 * glow * glow), 1.0);
+  float down = -normalize(way).y;
+  gl_FragColor = vec4(haze * (1.0 - 0.35 * smoothstep(0.1, 0.9, down)), smoothstep(-0.04, 0.12, down));
   #include <colorspace_fragment>
 }`,
       }),
@@ -140,7 +152,8 @@ void main() {
       return { root, dot };
     });
     this.room.matrixAutoUpdate = false;
-    this.room.add(this.ground, this.shade, this.floor, this.panel);
+    this.front.add(this.panel);
+    this.room.add(this.ground, this.shade, this.floor, this.front);
     this.scene.add(this.room);
     for (const mesh of [this.panel, this.live, this.shade, this.floor, this.ground]) this.parts.push(mesh.geometry, mesh.material);
     this.parts.push(this.texture);
@@ -155,12 +168,14 @@ void main() {
     this.failures = 0;
     this.taken = undefined;
     this.panel.visible = this.live.visible = false;
+    this.layers.clear();
     this.hovered = this.dragged = undefined;
     this.down.fill(true);
   }
 
   /** One picture. `room`: the room in the world. `overLevel`: the stopped level is behind the panel. Tells the hand that moved to another button. */
-  update(root: HTMLElement, seconds: number, head: Place, room: Matrix4, pointers: readonly [Pointer, Pointer], overLevel: boolean): number | undefined {
+  update(root: HTMLElement, seconds: number, head: Place, room: Matrix4, pointers: readonly [Pointer, Pointer], overLevel: boolean, haze: Color): number | undefined {
+    (this.ground.material.uniforms.haze!.value as Color).copy(haze);
     this.room.matrix.copy(room);
     this.shade.visible = overLevel;
     this.floor.visible = this.ground.visible = !overLevel;
@@ -169,9 +184,11 @@ void main() {
     this.floor.position.set(head.position.x, 0, head.position.z);
     this.stand(head, seconds);
     this.wait -= seconds;
-    if (this.wait <= 0 && !this.busy) this.read(root, overLevel);
+    if (this.wait <= 0 && !this.busy) this.read(root);
+    this.lay();
     const touched = this.point(pointers);
     this.move(seconds);
+    this.layers.move(seconds, this.hovered);
     return touched;
   }
 
@@ -180,20 +197,18 @@ void main() {
     const ahead = new Vector3(0, 0, -1).applyQuaternion(head.turn).setY(0);
     if (ahead.lengthSq() < 0.01) return;
     ahead.normalize();
-    const to = this.panel.position.clone().sub(head.position).setY(0);
+    const to = this.front.position.clone().sub(head.position).setY(0);
     const off = this.open && (ahead.angleTo(to) > (turnBackDegrees * Math.PI) / 180 || to.length() > away * 1.8 || to.length() < away * 0.4);
     this.aside = off ? this.aside + seconds : 0;
     if (this.open && this.aside < 0.8) return;
     this.open = true;
     this.aside = 0;
-    this.panel.position.copy(head.position).addScaledVector(ahead, away);
+    this.front.position.copy(head.position).addScaledVector(ahead, away);
     // In the axes of the room. `Object3D.lookAt` counts in the world, and the room can be turned there.
-    this.panel.quaternion.setFromRotationMatrix(new Matrix4().lookAt(head.position, this.panel.position, new Vector3(0, 1, 0)));
-    this.panel.updateMatrix();
-    this.ahead.copy(ahead);
+    this.front.quaternion.setFromRotationMatrix(new Matrix4().lookAt(head.position, this.front.position, new Vector3(0, 1, 0)));
   }
 
-  private read(root: HTMLElement, overLevel: boolean): void {
+  private read(root: HTMLElement): void {
     this.wait = readSeconds;
     // The page marks its chosen button for a keyboard. Here the hand chooses.
     if (document.activeElement instanceof HTMLElement && root.contains(document.activeElement)) document.activeElement.blur();
@@ -204,16 +219,13 @@ void main() {
     this.key = whole;
     this.busy = true;
     const { turn } = this;
-    const backdrop = [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-vr="backdrop"]')].find((canvas) => canvas.checkVisibility());
-    // Over a level or a backdrop, only the things of the screen show. A ground that is glass on the page is glass here too.
-    const clear = overLevel || backdrop !== undefined || /[,/] *0?\.\d+\)$/.test(getComputedStyle(root).backgroundColor);
     this.page
-      .take(root, pointed, clear)
+      .take(root, pointed, true)
       .then((taken) => {
         if (turn !== this.turn) return;
         this.failures = 0;
         this.taken = taken;
-        this.paint(taken, backdrop);
+        this.paint(taken);
       })
       .catch((error: unknown) => {
         // A file can come late. After some tries the panel says it, so that nobody stands before an empty room.
@@ -227,27 +239,50 @@ void main() {
       .finally(() => (this.busy = false));
   }
 
-  private paint(taken: Taken, backdrop: HTMLCanvasElement | undefined): void {
+  private paint(taken: Taken): void {
     const { pen } = this;
     pen.clearRect(0, 0, WIDTH, HEIGHT);
-    if (backdrop) {
-      askPicture(backdrop, PAGE[0]!, PAGE[1]!);
-      pen.drawImage(backdrop, ...covering(backdrop, WIDTH, HEIGHT), 0, 0, WIDTH, HEIGHT);
-    }
     pen.drawImage(taken.image, 0, 0, WIDTH, HEIGHT);
     this.texture.needsUpdate = true;
-    this.panel.visible = true;
+    this.layers.show(taken.layers);
+    this.panel.visible = this.layers.empty;
     this.live.visible = taken.live !== undefined;
     if (!taken.live) return;
+    const holder = this.layers.holder(taken.live.inside, taken.live.box);
     const { x, y, width, height } = taken.live.box;
     const [wide, tall] = meters as [number, number];
     this.live.position.set(((x + width / 2) / PAGE[0]! - 0.5) * wide, (0.5 - (y + height / 2) / PAGE[1]!) * tall, 0.002);
+    (holder?.root ?? this.front).add(this.live);
+    if (holder) this.live.position.set(holder.x, holder.y, 0.006);
     this.live.scale.set((width / PAGE[0]!) * wide, (height / PAGE[1]!) * tall, 1);
     this.liveWait = 0;
   }
 
+  /** The floor of the game: a canvas with `data-vr="floor"`. It is there after its files loaded. */
+  private lay(): void {
+    if (this.floorTexture || this.laid > 40 || !this.floor.visible) return;
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-vr="floor"]');
+    if (!canvas || (this.laid += 1) % 10 !== 1) return;
+    askPicture(canvas, PAGE[0]!, PAGE[0]!);
+    const copy = document.createElement("canvas");
+    [copy.width, copy.height] = [1024, 1024];
+    const pen = copy.getContext("2d")!;
+    pen.drawImage(canvas, ...covering(canvas, 1024, 1024), 0, 0, 1024, 1024);
+    // Not drawn yet.
+    if (pen.getImageData(512, 512, 1, 1).data.every((value, index) => index === 3 || value === 0)) return;
+    const texture = (this.floorTexture = new CanvasTexture(copy));
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    const { material } = this.floor;
+    material.uniforms.map!.value = texture;
+    material.defines.WITH_MAP = "";
+    material.needsUpdate = true;
+  }
+  private laid = 0;
+
   private say(message: string): void {
     const { pen } = this;
+    this.layers.clear();
     pen.clearRect(0, 0, WIDTH, HEIGHT);
     pen.fillStyle = token("--text-on-dark");
     pen.font = `600 40px ${token("--font-text")}`;
@@ -284,7 +319,10 @@ void main() {
   }
 
   private point(pointers: readonly [Pointer, Pointer]): number | undefined {
-    const from = this.panel.matrix.clone().invert();
+    this.room.updateMatrixWorld(true);
+    // The things, or the one panel.
+    const fronts: { readonly layer: Layer | undefined; readonly front: Object3D }[] = this.panel.visible ? [{ layer: undefined, front: this.panel }] : [...this.layers.fronts()];
+    const whole: Box = { x: 0, y: 0, width: PAGE[0]!, height: PAGE[1]! };
     const spots = pointers.map(({ place }, index) => {
       const { root, dot } = this.rays[index]!;
       root.visible = place !== undefined;
@@ -292,17 +330,27 @@ void main() {
       if (!place) return undefined;
       root.position.copy(place.position);
       root.quaternion.copy(place.turn);
-      const start = place.position.clone().applyMatrix4(from);
-      const way = new Vector3(0, 0, -1).applyQuaternion(place.turn).applyQuaternion(new Quaternion().setFromRotationMatrix(from));
-      const long = way.z < -1e-3 ? start.z / -way.z : RAY_METERS;
-      const at = start.addScaledVector(way, long);
-      const [u, v] = [at.x / meters[0]! + 0.5, 0.5 - at.y / meters[1]!];
-      const hits = long > 0 && long < RAY_METERS && u >= 0 && u <= 1 && v >= 0 && v <= 1;
-      root.getObjectByName("ray")!.scale.z = hits ? long : 0.6;
-      if (!hits) return undefined;
+      const start = place.position.clone().applyMatrix4(this.room.matrixWorld);
+      const ahead = new Vector3(0, 0, -1).applyQuaternion(place.turn).transformDirection(this.room.matrixWorld);
+      let best: { long: number; x: number; y: number; layer: Layer | undefined } | undefined;
+      for (const { layer, front } of fronts) {
+        const back = front.matrixWorld.clone().invert();
+        const from = start.clone().applyMatrix4(back);
+        const way = ahead.clone().transformDirection(back);
+        if (way.z > -1e-3) continue;
+        const long = from.z / -way.z;
+        if (long < 0 || long > (best?.long ?? RAY_METERS)) continue;
+        const { x, y, width, height } = layer?.box ?? whole;
+        const [dx, dy] = [(from.x + way.x * long) / METERS, -(from.y + way.y * long) / METERS];
+        if (Math.abs(dx) > width / 2 || Math.abs(dy) > height / 2) continue;
+        const angle = layer?.angle ?? 0;
+        best = { long, layer, x: x + width / 2 + dx * Math.cos(angle) - dy * Math.sin(angle), y: y + height / 2 + dx * Math.sin(angle) + dy * Math.cos(angle) };
+      }
+      root.getObjectByName("ray")!.scale.z = best?.long ?? 0.6;
+      if (!best) return undefined;
       dot.visible = true;
-      dot.position.copy(at.applyMatrix4(this.panel.matrix));
-      return { x: u * PAGE[0]!, y: v * PAGE[1]! };
+      dot.position.copy(place.position).addScaledVector(new Vector3(0, 0, -1).applyQuaternion(place.turn), best.long);
+      return best;
     });
     let touched: number | undefined;
     pointers.forEach(({ pressed }, index) => {
@@ -311,7 +359,8 @@ void main() {
       const at = spots[index];
       if (fresh) this.hand = index;
       if (index !== this.hand) return;
-      const spot = at && this.taken?.spots.find(({ x, y, width, height }) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height);
+      // A thing that is a button is one as a whole, also while it moves.
+      const spot = at && this.taken?.spots.find(({ element }) => element === at.layer?.press) || at && this.taken?.spots.find(({ x, y, width, height }) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height);
       if (!pressed) this.dragged = undefined;
       if (spot?.element !== this.hovered && !this.dragged) {
         this.hovered = spot?.element;
@@ -331,18 +380,28 @@ void main() {
     return touched;
   }
 
-  /** For the tests. */
+  /** For the tests: where a hand can press. */
   get probe(): object {
-    const [width, height] = meters as [number, number];
     const { taken } = this;
     if (!this.open || !taken) return {};
-    const at = ({ x, y, width: w, height: h }: Spot) => new Vector3(((x + w / 2) / PAGE[0]! - 0.5) * width, (0.5 - (y + h / 2) / PAGE[1]!) * height, 0);
-    return { busy: this.busy, spots: taken.spots.map((spot) => ({ id: spot.element.id, text: (spot.element.textContent.trim() || spot.element.ariaLabel) ?? "", at: this.panel.localToWorld(at(spot)).toArray(), room: at(spot).applyMatrix4(this.panel.matrix).toArray() })) };
+    const fronts = [...this.layers.fronts()];
+    const spots = taken.spots.map((spot) => {
+      const [x, y] = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+      // The smallest thing around it.
+      const around = fronts.filter(({ layer }) => layer.press === spot.element || layer.element.contains(spot.element)).sort((a, b) => a.layer.box.width * a.layer.box.height - b.layer.box.width * b.layer.box.height)[0];
+      const box = around?.layer.box ?? { x: 0, y: 0, width: PAGE[0]!, height: PAGE[1]! };
+      const inside = around?.layer.press === spot.element ? [box.x + box.width / 2, box.y + box.height / 2] : [x, y];
+      const at = (around?.front ?? this.panel).localToWorld(new Vector3((inside[0]! - box.x - box.width / 2) * METERS, (box.y + box.height / 2 - inside[1]!) * METERS, 0));
+      return { id: spot.element.id, text: (spot.element.textContent.trim() || spot.element.ariaLabel) ?? "", at: at.toArray(), room: at.clone().applyMatrix4(this.room.matrixWorld.clone().invert()).toArray() };
+    });
+    return { busy: this.busy, spots };
   }
 
   dispose(): void {
     this.turn += 1;
     this.page.dispose();
+    this.layers.dispose();
+    this.floorTexture?.dispose();
     this.liveTexture?.dispose();
     for (const part of this.parts) part.dispose();
   }

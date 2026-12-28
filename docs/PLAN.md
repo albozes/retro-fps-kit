@@ -41,7 +41,7 @@ Decided on 2026-12-28. The test device is a Quest 3, in its own browser (WebXR).
    - A Quest starts on low if the page takes it for a touch device. Check that.
 2. **Decide:** go on, or stop when the speed or the comfort is bad.
 3. **Complete it:** the shown hand of others, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
-4. **Intrepid** has VR since 2026-12-28. Its owner tried it on the Quest 3: the speed is good. A finger on a grip blocked all buttons, the room of the title turned with the head, and the menus did not look like the page. All three are corrected and tested with the emulator only. Next: the owner plays it again. Watch the time of a new menu picture on the headset. The museum (1.36 million triangles for both eyes), the harbor (1.13 million) and the train (840 draw calls) are heavier than the ship, so measure them first.
+4. **Intrepid** has VR since 2026-12-28. Its owner tried it on the Quest 3: the speed is good. A finger on a grip blocked all buttons, the room of the title turned with the head, and the menus did not look like the page. All three are corrected, and the owner likes the menus and the trigger. Then the owner found the hands knotted and the menus flat. Now the hands have a straight wrist (`EmptyHand`, `straightWrist`), and the parts of a menu are solid things before the sky (`vr/menuLayers.ts`), tested with the emulator only. Next: the owner looks again. The museum (1.36 million triangles for both eyes), the harbor (1.13 million) and the train (840 draw calls) are heavier than the ship, so measure them first.
 
 ## Gaps that the example game found
 

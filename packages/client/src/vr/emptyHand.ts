@@ -1,7 +1,8 @@
 // An empty hand of the player in a headset: the hand and the forearm of the character model, at the controller.
-import { AnimationMixer, Group, Matrix4, Quaternion, SkinnedMesh, Vector3 } from "three";
+import { Group, Matrix4, Quaternion, SkinnedMesh, Vector3 } from "three";
 import type { Object3D } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
+import data from "../data/vr.json" with { type: "json" };
 import { LEFT_HAND_BONE, RIGHT_HAND_BONE, armTriangles } from "../view/firstPersonArms.ts";
 import { turnInWorld } from "../view/armIk.ts";
 import { findBone } from "../view/handPose.ts";
@@ -23,22 +24,13 @@ export class EmptyHand {
       object.frustumCulled = false;
       this.shapes.push(object.geometry);
     });
-    const clip = model.animations.find(({ name }) => name === "idle");
-    if (!clip) throw new Error('The character model has no clip "idle". See skills/make-character/rig.md.');
-    const mixer = new AnimationMixer(body);
-    mixer.clipAction(clip).play();
-    mixer.update(0);
+    // The rest pose of the rig: a straight wrist and a flat hand. A clip holds a weapon, and an empty hand looks painful then.
+    body.traverse((object) => object instanceof SkinnedMesh && object.skeleton.pose());
     const hand = findBone(body, `hand_${side}`);
     hand.scale.setScalar(scale);
     body.updateMatrixWorld(true);
     const at = (bone: Object3D) => bone.getWorldPosition(new Vector3());
-    // A straight wrist: the clip bends it for a weapon. The forearm turns to the line of the hand, and the hand keeps its own turn.
-    const lower = findBone(body, `lowerarm_${side}`);
-    const straight = new Quaternion().setFromUnitVectors(at(hand).sub(at(lower)).normalize(), at(findBone(body, `middle_01_${side}`)).sub(at(hand)).normalize());
-    turnInWorld(lower, straight);
-    lower.updateWorldMatrix(true, true);
-    turnInWorld(hand, straight.clone().invert());
-    body.updateMatrixWorld(true);
+    this.relax(body, side, at);
     const wrist = at(hand);
     const knuckle = at(findBone(body, `middle_01_${side}`));
     const forward = knuckle.clone().sub(wrist).normalize();
@@ -48,6 +40,21 @@ export class EmptyHand {
     const own = new Matrix4().makeBasis(across, up, forward.clone().negate()).setPosition(wrist.lerp(knuckle, 0.7));
     own.invert().decompose(body.position, body.quaternion, new Vector3());
     this.root.add(body);
+  }
+
+  /** The fingers bend a little to the palm, the little finger most, as in a hand that hangs. */
+  private relax(body: Object3D, side: "l" | "r", at: (bone: Object3D) => Vector3): void {
+    const ahead = at(findBone(body, `middle_01_${side}`)).sub(at(findBone(body, `hand_${side}`))).normalize();
+    const row = at(findBone(body, `pinky_01_${side}`)).sub(at(findBone(body, `index_01_${side}`)));
+    const back = new Vector3().crossVectors(ahead, row).multiplyScalar(side === "l" ? 1 : -1).normalize();
+    const hinge = new Vector3().crossVectors(back, ahead).normalize();
+    data.relaxed.fingers.forEach((name, finger) => {
+      data.relaxed.degrees.forEach((degrees, joint) => {
+        const angle = ((degrees + finger * data.relaxed.more) * Math.PI) / 180;
+        turnInWorld(findBone(body, `${name}_0${joint + 1}_${side}`), new Quaternion().setFromAxisAngle(hinge, angle));
+      });
+    });
+    body.updateMatrixWorld(true);
   }
 
   place(position: Vector3, turn: Quaternion): void {

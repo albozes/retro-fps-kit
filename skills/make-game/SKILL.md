@@ -198,13 +198,23 @@ The title, the missions, the settings, the loading screen, the pause and the end
 - The page stands still: no animation and no transition. While a headset runs, `body` has `data-headset`, and the clock of the page can stop. A screen that waits for the end of an animation must skip it.
 - No 3D turns (`rotateY`, `backface-visibility`). Give such a thing a flat form under `body[data-headset]`.
 - Only the page itself has the scripts. A picture of a `canvas` is taken when the page changes. A canvas that draws with WebGL is empty then: listen to its event `picture` and draw at once, in the size of `event.detail` (`width`, `height`, `scale`).
-- Behind the panel is a dark room in the color `--surface-desk`, or the stopped level.
+- The sky of the level is around the player, or the stopped level. The ground of a screen (`#front`, `#menu`) does not show, so give small letters a ground of their own.
+
+A menu must not look like a flat screen. Give each part a depth in your style sheet, under `body[data-headset]`. Then it is a solid thing before the player, and a hand that points at it pulls it nearer:
+
+- `--vr-depth`: meters to the player, from the arc around the player or from the part around it. This one makes the thing.
+- `--vr-thick`: its thickness in meters. `--vr-edge`: the color of its sides.
+- `--vr-shape: free`: a drawn name or torn paper keeps its outline. Without it, the thing is a box.
+- `--vr-turn`: degrees around the up axis, for example for the two pages of a book.
+
+The engine gives a depth to the journal, the plates, the briefing and the plain screens. When a screen has one part with a depth, only its parts with a depth show. A screen without any shows on one flat panel.
 
 Marks in the HTML:
 
 - `data-vr="skip"` leaves an element out, for example the key of a keyboard inside a button.
 - `data-vr="flat"` shows a button that nobody can press, for example one that opens a link.
-- `data-vr="backdrop"` on a canvas: it is the ground behind all.
+- `data-vr="floor"` on a canvas: it lies under the feet of the player. Without it, the floor is a plain disc.
+- `data-vr-button` on an empty element beside your Play button: "Play in VR" stands there on a device with a headset. Without it, the button is in the corner.
 - `data-vr="live"` on a canvas: it moves on the panel too, for example the cast.
 
 The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`. The rooms of the multiplayer are only on the page: they end VR.

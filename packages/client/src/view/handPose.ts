@@ -59,14 +59,17 @@ export function armChain(body: Object3D, side: "l" | "r"): ArmChain {
 }
 
 /** The local turn of the hand relative to the forearm in the rest pose of the rig (`WristFit.rest`). */
-export function wristRest(skeleton: Skeleton, chain: ArmChain): Quaternion {
+export const wristRest = (skeleton: Skeleton, chain: ArmChain): Quaternion => restTurn(skeleton, chain.lower, chain.hand);
+
+/** The local turn of a bone relative to its parent in the rest pose of the rig. */
+export function restTurn(skeleton: Skeleton, parent: Object3D, child: Object3D): Quaternion {
   const bind = (bone: Object3D) => {
     const index = skeleton.bones.indexOf(bone as Bone);
     if (index < 0) throw new Error(`The skeleton has no bone "${bone.name}".`);
     return skeleton.boneInverses[index]!.clone().invert();
   };
   const rest = new Quaternion();
-  new Matrix4().copy(bind(chain.lower)).invert().multiply(bind(chain.hand)).decompose(position, rest, scale);
+  new Matrix4().copy(bind(parent)).invert().multiply(bind(child)).decompose(position, rest, scale);
   return rest;
 }
 

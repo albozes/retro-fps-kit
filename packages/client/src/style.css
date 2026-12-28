@@ -1250,6 +1250,15 @@ body[data-touch][data-pad] .age-label {
   z-index: 60;
 }
 
+/* Beside the Play button of a front page. */
+[data-vr-button] > #enter-vr {
+  position: static;
+}
+
+[data-vr-button]:not(:has(#enter-vr:not([hidden]))) {
+  display: none;
+}
+
 #enter-vr[hidden],
 #resume-hint[hidden] {
   display: none;
@@ -3518,4 +3527,88 @@ body[data-pad] .legal-pad {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 0.75rem;
+}
+
+/*
+ * The things of a menu in a headset (vr/menuLayers.ts). --vr-depth: meters to the player, from the arc around the player or
+ * from the thing around it. --vr-thick: meters. --vr-edge: the color of the sides. --vr-shape: free gives a name or another
+ * free form its own outline. --vr-turn: degrees around the up axis. They do not go down to the children.
+ */
+@property --vr-depth {
+  syntax: "*";
+  inherits: false;
+}
+@property --vr-thick {
+  syntax: "*";
+  inherits: false;
+}
+@property --vr-edge {
+  syntax: "*";
+  inherits: false;
+}
+@property --vr-shape {
+  syntax: "*";
+  inherits: false;
+}
+@property --vr-turn {
+  syntax: "*";
+  inherits: false;
+}
+
+body[data-headset] {
+  & #front::after,
+  & .grain,
+  & .loading-photos {
+    display: none;
+  }
+
+  & .journal {
+    --vr-depth: 0.1;
+    --vr-thick: 0.035;
+    --vr-edge: var(--vr-leather, #4a2a1a);
+    filter: none;
+  }
+
+  & .journal-page {
+    --vr-depth: 0.014;
+    --vr-thick: 0.014;
+    --vr-edge: var(--page-edge, #d8cba6);
+  }
+
+  /* They come out from under the page. */
+  & .bookmark {
+    --vr-depth: -0.006;
+    --vr-thick: 0.004;
+    --vr-edge: #6b4a2c;
+  }
+
+  & button.plate {
+    --vr-depth: 0.02;
+    --vr-thick: 0.02;
+    --vr-edge: var(--vr-plate, #4a2c1c);
+  }
+
+  & .briefing {
+    --vr-depth: 0.2;
+    --vr-thick: 0.008;
+    --vr-edge: var(--page-edge, #d8cba6);
+    filter: none;
+  }
+
+  & .loading-bar {
+    --vr-depth: 0.25;
+    --vr-thick: 0.02;
+  }
+
+  & :is(.plain-screen > :is(h1, p, dl, .plain-cast), #results-page > :is(img, canvas), .age-label, .ai-label, .front-status):not(:empty) {
+    --vr-depth: 0;
+  }
+
+  /* Letters need a ground before the sky. */
+  & :is(.age-label, .ai-label, .plain-screen > :is(h1, p, dl), .front-status):not(:empty) {
+    box-sizing: border-box;
+    padding: 0.5rem 0.8rem;
+    border-radius: 0.4rem;
+    background: var(--surface-desk);
+  }
 }

@@ -210,6 +210,8 @@ export class SkyView {
       }
       this.showBackground();
     });
+    // A plain sky has nothing to wait for.
+    if (!spec.image) this.showBackground();
     this.showMoon();
     return this.state;
   }
@@ -337,7 +339,11 @@ export class SkyView {
       own.aspect = camera.aspect;
       own.updateProjectionMatrix();
     }
+    // three.js draws a plain color only as a clear.
+    const { autoClear } = renderer;
+    renderer.autoClear = this.scene.background instanceof Color;
     renderer.render(this.scene, own);
+    renderer.autoClear = autoClear;
   }
 
   private load(file: string, use: (texture: Texture) => void): void {

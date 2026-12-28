@@ -1467,12 +1467,20 @@ function start(): void {
   requestAnimationFrame(function loop(time) {
     requestAnimationFrame(loop);
     if (!inHeadset) draw(time);
-    vrButton.hidden = !vrReady || inHeadset || lobby.open || loadingScreen.visible || document.pointerLockElement !== null || !(front.open || results.open || (view.levelShown && session?.player()));
+    const beside = front.open && vrPlace !== null;
+    if (vrPlace && vrButton.parentElement === vrPlace !== beside) beside ? vrPlace.append(vrButton) : vrCorner.after(vrButton);
+    const noVr = !vrReady || inHeadset || lobby.open || loadingScreen.visible || document.pointerLockElement !== null || !(front.open || results.open || (view.levelShown && session?.player()));
+    // Only a change: a front page can watch its parts, and each write counts for it, also one with the same value.
+    if (vrButton.hidden !== noVr) vrButton.hidden = noVr;
   });
 
   // VR sleeps in the kit: only a game with `"vr": true` loads its code. The debug launch flag `vr` turns it on too.
   const vrButton = byId<HTMLButtonElement>("enter-vr");
   vrButton.textContent = vrData.button;
+  /** A front page can keep a place for the button (`data-vr-button`), beside its own Play. Else it is in the corner. */
+  const vrPlace = document.querySelector<HTMLElement>("[data-vr-button]");
+  const vrCorner = document.createComment("enter-vr");
+  vrButton.before(vrCorner);
   let vrReady = false;
   /** The menu of the headset itself stopped the game. The game goes on after it. */
   let systemPause = false;

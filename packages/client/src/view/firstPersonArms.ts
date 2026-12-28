@@ -10,7 +10,7 @@ import { wearCostume } from "./costume.ts";
 import { copyMaterial } from "./materials.ts";
 import type { Model } from "./models.ts";
 import { weaponToSocket } from "./weaponSocket.ts";
-import { armChain, findBone, handContact, turnFingers, wristRest } from "./handPose.ts";
+import { armChain, findBone, handContact, restTurn, turnFingers, wristRest } from "./handPose.ts";
 import type { BoneContact, FingerTurn } from "./handPose.ts";
 
 export { weaponToSocket };
@@ -122,6 +122,10 @@ export class FirstPersonArms {
   private leftLimits: WristLimits = WRIST_LIMITS;
   /** The rest place of the left clavicle bone. See `moveLeftShoulder`. */
   private readonly leftShoulderRest: Vector3;
+  /** The place of the right upper arm bone. `straightWrist` moves it. */
+  private readonly upperHome: Vector3;
+  /** The turn of the right forearm in the upper arm, in the rest pose. */
+  private readonly elbowRest: Quaternion;
   private readonly socket: Bone;
   /** The clip pose of the arm and right-hand bones. Each frame starts from it, so the IK does not drift. */
   private readonly pose: { bone: Bone; turn: Quaternion }[] = [];
@@ -199,6 +203,7 @@ export class FirstPersonArms {
 
     this.right = armChain(body, "r");
     this.left = armChain(body, "l");
+    this.upperHome = this.right.upper.position.clone();
     this.leftShoulderRest = this.left.clavicle.position.clone();
     this.socket = findBone(body, "weapon");
     // The fingers and the socket are children of the hand bones, so they take the scale too.
@@ -213,6 +218,7 @@ export class FirstPersonArms {
     for (const bone of bones) this.pose.push({ bone, turn: bone.quaternion.clone() });
     const skeleton = this.meshes[0]?.mesh.skeleton;
     if (!skeleton) throw new Error("The character model has no skinned mesh.");
+    this.elbowRest = restTurn(skeleton, this.right.upper, this.right.lower);
     for (const side of ["r", "l"] as const) this.wrist[side].rest.copy(wristRest(skeleton, side === "r" ? this.right : this.left));
   }
 
@@ -229,6 +235,7 @@ export class FirstPersonArms {
       this.chooseShape();
     }
     for (const { bone, turn: clipTurn } of this.pose) bone.quaternion.copy(clipTurn);
+    this.right.upper.position.copy(this.upperHome);
     weapon.updateWorldMatrix(true, false);
     this.root.updateWorldMatrix(true, true);
     this.moveLeftShoulder(stance.leftShoulderShift);
@@ -244,6 +251,7 @@ export class FirstPersonArms {
     handWorld.compose(position, this.socket.quaternion, ONE).invert().premultiply(socketWorld);
     handWorld.decompose(position, turn, scale);
     solveArm(this.right, position, turn, tuning.gun.twistShare, reach, this.wrist.r);
+    if (this.onlyHand) this.straightWrist();
     turnFingers(this.body, this.socket, stance.triggerFinger);
     turnFingers(this.body, this.socket, stance.fingers, "_r");
     if (!stance.bothHands || this.onlyHand) return;
@@ -254,6 +262,26 @@ export class FirstPersonArms {
     this.leftLimits = stance.leftWristLimits;
     solveArm(this.left, position, turn, tuning.gun.twistShare, reach, { ...this.wrist.l, limits: this.leftLimits });
     turnFingers(this.body, this.socket, stance.fingers, "_l");
+  }
+
+  /**
+   * Only the hand and the forearm show, and the arm IK reaches from a shoulder that is not where the real one is. So the
+   * hand keeps its place, and the forearm goes where a straight wrist puts it.
+   */
+  private straightWrist(): void {
+    const { upper, lower, hand } = this.right;
+    hand.matrixWorld.decompose(position, turn, scale);
+    // From the hand back to the shoulder, each bone in its rest turn. The upper arm goes along, else the sleeve tears.
+    const lowerTurn = turn.clone().multiply(this.wrist.r.rest.clone().invert());
+    const upperTurn = lowerTurn.clone().multiply(this.elbowRest.clone().invert());
+    position.sub(hand.position.clone().multiply(lower.getWorldScale(scale)).applyQuaternion(lowerTurn));
+    position.sub(lower.position.clone().multiply(upper.getWorldScale(scale)).applyQuaternion(upperTurn));
+    const parent = upper.parent!;
+    upper.position.copy(parent.worldToLocal(position));
+    upper.quaternion.copy(parent.getWorldQuaternion(turn).invert().multiply(upperTurn));
+    lower.quaternion.copy(this.elbowRest);
+    hand.quaternion.copy(this.wrist.r.rest);
+    upper.updateWorldMatrix(false, true);
   }
 
   /** The rest place of the left clavicle bone, plus `shift` in the space of the view root (camera space). */

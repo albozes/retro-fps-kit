@@ -16,6 +16,8 @@
   "_duck": "The player crouches in the game when the head goes this far down, in meters.",
   "duckMeters": 0.4,
   "standMeters": 0.25,
+  "_relaxed": "The empty hand: how far each joint of a finger bends to the palm, in degrees, from the knuckle to the tip. more: each next finger bends this much more.",
+  "relaxed": { "fingers": ["index", "middle", "ring", "pinky"], "degrees": [10, 18, 12], "more": 4 },
   "triggerThreshold": 0.3,
   "_dot": "The point where a shot goes. share: its radius as a share of the distance.",
   "dot": { "color": "#ff5a3c", "share": 0.0022, "opacity": 0.55, "farMeters": 60 },
@@ -34,11 +36,11 @@
   "_hurt": "The red border of a wounded player. It starts under the part `from` of the health and grows with `slope`. share: the most red at the edge of the view. inner and outer: where the border starts and where it is full (the cosine of the angle from the middle of the view). pulseBelow: under this part of the health it beats. healBelow: under this part, the view shows the button of a kept kit. healText: its line.",
   "hurt": { "from": 0.8, "slope": 1.3, "share": 0.8, "inner": 0.93, "outer": 0.6, "pulseBelow": 0.4, "healBelow": 0.55 },
   "healText": "You are hurt. Use: {item}",
-  "_menu": "The screens of the page in the headset (vr/menuPanel.ts). meters and pixels: the panel. page: the size of the page on it, in the pixels of the page. away: its distance. readSeconds: how often it looks for a change of the page. liveSeconds: the time between two pictures of a canvas that moves. turnBackDegrees: the panel comes along when the player looks this far away from it. shade: how dark the stopped level gets. floorMeters: the floor under the player without a level. holdSeconds: so long X opens the menu. hint: shows for hintSeconds at the first play. skip: elements of the page that have no use in a headset. controls: the table on the page controlsPage.",
+  "_menu": "The screens of the page in the headset (vr/menuPanel.ts). meters and pixels: the panel. page: the size of the page on it, in the pixels of the page. away: its distance. readSeconds: how often it looks for a change of the page. liveSeconds: the time between two pictures of a canvas that moves. turnBackDegrees: the panel comes along when the player looks this far away from it. shade: how dark the stopped level gets. floorMeters: the floor under the player without a level. liftMeters and liftSeconds: how far the pointed thing comes to the player. facing: how much a thing at the side turns to the player, 0 to 1. slices: the copies behind a free form that make its sides. holdSeconds: so long X opens the menu. hint: shows for hintSeconds at the first play. skip: elements of the page that have no use in a headset. controls: the table on the page controlsPage.",
   "menu": {
-    "meters": [2.7, 1.6875], "pixels": [2048, 1280], "page": [1280, 800], "away": 1.9, "readSeconds": 0.15, "liveSeconds": 0.04, "turnBackDegrees": 65, "shade": 0.55, "floorMeters": 4,
+    "meters": [2.7, 1.6875], "pixels": [2048, 1280], "page": [1280, 800], "away": 1.9, "readSeconds": 0.15, "liveSeconds": 0.04, "turnBackDegrees": 65, "shade": 0.55, "floorMeters": 4.5, "liftMeters": 0.035, "liftSeconds": 0.12, "slices": 10, "facing": 0.6,
     "holdSeconds": 0.7, "hint": "Menu", "hintSeconds": 9,
-    "skip": ["mouse-speed", "controller-speed", "quality", "retro", "reload", "title-multiplayer"],
+    "skip": ["mouse-speed", "controller-speed", "quality", "retro", "reload", "title-multiplayer", "enter-vr"],
     "controlsPage": "page-controls",
     "controls": [
       ["Walk", "Left stick"], ["Turn", "Right stick"], ["Fire", "Right trigger"], ["Hit", "Right grip"], ["Use a thing", "A"], ["Next tool", "B"],

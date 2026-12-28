@@ -1357,3 +1357,42 @@ body:has(#hud[data-down]) .touch-button:not(.touch-pause) {
     transition: none;
   }
 }
+
+/* In a headset, each part of a menu is a solid thing of its own (kit, style.css, "The things of a menu in a headset"). */
+body[data-headset] {
+  & .ship-screen {
+    background: none;
+  }
+
+  /* The sky of the engine takes its place. */
+  & .front-picture {
+    display: none;
+  }
+
+  & .ship-name {
+    --vr-depth: 0.2;
+    --vr-thick: 0.04;
+    --vr-edge: #6b6250;
+    --vr-shape: free;
+  }
+
+  & :is(.ship-title, .ship-brief, .ship-status):not(:empty) {
+    --vr-depth: 0.1;
+  }
+
+  & :is(.ship-screen > .ship-title, .ship-status):not(:empty) {
+    padding: 0.5rem 0.8rem;
+    background: var(--surface-desk);
+  }
+
+  & .ship-photo {
+    --vr-depth: 0.1;
+    --vr-thick: 0.02;
+  }
+
+  & .ship-report {
+    --vr-depth: 0.15;
+    --vr-thick: 0.02;
+    background: var(--surface-desk);
+  }
+}
