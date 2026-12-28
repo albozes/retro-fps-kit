@@ -19,7 +19,10 @@ const lifted = new Set<Material>();
 const LIFT = -Math.ceil(2 * quality.retro.vertexSnapPixels);
 /** Level surfaces that draw their back side too in retro mode (`fillSeamsInRetro`). */
 const solids = new Set<MeshLambertMaterial>();
+/** Surfaces of object models. Only a headset draws their back side. */
+const objects = new Set<MeshLambertMaterial>();
 let retroOn = false;
+let headsetOn = false;
 
 /** The light code of three.js, with no shadow on a back side. The inside of a closed wall is always in its own shadow. */
 const BACK_SIDE_LIGHT = ShaderChunk.lights_fragment_begin.replaceAll("receiveShadow ) ?", "receiveShadow && gl_FrontFacing ) ?");
@@ -58,6 +61,17 @@ float retroStep = min(${(-LIFT).toFixed(1)} * fwidth(gl_FragCoord.z), retroWindo
 gl_FragDepth = clamp(gl_FragCoord.z + (gl_FrontFacing ? -vRetroLift : 1.0) * retroStep, 0.0, 1.0);
 #endif`;
 
+/**
+ * In a headset, a back side goes 5 mm back, so the front side of a face at the same place always wins (walls back to back).
+ * It moves the vertex, not the fragment as RETRO_DEPTH does: a fragment depth is slow on the chip of a headset.
+ */
+const BACK_BEHIND_VERTEX = `#ifdef BACK_BEHIND
+if (dot(transformedNormal, mvPosition.xyz) > 0.0) {
+  vec4 behind = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.005 / max(length(mvPosition.xyz), 0.05)), 1.0);
+  gl_Position.z = behind.z / behind.w * gl_Position.w;
+}
+#endif`;
+
 /** Creates a lit material that supports retro mode. All visible objects in the game use it. */
 export function createMaterial(
   parameters: MeshLambertMaterialParameters,
@@ -66,7 +80,7 @@ export function createMaterial(
   const material = new MeshLambertMaterial(parameters);
   material.onBeforeCompile = (shader) => {
     addVertexSnap(shader, snap);
-    shader.vertexShader = `${RETRO_DEPTH_VERTEX_HEAD}${shader.vertexShader}`.replace("#include <project_vertex>", `#include <project_vertex>\n${RETRO_DEPTH_VERTEX}`);
+    shader.vertexShader = `${RETRO_DEPTH_VERTEX_HEAD}${shader.vertexShader}`.replace("#include <project_vertex>", `#include <project_vertex>\n${RETRO_DEPTH_VERTEX}\n${BACK_BEHIND_VERTEX}`);
     shader.fragmentShader = `${RETRO_DEPTH_FRAGMENT_HEAD}${shader.fragmentShader}`
       .replace("#include <lights_fragment_begin>", BACK_SIDE_LIGHT)
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>\n${RETRO_DEPTH_FRAGMENT}`);
@@ -160,15 +174,34 @@ export function fillSeamsInRetro(material: MeshLambertMaterial): void {
   material.shadowSide ??= BackSide;
   solids.add(material);
   material.addEventListener("dispose", () => solids.delete(material));
-  if (retroOn) setSolid(material, true);
+  if (retroOn || headsetOn) setSolid(material);
 }
 
-/** Both sides and the retro depth in retro mode, the front side only in normal mode. */
-function setSolid(material: MeshLambertMaterial, on: boolean): void {
-  material.side = on ? DoubleSide : FrontSide;
+/** A person with a headset looks into and behind each thing, so there each surface of the level and of the objects has a back side. */
+export function setHeadset(on: boolean): void {
+  if (on === headsetOn) return;
+  headsetOn = on;
+  for (const material of [...solids, ...objects]) setSolid(material);
+}
+
+/** The surface of an object model draws its back side in a headset. */
+export function fillBackInHeadset(material: MeshLambertMaterial): void {
+  if (material.side !== FrontSide || material.transparent || material.alphaTest > 0 || solids.has(material) || objects.has(material)) return;
+  material.shadowSide ??= BackSide;
+  objects.add(material);
+  material.addEventListener("dispose", () => objects.delete(material));
+  if (headsetOn) setSolid(material);
+}
+
+/** Both sides in retro mode and in a headset, each with its own depth. The front side only in normal mode. */
+function setSolid(material: MeshLambertMaterial): void {
+  const retro = retroOn && solids.has(material);
+  material.side = retro || headsetOn ? DoubleSide : FrontSide;
   const defines = { ...material.defines } as Record<string, string>;
-  if (on) defines.RETRO_DEPTH = "";
+  if (retro) defines.RETRO_DEPTH = "";
   else delete defines.RETRO_DEPTH;
+  if (headsetOn) defines.BACK_BEHIND = "";
+  else delete defines.BACK_BEHIND;
   material.defines = defines;
   material.needsUpdate = true;
 }
@@ -275,7 +308,7 @@ export function setRetro(on: boolean, width: number, height: number): void {
     retroStarts = [];
     runNext();
   }
-  for (const material of solids) setSolid(material, on);
+  for (const material of solids) setSolid(material);
 }
 
 /** Makes a copy of a game material. The copy supports retro mode. */

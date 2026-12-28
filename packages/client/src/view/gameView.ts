@@ -19,7 +19,7 @@ import { SHADOW_LAYER } from "./levelMerge.ts";
 import type { ActorPlace, LevelViewState } from "./levelEffects.ts";
 import type { LevelModelStatus } from "./levelModel.ts";
 import { createLevelView } from "./levelView.ts";
-import { retroWorkPending, setRetro } from "./materials.ts";
+import { retroWorkPending, setHeadset, setRetro } from "./materials.ts";
 import { LevelEffects } from "./levelEffects.ts";
 import { createLamps } from "./lamps.ts";
 import { createLevelActors } from "./levelActors.ts";
@@ -176,10 +176,13 @@ export class GameView {
   }
 
   /** The picture goes to a headset (vr/headset.ts). `frame` draws each picture: a headset has its own clock. */
-  async enterHeadset(session: XRSession, frame: (time: number) => void, options: { readonly renderScale: number; readonly foveation: number }): Promise<void> {
+  async enterHeadset(session: XRSession, frame: (time: number) => void, options: { readonly quality: string; readonly frameRate: number; readonly renderScale: number; readonly foveation: number }): Promise<void> {
     // The low picture of the retro look flickers in a headset, and its vertex snap is different for each eye.
     this.setPicture({ ...this.picture, retro: false });
     this.inHeadset = true;
+    this.headsetQuality = options.quality as QualityTier;
+    this.setPicture(this.picture);
+    setHeadset(true);
     const { xr } = this.renderer;
     xr.enabled = true;
     // `placeHeadset` moves the eyes, once for the sky and the level.
@@ -189,10 +192,14 @@ export class GameView {
     this.renderer.setAnimationLoop(frame);
     await xr.setSession(session);
     xr.setFoveation(options.foveation);
+    // The slowest rate that is enough: a chip that misses a high one jumps between two rates.
+    const rate = [...(session.supportedFrameRates ?? [])].filter((each) => each >= options.frameRate).sort((a, b) => a - b)[0];
+    if (rate !== undefined) await session.updateTargetFrameRate(rate).catch((error: unknown) => console.warn("The headset kept its frame rate.", error));
   }
 
   leaveHeadset(): void {
     this.inHeadset = false;
+    setHeadset(false);
     this.renderer.setAnimationLoop(null);
     this.renderer.xr.enabled = false;
     this.camera.scale.set(1, 1, 1);
@@ -201,6 +208,7 @@ export class GameView {
     this.applyPicture();
   }
   private inHeadset = false;
+  private headsetQuality: QualityTier = "low";
   /** Things that only the headset shows, for example its HUD. A picture for the page has none of them. */
   headsetOnly: Object3D | undefined;
 
@@ -259,7 +267,8 @@ export class GameView {
   }
 
   setPicture(wanted: Picture): void {
-    const picture = this.inHeadset ? { ...wanted, retro: false } : wanted;
+    // A headset draws each picture two times, 72 times a second. It has its own quality (vr.json).
+    const picture = this.inHeadset ? { ...wanted, retro: false, quality: this.headsetQuality } : wanted;
     const smoothingChanged = picture.retro !== this.picture.retro;
     this.picture = { ...picture };
     if (smoothingChanged) {

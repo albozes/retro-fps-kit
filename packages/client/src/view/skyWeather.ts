@@ -36,10 +36,12 @@ uniform float radius, strength, whirls, passes, turn;
 uniform vec4 storms[${STORMS}];
 varying vec3 vWay;
 const float PI = 3.14159265;
+// Whole numbers: each chip gives the same value for one place. A hash of fractions tore the planet into strips on a Quest.
 float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+  uvec2 q = uvec2(ivec2(p));
+  uint h = q.x * 374761393u + q.y * 668265263u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return float((h ^ (h >> 16)) & 0xffffu) / 65535.0;
 }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);

@@ -14,7 +14,7 @@ import type { GameView } from "../view/gameView.ts";
 import type { HudShown } from "../ui/hud.ts";
 import look from "@game/data/view/look.json" with { type: "json" };
 import { HudPanels } from "./hudPanels.ts";
-import { LeftHand } from "./leftHand.ts";
+import { EmptyHand } from "./emptyHand.ts";
 import { Rig, anglesOf } from "./rig.ts";
 import type { Place } from "./rig.ts";
 
@@ -48,20 +48,20 @@ export class Headset {
   private readonly room = new Group();
   /** The right hand in the world. The weapon hangs in it. */
   private readonly palm = new Group();
-  private readonly dot = new Mesh(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: data.dot.color, fog: false }));
+  private readonly dot = new Mesh(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: data.dot.color, fog: false, transparent: true, opacity: data.dot.opacity, depthWrite: false }));
   private readonly session: XRSession;
   private readonly space: XRReferenceSpace;
   private readonly view: GameView;
   private head: Place | undefined;
   private right: Place | undefined;
   private left: Place | undefined;
-  private leftHand: LeftHand | undefined;
+  private readonly hands: Partial<Record<Side, EmptyHand>> = {};
   private readonly panels = new HudPanels();
   private hit = false;
   private started = false;
   private given: number | undefined;
   private turnReady = true;
-  private toolReady = true;
+  private toolHeld = false;
   private crouchOn = false;
   private crouchHeld = false;
   private runOn = false;
@@ -106,7 +106,7 @@ export class Headset {
       this.dot.removeFromParent();
       view.headsetOnly = undefined;
       this.panels.dispose();
-      this.leftHand?.dispose();
+      for (const hand of Object.values(this.hands)) hand.dispose();
       view.leaveHeadset();
       handlers.onEnd();
     });
@@ -137,12 +137,9 @@ export class Headset {
       this.turnReady = false;
       this.rig.turn((-Math.sign(turn.x) * data.turnDegrees * Math.PI) / 180, head);
     } else if (Math.abs(turn.x) < data.turnBackAt) this.turnReady = true;
-    // Up or down on the right stick takes another tool.
-    let steps = 0;
-    if (this.toolReady && Math.abs(turn.y) >= data.turnFrom && Math.abs(turn.x) < data.turnBackAt) {
-      this.toolReady = false;
-      steps = Math.sign(turn.y);
-    } else if (Math.abs(turn.y) < data.turnBackAt) this.toolReady = true;
+    const toolHeld = holds(left, "left", "tool") || holds(right, "right", "tool");
+    const steps = toolHeld && !this.toolHeld ? 1 : 0;
+    this.toolHeld = toolHeld;
     this.rig.hold(head);
 
     const held = Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, holds(left, "left", action) || holds(right, "right", action)])) as Record<ButtonAction, boolean>;
@@ -177,20 +174,24 @@ export class Headset {
   show(shown: HudShown | undefined, character: string, seconds: number): void {
     this.panels.root.visible = shown !== undefined;
     this.hit = shown?.hit === true;
-    if (this.leftHand?.character !== character) {
-      const model = this.view.handModel(character);
-      if (model) {
-        this.leftHand?.dispose();
-        this.leftHand = new LeftHand(model, character, look.firstPerson.handScale);
-        this.view.add(this.leftHand.root);
-      }
-    }
     const palm = this.left?.position.clone().applyMatrix4(this.rig.matrix);
-    if (this.leftHand) {
-      this.leftHand.root.visible = palm !== undefined && shown !== undefined;
-      if (palm) this.leftHand.place(palm, this.rig.turned(this.left!.turn));
-    }
+    this.showHand("left", character, shown !== undefined);
+    // The weapon brings its own right hand.
+    this.showHand("right", character, shown !== undefined && shown.health > 0 && !this.view.weapon.root.visible);
     if (shown) this.panels.update(shown, seconds, this.view.camera, palm);
+  }
+
+  private showHand(side: Side, character: string, visible: boolean): void {
+    if (this.hands[side]?.character !== character) {
+      const model = this.view.handModel(character);
+      if (!model) return;
+      this.hands[side]?.dispose();
+      const hand = (this.hands[side] = new EmptyHand(model, character, look.firstPerson.handScale, side === "left" ? "l" : "r"));
+      this.view.add(hand.root);
+    }
+    const [hand, place] = [this.hands[side]!, this[side]];
+    hand.root.visible = visible && place !== undefined;
+    if (place) hand.place(place.position.clone().applyMatrix4(this.rig.matrix), this.rig.turned(place.turn));
   }
 
   /** Puts the player at the eye of the game. `crouched`: how far the crouch of the game lowers the eye, in meters. `eye` has it already. */
@@ -233,7 +234,7 @@ export class Headset {
   /** The state for the tests. */
   probe(): object {
     const at = new Vector3();
-    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, speed: this.speed(), leftHand: this.leftHand?.root.visible === true };
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, speed: this.speed(), leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
   }
 
   private source(side: Side): XRInputSource | undefined {
@@ -254,7 +255,7 @@ function stickOf(source: XRInputSource | undefined): { x: number; y: number } {
   return { x: source?.gamepad?.axes[2] ?? 0, y: source?.gamepad?.axes[3] ?? 0 };
 }
 
-function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction): boolean {
-  const indices = (data.bindings[side] as Partial<Record<ButtonAction, number[]>>)[action] ?? [];
+function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool"): boolean {
+  const indices = (data.bindings[side] as Partial<Record<ButtonAction | "tool", number[]>>)[action] ?? [];
   return indices.some((index) => (source?.gamepad?.buttons[index]?.value ?? 0) > data.triggerThreshold);
 }

@@ -1,7 +1,7 @@
-import { Group, Mesh, Quaternion, Vector3 } from "three";
-import type { Color, MeshLambertMaterial, Object3D } from "three";
+import { Group, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from "three";
+import type { Color, Object3D } from "three";
 import type { ObjectState, Vec3 } from "@kit/sim";
-import { copyMaterial } from "./materials.ts";
+import { copyMaterial, fillBackInHeadset } from "./materials.ts";
 import { loadModel } from "./models.ts";
 import { TankGlass } from "./tankGlass.ts";
 
@@ -86,6 +86,9 @@ export class ObjectModel {
       part.material = own.get(part.material);
     });
     this.lights.push(...own.values());
+    scene.traverse((part) => {
+      if (part instanceof Mesh) for (const material of [part.material].flat()) if (material instanceof MeshLambertMaterial) fillBackInHeadset(material);
+    });
     this.group.add(scene);
   }
 

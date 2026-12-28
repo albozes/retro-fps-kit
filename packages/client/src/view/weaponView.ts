@@ -279,7 +279,7 @@ export class WeaponView {
     const kick = (DEBUG.phase === "kick" ? 1 : this.kick ** 2) * Number(scales[player.weapon] ?? 1);
     const swing = this.melee.update(player.weapon, seconds);
     this.viewTurn = swing?.view ?? [0, 0, 0];
-    this.root.visible = player.alive && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined || this.inHand);
+    this.root.visible = player.alive && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined);
     this.gun.position.set(
       HOME.x + Math.sin(this.walk) * 0.0016 * speed,
       HOME.y + Math.abs(Math.cos(this.walk)) * 0.0018 * speed - reload * 0.22,

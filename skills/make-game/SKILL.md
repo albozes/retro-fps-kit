@@ -183,13 +183,17 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 
 ## VR
 
-The kit can show each game in a headset with a browser (made for the Quest 3, so far tested only with an emulator). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player, the menus and the end screen are on the page, own HUD elements of a module do not show, and the films of the engine are skipped.
+The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player, the menus and the end screen are on the page, own HUD elements of a module do not show, and the films of the engine are skipped.
 
 1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" in a running level.
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.
 3. On a real Quest with a USB cable: `node kit/tools/quest.ts --level <id>`.
 
-Controls: the left stick walks where the head looks, the right stick turns in steps (left, right) and changes the tool (up, down). Right hand: trigger fires, grip strikes, A jumps, B reloads, a click of the stick crouches. Left hand: grip or X uses a thing, Y heals, trigger is the special button, a click of the stick runs. A real duck crouches too.
+Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, Y heals, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too.
+
+The picture quality in VR is always `low` (`quality` in `packages/client/src/data/vr.json`): 6 lamps light one picture and no sun shadow. With 24 lamps, the chip of a Quest 3 needs nearly twice the time. Look at the level with this quality too. A person in VR looks into and behind each thing. The engine draws the back of each surface there, but a hole in a model stays a hole: close each tube that a person can look into.
+
+In an own shader, never use a random formula of fractions (`fract(p * 123.34)`): the chip of a Quest rounds it differently from pixel to pixel. Use whole numbers, as `hash` in `view/skyWeather.ts`.
 
 A module of the game must not move or turn the camera in VR: that makes people sick. The engine does not call `feel` there. In Three.js, the layers 1 and 2 belong to the left and the right eye. Never put an object on them.
 

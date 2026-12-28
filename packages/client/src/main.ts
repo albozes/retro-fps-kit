@@ -1328,7 +1328,7 @@ function start(): void {
     if (moment) view.weapon.root.visible = false;
     if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
     if (headset) {
-      headset.place(eye, eyeHeight() - eyeHeight(current.crouch));
+      headset.place(reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye, eyeHeight() - eyeHeight(current.crouch));
       headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
     } else if (moment) {
       view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
@@ -1499,6 +1499,8 @@ function start(): void {
       // Moves the review camera (`camera=`) without a new page load.
       gameReviewCamera: (place: string) => {
         reviewCamera = parseReviewCamera(place);
+        // In a headset, the head turns the view. The camera gives the direction of the room.
+        if (headset && reviewCamera) look = { yaw: reviewCamera.yaw, pitch: 0 };
       },
       gamePoses: reviewPoses,
       // Holds the arrival at this second. Undefined lets it run.

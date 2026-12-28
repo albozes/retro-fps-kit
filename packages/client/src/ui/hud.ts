@@ -56,6 +56,8 @@ export interface Special {
 export interface HudShown {
   readonly health: number;
   readonly tool: string;
+  /** The tool that the button for another tool takes. Empty with one tool. */
+  readonly nextTool: string;
   readonly ammo: { readonly text: string; readonly low: boolean } | undefined;
   readonly supplies: string;
   readonly timer: string;
@@ -212,9 +214,12 @@ export class Hud {
   /** What a headset shows of the last `update`. */
   shown(player: PlayerState): HudShown {
     const text = (id: string) => byId(id).textContent ?? "";
+    const tools = player.tools ?? [];
+    const next = tools[(tools.findIndex(({ weapon }) => weapon === player.weapon) + 1) % tools.length];
     return {
       health: player.alive ? Math.min(1, Math.max(0, player.health / getCharacter(player.character).health)) : 0,
       tool: getWeapon(player.weapon).displayName,
+      nextTool: next && tools.length > 1 ? getWeapon(next.weapon).displayName : "",
       ammo: this.ammoBox.hidden ? undefined : { text: `${text("ammo")} ${text("ammo-size")}`, low: this.ammoBox.dataset.low === "true" },
       supplies: this.supplies.hidden ? "" : text("supplies-text"),
       timer: this.timer.hidden ? "" : text("timer"),

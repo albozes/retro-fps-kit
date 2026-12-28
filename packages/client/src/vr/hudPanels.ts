@@ -84,6 +84,9 @@ export class HudPanels {
   /** A new goal shows in the view for some seconds. Later, only the hand has it. */
   private goal = "";
   private goalSeconds = 0;
+  /** The first other tool shows its button in the view, once. */
+  private toolSeconds = 0;
+  private toolTold = false;
   private mapSeconds = 0;
   private mapCount = 0;
 
@@ -163,9 +166,12 @@ void main() {
       this.goal = shown.goal;
     }
     this.goalSeconds = Math.max(0, this.goalSeconds - seconds);
+    if (shown.nextTool && !this.toolTold) [this.toolTold, this.toolSeconds] = [true, data.goalSeconds];
+    this.toolSeconds = Math.max(0, this.toolSeconds - seconds);
     const names = data.names as Readonly<Record<string, string>>;
     const rows: { text: string; key?: string; color: string; part?: number }[] = [];
     if (this.goalSeconds > 0 && this.goal) rows.push({ text: this.goal, color: this.color.accent });
+    if (this.toolSeconds > 0 && shown.nextTool) rows.push({ text: data.takeTool.replace("{tool}", shown.nextTool), key: names.tool!, color: this.color.text });
     if (shown.speech) rows.push({ text: shown.speech, color: this.color.text });
     if (shown.notice) rows.push({ text: shown.notice, color: this.color.text });
     if (shown.prompt) rows.push({ text: shown.prompt.text, color: this.color.text, ...(shown.prompt.action ? { key: names[shown.prompt.action] ?? "" } : {}), ...(shown.prompt.part === undefined ? {} : { part: shown.prompt.part }) });
@@ -209,7 +215,7 @@ void main() {
       this.mapCount += 1;
     }
     const map = shown.map;
-    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.ammo, shown.supplies, shown.timer]), () => {
+    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.timer]), () => {
       const { pen, width, height } = this.hand;
       const pad = 20;
       this.plate(pen, 0, 0, width, height);
@@ -231,6 +237,7 @@ void main() {
         }
       };
       line(shown.tool, 34, this.fonts.display, this.color.text);
+      if (shown.nextTool) line(`[${data.names.tool}] ${shown.nextTool}`, 24, this.fonts.text, this.color.accent);
       if (shown.ammo) line(shown.ammo.text, 64, this.fonts.ammo, shown.ammo.low ? this.color.warn : this.color.text);
       if (shown.timer) line(shown.timer, 34, this.fonts.ammo, this.color.text);
       if (shown.supplies) line(`[${data.names.heal}] ${shown.supplies}`, 26, this.fonts.text, this.color.accent);

@@ -19,7 +19,7 @@ export type { FingerTurn };
 /** The arm bones. A triangle shows in first person only when each of its corners follows one of these bones most. */
 const ARM_BONE = /^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_/;
 /** The hand and the forearm, for a headset: the real shoulder is not where the model has it. */
-const RIGHT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
+export const RIGHT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
 export const LEFT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?l$/;
 const RIGHT_ARM_BONE = /^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
 

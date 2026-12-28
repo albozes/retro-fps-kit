@@ -2,7 +2,9 @@
   "_": "The play in a headset (vr/). A game turns it on with `\"vr\": true` in game.json. Without that, no part of it loads.",
   "button": "Play in VR",
   "failed": "The headset did not start the game: {reason}",
-  "_picture": "renderScale: the share of the full picture size of the headset. foveation: 0 to 1, how much the edge of the picture loses sharpness for speed.",
+  "_picture": "quality: a tier of quality.json, for each game and each setting of the player. frameRate: pictures per second. renderScale: the share of the full picture size of the headset. foveation: 0 to 1, how much the edge of the picture loses sharpness for speed.",
+  "quality": "low",
+  "frameRate": 72,
   "renderScale": 1,
   "foveation": 1,
   "_turn": "The right stick turns the player in steps, because a smooth turn makes many people sick.",
@@ -15,8 +17,8 @@
   "duckMeters": 0.4,
   "standMeters": 0.25,
   "triggerThreshold": 0.3,
-  "_dot": "The point where a shot goes. share: its size as a share of the distance.",
-  "dot": { "color": "#ff5a3c", "share": 0.006, "farMeters": 60 },
+  "_dot": "The point where a shot goes. share: its radius as a share of the distance.",
+  "dot": { "color": "#ff5a3c", "share": 0.0022, "opacity": 0.55, "farMeters": 60 },
   "_panels": "hand: the panel over the left hand. view: the messages in front of the player. Sizes in meters and in pixels. above: over the palm. down and away: from the eye. followSeconds: how slowly it follows the view.",
   "panels": {
     "hand": { "meters": [0.2, 0.1], "pixels": [640, 320], "above": 0.13 },
@@ -26,12 +28,13 @@
   "goalSeconds": 7,
   "mapSeconds": 0.25,
   "flashShare": 0.5,
-  "hitScale": 2.5,
+  "hitScale": 1.8,
   "_names": "The buttons in the texts.",
-  "names": { "interact": "X", "melee": "Right grip", "heal": "Y" },
-  "_bindings": "Buttons of a Quest controller: 0 trigger, 1 grip, 3 stick, 4 A or X, 5 B or Y. The left stick walks.",
+  "names": { "interact": "A", "tool": "B", "melee": "Right grip", "heal": "Y" },
+  "takeTool": "Switch to: {tool}",
+  "_bindings": "tool takes the next tool. Buttons of a Quest controller: 0 trigger, 1 grip, 3 stick, 4 A or X, 5 B or Y. The left stick walks.",
   "bindings": {
-    "right": { "fire": [0], "melee": [1], "crouch": [3], "jump": [4], "reload": [5] },
-    "left": { "special": [0], "interact": [1, 4], "run": [3], "heal": [5] }
+    "right": { "fire": [0], "melee": [1], "crouch": [3], "interact": [4], "tool": [5] },
+    "left": { "special": [0], "reload": [1], "run": [3], "jump": [4], "heal": [5] }
   }
 }
