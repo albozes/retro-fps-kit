@@ -1,7 +1,7 @@
 // The HUD in a headset. A headset shows no page, so this draws the texts of the HUD (`Hud.shown`) on two panels in the
 // world: one at the left hand (map, goal, health, ammo), and one that follows the view with the prompt and the messages.
 // A shell around the head shows the damage. The colors and the fonts are the tokens of the game (theme.css).
-import { BackSide, CanvasTexture, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
+import { BackSide, CanvasTexture, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
 import type { PerspectiveCamera } from "three";
 import data from "../data/vr.json" with { type: "json" };
 import type { HudShown } from "../ui/hud.ts";
@@ -120,17 +120,19 @@ void main() {
     this.root.add(this.shell, this.hand.mesh, this.view.mesh);
   }
 
-  /** `palm`: the left hand in the world. Undefined: the panel waits at the lower left of the view. */
-  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, black: number, alone: boolean): void {
+  /** `tip`: how the room lies while the player is down. The messages lie with it, so the player can read them. `palm`: the left hand in the world. Undefined: the panel waits at the lower left of the view. */
+  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, black: number, alone: boolean, tip?: Quaternion): void {
     this.drawHand(shown, seconds);
-    this.hand.mesh.visible = !alone;
+    this.hand.mesh.visible = !alone && !tip;
     this.drawView(shown, seconds, alone);
     const { dark, edge, side, sideShare, flash } = this.shell.material.uniforms as Record<string, { value: number }>;
     dark!.value = black;
     this.beat = (this.beat + seconds) % 1;
     // Two short beats a second, as a heart.
+    const { from, slope } = data.hurt;
+    const wounded = shown.health > 0 ? Math.min(1, Math.max(0, (slope * (from - shown.health)) / from)) : 0;
     const beat = shown.health > 0 && shown.health < data.hurt.pulseBelow ? 0.75 + 0.45 * Math.max(0, Math.sin(this.beat * Math.PI * 4)) * (this.beat < 0.5 ? 1 : 0.6) : 1;
-    edge!.value = alone ? 0 : Math.min(1, (shown.wounded + shown.damage) * beat);
+    edge!.value = alone ? 0 : Math.min(1, (wounded + shown.damage) * beat);
     side!.value = shown.direction;
     sideShare!.value = alone ? 0 : shown.directionShare;
     flash!.value = shown.flash * data.flashShare;
@@ -144,9 +146,10 @@ void main() {
     mesh.lookAt(camera.position);
 
     // The panel follows the view with a delay. It never sticks to the head: that makes people sick.
-    const ahead = new Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const back = tip?.clone().invert() ?? new Quaternion();
+    const ahead = new Vector3(0, 0, -1).applyQuaternion(camera.quaternion).applyQuaternion(back);
     const yaw = Math.atan2(-ahead.x, -ahead.z);
-    this.target.set(-Math.sin(yaw) * viewSize.away, viewSize.down + Math.max(-0.5, Math.min(0.4, ahead.y)) * viewSize.away * 0.8, -Math.cos(yaw) * viewSize.away);
+    this.target.set(-Math.sin(yaw) * viewSize.away, viewSize.down + Math.max(-0.5, Math.min(0.4, ahead.y)) * viewSize.away * 0.8, -Math.cos(yaw) * viewSize.away).applyQuaternion(back.invert());
     const at = this.view.mesh.position;
     if (!this.placed) this.offset.copy(this.target);
     this.placed = true;
@@ -155,6 +158,7 @@ void main() {
     if (this.offset.lengthSq() < 1e-4) this.offset.copy(this.target);
     this.offset.setLength(this.target.length());
     at.copy(camera.position).add(this.offset);
+    this.view.mesh.up.set(0, 1, 0).applyQuaternion(back);
     this.view.mesh.lookAt(camera.position);
   }
   private readonly offset = new Vector3();

@@ -119,6 +119,8 @@ export class GameView {
   private draws = { calls: 0, triangles: 0 };
   /** The doors, machines and other objects of the level (`Level.objects`). */
   private objectsView: ObjectsView | undefined;
+  /** The id of an object that a camera moment closes again. */
+  shut: string | undefined;
   /** The state of the objects from the session. The main loop writes it. */
   objects: readonly ObjectState[] | undefined;
   private groundDirt: GroundDirt | undefined;
@@ -742,7 +744,7 @@ export class GameView {
     if (this.levelModel?.caustics || this.levelParts.some((part) => part.caustics)) drawCaustics(this.renderer, seconds);
     this.waterPreview?.update(seconds);
     this.levelUpdate?.(seconds, { camera: this.camera.position, maxParticles: quality.tiers[this.picture.quality].maxParticles });
-    this.objectsView?.update(seconds, this.objects);
+    this.objectsView?.update(seconds, this.objects, this.shut);
     const { camera, fog, objects, ambient, bounce, sun } = this;
     for (const part of this.modules.values()) part.update?.({ seconds, camera, quality: this.picture.quality, fog, light: { ambient, bounce, sun, pool: this.lights }, objects });
   }

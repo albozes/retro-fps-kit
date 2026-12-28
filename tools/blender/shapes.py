@@ -57,14 +57,19 @@ def circle(radius, sides=12, x=0, y=0, stretch=1):
     return [(x + radius * math.cos((i + .5) * math.tau / sides), y + stretch * radius * math.sin((i + .5) * math.tau / sides)) for i in range(sides)]
 
 
-def inset(outline, by):
-    """The outline (counterclockwise) moved inward by so many meters. A negative value moves it outward."""
+def inset(outline, by, upright=()):
+    """The outline (counterclockwise) moved inward by so many meters. A negative value moves it outward.
+    upright: the numbers of sides that do not move. Their neighbors end exactly at them."""
     points = [Vector(p) for p in outline]
     result = []
     for i, p in enumerate(points):
         a, b = (p - points[i - 1]).normalized(), (points[(i + 1) % len(points)] - p).normalized()
         na, nb = Vector((-a.y, a.x)), Vector((-b.y, b.x))
-        result.append(p + (na + nb) * (by / (1 + na.dot(nb))))
+        still_a, still_b, c = (i - 1) % len(points) in upright, i in upright, na.dot(nb)
+        if still_a == still_b or abs(c) > .999:     # both sides move, or both lie on one line
+            result.append(p if still_a and still_b else p + (na + nb) * (by / (1 + c)))
+        else:
+            result.append(p + ((nb - na * c) if still_a else (na - nb * c)) * (by / (1 - c * c)))
     for i in range(len(points)):
         j = (i + 1) % len(points)
         if (result[j] - result[i]).dot(points[j] - points[i]) <= 0:
@@ -123,13 +128,15 @@ class Shape:
 
     # --- a room
 
-    def shell(self, plan, profile, mats, floor=None, ceiling=None, panel=1.3, cells=2, step=.8, sides=None):
+    def shell(self, plan, profile, mats, floor=None, ceiling=None, panel=1.3, cells=2, step=.8, sides=None, upright=()):
         """The inside of a room. plan: its outline from above, counterclockwise. profile: (height, inset) from the floor to
         the ceiling, so a wall can lean. mats: one for each band between two heights.
         Each band shows whole panels: the texture has cells x cells of them, each about `panel` meters wide.
         sides: only these sides of the plan, by number (side 0 goes from point 0 to point 1). A hall with a gallery has
-        two shells: one for the walls from the ground, one for the walls from the gallery."""
-        rings = [[Vector((x, y, h)) for x, y in inset(plan, by)] for h, by in profile]
+        two shells: one for the walls from the ground, one for the walls from the gallery.
+        upright: sides that never lean, by number, also when another part builds them (the side of a stair). A leaning
+        wall beside one then ends exactly at it. Without this, a hole stays at its foot."""
+        rings = [[Vector((x, y, h)) for x, y in inset(plan, by, upright)] for h, by in profile]
         for band, mat in enumerate(mats):
             low, high = rings[band], rings[band + 1]
             for i in range(len(plan)) if sides is None else sides:

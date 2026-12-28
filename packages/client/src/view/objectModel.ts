@@ -92,7 +92,8 @@ export class ObjectModel {
     this.group.add(scene);
   }
 
-  update(seconds: number, state: ObjectState | undefined, ready: boolean): void {
+  /** `shut`: a camera moment closes it again, only in the picture. */
+  update(seconds: number, state: ObjectState | undefined, ready: boolean, shut = false): void {
     const { auto, colors, pauseSeconds, slideSeconds } = this.settings;
     for (const { emissive } of this.lights) {
       if (!state?.done) emissive.copy(!auto && ready ? colors.ready : colors.locked);
@@ -100,7 +101,7 @@ export class ObjectModel {
       else emissive.set(0);
     }
     for (const tank of this.tanks) tank.update(seconds, state?.done === true);
-    this.open = state?.done ? Math.min(1, this.open + seconds / slideSeconds) : 0;
+    this.open = !state?.done ? 0 : shut ? Math.max(0, this.open - seconds / slideSeconds) : Math.min(1, this.open + seconds / slideSeconds);
     const share = this.open * this.open * (3 - 2 * this.open);
     const work = state?.work ?? 0;
     const worked = state?.done ? 1 : this.settings.work > 0 ? work / this.settings.work : 0;

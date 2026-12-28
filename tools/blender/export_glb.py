@@ -55,7 +55,7 @@ MAX_SIZE = {"terrain": 4000}
 # A level part is the art of one area, without collision. It stands in level coordinates, as a level does.
 LEVEL_TYPES = ("levels", "level_parts", "terrain")
 LEVEL_PREFIXES = ("COL_", "NAV_", "SPAWN_PLAYER_", "SPAWN_ENEMY_", "PATROL_",
-                  "ZONE_TARGET_", "CONCEAL_", "WATER_", "DOOR_", "PICKUP_", "FX_", "LIGHT_", "LAMP_", "SWING_")
+                  "ZONE_TARGET_", "CONCEAL_", "WATER_", "DOOR_", "PICKUP_", "FX_", "LIGHT_", "LAMP_", "SWING_", "SKY_")
 NAME_OK = re.compile(r"^[A-Za-z0-9_\-]+$")  # no dots: three.js removes them
 CHARACTER_HEIGHT = (1.5, 2.1)  # meters; a standard character is about 1.8 m
 EPS = 1e-4

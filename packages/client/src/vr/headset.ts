@@ -2,7 +2,7 @@
 // It reads the head and the controllers, and gives the same abstract actions as the other devices. The sim gets the view
 // from the head and the aim from the right hand.
 import { Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, SphereGeometry, Vector3 } from "three";
-import { HAND_REACH, wrapAngle } from "@kit/sim";
+import { HAND_REACH, eyeHeight, wrapAngle } from "@kit/sim";
 import type { Hand } from "@kit/sim";
 import data from "../data/vr.json" with { type: "json" };
 import { BUTTON_ACTIONS } from "../input/devices.ts";
@@ -177,6 +177,26 @@ export class Headset {
     [this.dark, this.alone] = [dark, alone];
   }
 
+  /**
+   * The person is down, or stands again. Call it on each picture. The picture goes to black for a moment, and then the
+   * player lies on the floor: a view that falls and turns by itself makes people sick.
+   */
+  fall(down: boolean, seconds: number): void {
+    const { blackSeconds, backSeconds, degrees } = data.down;
+    if (!down && this.lies) {
+      this.lies = false;
+      this.cover = 1;
+      this.rig.stand();
+    } else if (down && !this.lies) {
+      this.cover = Math.min(1, this.cover + seconds / blackSeconds);
+      if (this.cover < 1 || !this.head) return;
+      this.lies = true;
+      this.rig.lie(this.head, anglesOf(this.rig.turned(this.head.turn)).yaw, (degrees * Math.PI) / 180);
+    } else this.cover = Math.max(0, this.cover - seconds / backSeconds);
+  }
+  private lies = false;
+  private cover = 0;
+
   /** Both controllers shake now. Call it on each picture. */
   shake(strength: number): void {
     const now = performance.now();
@@ -191,10 +211,10 @@ export class Headset {
     this.panels.root.visible = shown !== undefined;
     this.hit = shown?.hit === true;
     const palm = this.left?.position.clone().applyMatrix4(this.rig.matrix);
-    this.showHand("left", character, shown !== undefined && !this.alone);
+    this.showHand("left", character, shown !== undefined && !this.alone && !this.lies);
     // The weapon brings its own right hand.
     this.showHand("right", character, shown !== undefined && !this.alone && shown.health > 0 && !this.view.weapon.root.visible);
-    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, this.dark, this.alone);
+    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, Math.max(this.dark, this.cover), this.alone, this.rig.tip);
   }
 
   private showHand(side: Side, character: string, visible: boolean): void {
@@ -215,7 +235,7 @@ export class Headset {
     // While the player ducks, and until the figure stands again, only the real head moves the picture.
     if (crouched === 0) this.lift = 0;
     else if (this.ducks || this.lift > 0) this.lift = crouched;
-    this.rig.place(new Vector3(eye[0], eye[1] + this.lift, eye[2]));
+    this.rig.place(new Vector3(eye[0], this.lies ? eye[1] + crouched - eyeHeight() + data.down.eyeMeters : eye[1] + this.lift, eye[2]));
     this.room.matrix.copy(this.rig.matrix);
     this.room.updateMatrixWorld(true);
     this.view.placeHeadset(this.eyes);
@@ -254,7 +274,7 @@ export class Headset {
   /** The state for the tests. */
   probe(): object {
     const at = new Vector3();
-    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, speed: this.speed(), leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
   }
 
   private source(side: Side): XRInputSource | undefined {

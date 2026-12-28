@@ -1336,12 +1336,14 @@ function start(): void {
     if (still?.ended) [look, stillShown] = [lookBefore, -1];
     if (still?.rumble && settings.rumble) headset?.shake(still.rumble);
     const moment = still ? undefined : moments.update(covered ? 0 : seconds, { eye, yaw: look.yaw, pitch: look.pitch });
+    view.shut = moments.shut;
     if (moment) view.weapon.root.visible = false;
     if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
     if (headset) {
       const place = still?.ended ? undefined : still?.still?.place;
       if (place) view.weapon.root.visible = false;
       headset.dim(still?.ended ? 0 : (still?.dark ?? 0), place !== undefined);
+      headset.fall(!current.alive && !place && !reviewCamera, seconds);
       headset.place(place ?? (reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye), place ? 0 : eyeHeight() - eyeHeight(current.crouch));
       headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
     } else if (moment) {

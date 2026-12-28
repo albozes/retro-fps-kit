@@ -39,7 +39,7 @@ export interface MergeResult {
  * Name prefixes of objects that code finds by name or moves. The game keeps them separate, with all their children.
  * A game adds its own in `levelMerge.keep` of look.json.
  */
-const KEEP_PREFIXES = ["fx_", "FX_", "LIGHT_", "LAMP_", "WATER_", "DRESS_", "SPAWN_", "SWING_", ...(look.levelMerge.keep as readonly string[])];
+const KEEP_PREFIXES = ["fx_", "FX_", "LIGHT_", "LAMP_", "WATER_", "DRESS_", "SPAWN_", "SWING_", "SKY_", ...(look.levelMerge.keep as readonly string[])];
 
 /** Tells if code needs this object as it is: a name in `KEEP_PREFIXES`, an `fx` effect, or a light below it. */
 function keptByName(object: Object3D): boolean {

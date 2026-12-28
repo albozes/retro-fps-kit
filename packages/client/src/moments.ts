@@ -44,8 +44,10 @@ export interface Moment {
   readonly level?: string;
   /** false: a key or a click does not end it. */
   readonly skip?: boolean;
-  /** A sound of the moment: a group of the sound files, its volume from 0 to 1, and the second when it starts (`at`, without it 0). */
+  /** A sound of the moment: a group of the sound files, its volume from 0 to 1, and the second when it starts (`at`, without it 0). In a headset it starts when the picture is black for the first time. */
   readonly sound?: { readonly group: string; readonly volume: number; readonly at?: number };
+  /** A door of the level that is open closes again from the second `at` on. A headset closes it when the picture is black for the first time. */
+  readonly shuts?: { readonly object: string; readonly at: number };
   readonly keys: readonly MomentKey[];
 }
 
@@ -175,13 +177,20 @@ export class Moments {
     this.name = name;
     this.seconds = this.held?.seconds ?? 0;
     this.sounded = false;
-    this.sound();
+    this.shutFrom = moments[name]!.shuts?.at ?? 0;
   }
 
+  /** The id of the door that is shut now. */
+  get shut(): string | undefined {
+    const shuts = this.name === undefined ? undefined : moments[this.name]!.shuts;
+    return shuts && this.seconds >= this.shutFrom ? shuts.object : undefined;
+  }
+  private shutFrom = 0;
+
   /** Starts the sound of the moment once, when its time has come. */
-  private sound(): void {
+  private sound(from?: number): void {
     const { sound } = moments[this.name!]!;
-    if (!sound || this.sounded || this.seconds < (sound.at ?? 0)) return;
+    if (!sound || this.sounded || this.seconds < (from ?? sound.at ?? 0)) return;
     this.sounded = true;
     this.cue(sound.group, sound.volume);
   }
@@ -208,7 +217,8 @@ export class Moments {
     const stills = this.name === undefined ? undefined : moments[this.name]!.headset;
     if (!stills) return undefined;
     this.seconds += seconds;
-    this.sound();
+    this.sound(FADE_SECONDS);
+    this.shutFrom = FADE_SECONDS;
     const pose = stillPose(stills, this.seconds);
     if (!pose.ended || moments[this.name!]!.on === "won") return { ...pose, ended: false, ...(pose.still?.rumble && this.sounded ? { rumble: pose.still.rumble } : {}) };
     this.clear();

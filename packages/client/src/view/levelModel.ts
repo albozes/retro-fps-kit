@@ -169,6 +169,19 @@ function toEffectMaterial(source: Material, effects: LevelEffects, caustics: Cau
   return material;
 }
 
+/**
+ * A pane that shows the sky, also when a part of the level stands behind it. The sky is in the picture already. The pane
+ * draws first and writes only its depth, so nothing behind it can draw over the sky.
+ */
+function makeSkyPane(pane: Mesh): void {
+  for (const source of [pane.material].flat()) source.dispose();
+  const material = new MeshBasicMaterial({ name: "sky", colorWrite: false });
+  material.onBeforeCompile = (shader) => addVertexSnap(shader);
+  material.customProgramCacheKey = () => "vertexSnap";
+  pane.material = material;
+  pane.renderOrder = -1;
+}
+
 /** Prepares the level scene. Returns the level actors, read from their empties before the game removes them. */
 function prepareLevel(scene: Object3D, status: LevelModelStatus, effects: LevelEffects, air: boolean, lights: LightPool): ActorPlace[] {
   const hidden: Object3D[] = [];
@@ -213,6 +226,7 @@ function prepareLevel(scene: Object3D, status: LevelModelStatus, effects: LevelE
       return;
     }
     if (!(object instanceof Mesh)) return;
+    if (object.name.startsWith("SKY_")) return makeSkyPane(object);
     object.material = Array.isArray(object.material) ? object.material.map(toEffect) : toEffect(object.material);
     const materials: Material[] = Array.isArray(object.material) ? object.material : [object.material];
     // Decals, grass tufts and effects get no shadow of their own. Canopy leaves and vines (alpha cutouts)

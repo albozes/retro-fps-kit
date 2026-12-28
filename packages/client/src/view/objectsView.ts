@@ -126,12 +126,12 @@ export class ObjectsView {
     });
   }
 
-  /** `states`: the newest snapshot. The own objects of a level come first in it (`levelObjects`). */
-  update(seconds: number, states: readonly ObjectState[] | undefined): void {
+  /** `states`: the newest snapshot. The own objects of a level come first in it (`levelObjects`). `shut`: the id of a done door that closes again (moments.ts). */
+  update(seconds: number, states: readonly ObjectState[] | undefined, shut?: string): void {
     this.shown.forEach((one, index) => {
       const state = states?.[index];
       const ready = states !== undefined && objectReady(this.level, states, index);
-      if (one instanceof ObjectModel) return one.update(seconds, state, ready);
+      if (one instanceof ObjectModel) return one.update(seconds, state, ready, shut !== undefined && this.level.objects![index]!.id === shut);
       const part = state?.done ? 1 : one.work > 0 ? (state?.work ?? 0) / one.work : 0;
       const { material } = one.mesh;
       material.color.lerpColors(one.from, one.to, part);
@@ -139,7 +139,7 @@ export class ObjectsView {
       // A machine that starts by itself needs no frame: nobody can use it. A door that opens by itself is locked until then.
       one.frame.visible = !state?.done && (!one.auto || one.slide > 0);
       one.frame.material.color.copy(!one.auto && ready ? READY : LOCKED);
-      one.open = state?.done ? Math.min(1, one.open + seconds / data.slideSeconds) : 0;
+      one.open = !state?.done ? 0 : shut !== undefined && this.level.objects![index]!.id === shut ? Math.max(0, one.open - seconds / data.slideSeconds) : Math.min(1, one.open + seconds / data.slideSeconds);
       one.mesh.position.y = one.y + one.slide * one.open;
       if (one.slide > 0) one.mesh.visible = one.open < 1;
       const { lever } = one;

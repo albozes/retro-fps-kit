@@ -99,10 +99,11 @@ async function check(): Promise<string[]> {
     model("data/view/weaponItems.json", `restores.${id}.model`, restoreLooks[id]?.model);
   }
   const objectIds = levelList.flatMap(({ objects: all }) => (all ?? []).map(({ id }) => id));
-  for (const [id, moment] of Object.entries(momentData.moments as Record<string, { on?: string; level?: string; keys?: readonly { at: number; ease?: string }[] }>)) {
+  for (const [id, moment] of Object.entries(momentData.moments as Record<string, { on?: string; level?: string; shuts?: { object: string }; keys?: readonly { at: number; ease?: string }[] }>)) {
     const file = "data/view/moments.json";
     need(file, `moments.${id}.on`, moment.on, ["start", "won", ...objectIds.map((object) => `object:${object}`)], "the list of the starts (start, won and object:<id of an object in a level>)");
     need(file, `moments.${id}.level`, moment.level, levelIds, "the list in levels.ts");
+    need(file, `moments.${id}.shuts.object`, moment.shuts?.object, objectIds, "the objects of the levels");
     const { keys = [] } = moment;
     if (keys.length === 0 || keys[0]!.at !== 0 || keys.some(({ at }, i) => i > 0 && !(at > keys[i - 1]!.at))) say(file, `moments.${id}.keys must start with "at": 0, and each next "at" must be larger.`);
     keys.forEach(({ ease }, i) => need(file, `moments.${id}.keys[${i}].ease`, ease, ["soft", "in", "even"], "the list of the eases"));

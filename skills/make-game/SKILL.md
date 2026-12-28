@@ -132,7 +132,8 @@ The game can take the view of the player for some seconds: to wake up, to look a
 - Put the start place of the player near the end of the moment, or the camera flies through a wall.
 - Look at one point of it: `npm run look -- --level ship --flag moment=wake@2`. Look at three or more points.
 - An own module starts one with `game.moment("wake")`.
-- For VR, add `headset` to the moment: quiet views, for example `"headset": [{ "seconds": 8, "place": [22.5, 5.8, 4.7], "yaw": 0, "rumble": 0.6 }]`. The picture goes to black between them, and the player can look around. A camera that moves by itself makes people sick there. `rumble` shakes the controllers from the start of the sound of the moment. Without `headset`, VR skips the moment.
+- For VR, add `headset` to the moment: quiet views, for example `"headset": [{ "seconds": 8, "place": [22.5, 5.8, 4.7], "yaw": 0, "rumble": 0.6 }]`. The picture goes to black between them, and the player can look around. A camera that moves by itself makes people sick there. The sound of the moment starts when the picture is black for the first time. `rumble` shakes the controllers from then on. Without `headset`, VR skips the moment.
+- `"shuts": { "object": "pod_door", "at": 0.9 }` closes a door again that the player went through. In VR it closes in the first black.
 - Keep it short. A player sees the start again after each restart of the page.
 
 ## Health

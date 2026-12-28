@@ -82,10 +82,26 @@ export class Rig {
     return { x: inside(from.x), y: inside(from.y + eyeLift), z: inside(from.z), ...anglesOf(turn) };
   }
 
+  /** The person is down and lies on the side: the head is at `head` in the room now, looks to `yaw` in the world, and tips over by `roll`. */
+  lie(head: Place, yaw: number, roll: number): void {
+    this.lying = { at: head.position.clone(), tip: new Quaternion().setFromAxisAngle(new Vector3(Math.sin(yaw), 0, Math.cos(yaw)), roll) };
+  }
+
+  stand(): void {
+    this.lying = undefined;
+  }
+
+  /** How the room is tipped. Undefined while the player stands. */
+  get tip(): Quaternion | undefined {
+    return this.lying?.tip;
+  }
+  private lying: { readonly at: Vector3; readonly tip: Quaternion } | undefined;
+
   /** The eye of the picture is at `eye`. */
   place(eye: Vector3): void {
     const turn = new Quaternion().setFromAxisAngle(UP, this.yaw);
-    const at = eye.clone().sub(this.middle.clone().applyQuaternion(turn));
+    if (this.lying) turn.premultiply(this.lying.tip);
+    const at = eye.clone().sub((this.lying?.at ?? this.middle).clone().applyQuaternion(turn));
     this.matrix.compose(at, turn, new Vector3(1, 1, 1));
   }
 }

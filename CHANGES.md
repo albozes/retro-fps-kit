@@ -28,6 +28,9 @@ New:
 - VR for a headset with a browser (Quest). It sleeps: a game wakes it up with `"vr": true` in `data/game.json`. Read `skills/make-game/SKILL.md`, "VR". The protocol has a new number, so a game server and its players need the same kit.
 - A camera moment can have quiet views for VR: `headset` in `data/view/moments.json`. Add them to the moment of the win, else VR has no end film.
 - After the win of a mission, players take no more damage.
+- `shuts` in a camera moment closes an open door again: `"shuts": { "object": "pod_door", "at": 0.9 }`.
+- `SKY_<name>` in a level part: a pane that shows the sky, also when a part of the level stands behind it. Use it for each window in place of a picture of stars.
+- `upright` in a `shell` of `shapes.py`: a leaning wall ends exactly at a wall that does not lean. Without it, a hole stays at its foot.
 - `npm run look -- --level <id> --vr` shows both eyes of a headset that the tool plays. `node kit/tools/quest.ts` opens the game on a real Quest.
 - The interface can get an own look with a style sheet and few lines of code: the table in `skills/make-game/SKILL.md`, "Texts and screens". New for it: a health bar (`"healthBar": true` in `data/view/feedback.json`, off by default), the share of a work in the prompt, the number of a countdown in its own element, the tool of each slot, a mark on the HUD while the player is down, and `data-names="label"` for the button of a single mission. Nothing changes without them.
 - `skills/make-level/SKILL.md`, "Things that a player must not miss": how a level marks its important things.
