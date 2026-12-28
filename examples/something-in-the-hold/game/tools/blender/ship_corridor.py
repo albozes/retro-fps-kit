@@ -43,6 +43,9 @@ def corridor():
     room.doorway(facing((EAST, 16.5, 0), "w"), back=LOCKER)                                    # locker at the bow
     room.doorway(facing((WEST, 4.5, 0), "e"), back=LOCKER)                                     # locker at port
     room.doorway(facing((7.5, NORTH, 0), "s"), mat="orange")                      # bridge
+    # the strip of the east wall that its hole cuts off at the floor, and the piece between its frame and the foot of the cut corner
+    for points in ([(8.47, 19.55, .05), (8.47, 20.214, .05), (8.5, 20.227, .125), (8.5, 19.55, .125)], [(8.45, 20.2, 0), (8.5, 20.42, 0), (8.5, 20.42, .5)], [(8.45, 20.2, 0), (8.5, 20.42, .5), (8.5, 20.22, .13)]):
+        room.face(points, "steel_light", toward=(0, 20, .2))
     room.doorway(facing((4.5, SOUTH, 0), "n"))                                    # engine room, open
     room.ring(octagon(2.34, 3.06, .1), octagon(1.9, 2.45, .42, .16, y=.03), -.25, .07, facing((4.5, -.25, 0), "s"), "steel_light", .03, "steel_dark")
 

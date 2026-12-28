@@ -26,6 +26,7 @@ export const beamView: ClientModule = {
         if (event.type === "beamIn") {
           const [x, y, z] = event.place;
           show(x, y, z, values.arriveSeconds);
+          game.hud.message(values.arriveText, values.arriveTextSeconds);
           return true;
         }
         if (event.type !== "hit" || !event.killed) return false;

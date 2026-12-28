@@ -2,7 +2,9 @@
 <div id="front" data-input="keys" hidden>
   <img class="front-picture" src="game:assets/ui/title.webp" alt="" width="1920" height="1080" />
   <section class="screen ship-screen" id="title-screen">
-    <h1 class="ship-name" aria-label="{title}">
+    <!-- The same name as a picture, for the headset only: a headset cannot show the letters of the page. Take it again when the name changes. -->
+    <img src="game:assets/ui/name.webp" alt="" width="1232" height="665" data-vr="show" hidden />
+    <h1 class="ship-name" aria-label="{title}" data-vr="skip">
       <span class="name-something" aria-hidden="true">SOMETHING</span>
       <span class="name-in" aria-hidden="true"><b>IN THE</b></span>
       <!-- The O is a porthole. Somebody looks in. The same drawing is the icon of the page (assets/ui/icon.svg). -->

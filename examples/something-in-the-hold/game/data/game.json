@@ -4,5 +4,6 @@
   "storage": "something-in-the-hold",
   "defaultCharacter": "player",
   "defaultLevel": "ship",
-  "carry": 3
+  "carry": 3,
+  "vr": true
 }

@@ -1,5 +1,5 @@
 {
-  "_": "Camera moments: the game takes the view of the player for some seconds. moments.<name>: on (start: a mission starts, won: it is won, object:<id>: the player finished this object), level (optional: only there), sound (group, volume from 0 to 1, and at: the second when it starts), skip (false: a key does not end it) and keys. A key: at (seconds), place (the eye, x,y,z in meters of the level) or by (so much away from the eye of the player), yaw, pitch and roll in degrees (yaw 0 looks north, 90 west), eyes (0 closed, 1 open), ease (soft, in or even: how the view comes to this key), shake (meters). What a key leaves out comes from the player, so a last key with only `at` gives the view back. Look at one: npm run look -- --flag moment=<name>@<seconds>.",
+  "_": "Camera moments: the game takes the view of the player for some seconds. moments.<name>: on (start: a mission starts, won: it is won, object:<id>: the player finished this object), level (optional: only there), sound (group, volume from 0 to 1, and at: the second when it starts), skip (false: a key does not end it), shuts (object and at: this open door closes again at this second), headset (the moment in VR: quiet views with black between them, each with seconds, place, yaw and rumble from 0 to 1. Without it, VR skips the moment) and keys. A key: at (seconds), place (the eye, x,y,z in meters of the level) or by (so much away from the eye of the player), yaw, pitch and roll in degrees (yaw 0 looks north, 90 west), eyes (0 closed, 1 open), ease (soft, in or even: how the view comes to this key), shake (meters). What a key leaves out comes from the player, so a last key with only `at` gives the view back. Look at one: npm run look -- --flag moment=<name>@<seconds>.",
   "moments": {
     "wake": {
       "_": "The mechanic wakes up in the bunk, blinks, looks at the ceiling, sits up and stands up.",
@@ -24,6 +24,11 @@
       "on": "won",
       "level": "ship",
       "sound": {"group": "pod-launch", "volume": 1, "at": 3.3},
+      "shuts": {"object": "pod_door", "at": 0.9},
+      "headset": [
+        {"seconds": 8.5, "place": [22.5, 5.8, 4.75], "yaw": 0, "rumble": 0.6},
+        {"seconds": 7.5, "place": [-20, 5.9, -121.6], "yaw": 37}
+      ],
       "keys": [
         {"at": 0},
         {"at": 0.9, "place": [21.9, 6.0, 4.6], "yaw": -92, "pitch": -8, "shake": 0.01},

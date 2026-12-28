@@ -549,7 +549,7 @@
   {"type": "done", "objects": ["cabin_door"], "text": "Emergency power only. Open the cabin door by hand"},
   {"type": "done", "objects": ["coupling_1", "coupling_2", "coupling_3"], "text": "Find a wrench and repair the reactor: {done} of {all} couplings"},
   {"type": "done", "objects": ["pod_start"], "text": "All enemies have been alerted. Get to the escape pod on the bridge"},
-  {"type": "done", "objects": ["pod_door"], "text": "The escape pod opens in {seconds} s. Hold out!"},
+  {"type": "done", "objects": ["pod_door"], "text": "The escape pod opens in {seconds} s. More of them are coming!"},
   {"type": "reach", "zone": "ZONE_TARGET_1", "text": "The escape pod is open. Get in!"}
  ],
  "decor": [

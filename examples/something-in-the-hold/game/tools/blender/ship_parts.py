@@ -50,7 +50,6 @@ MATERIALS = {
     "kelp": _look("kelp", .5),
     "polyps": _look("polyps", .5, emission="#1f8a70", strength=.35),
     "photos": _look("photos", 1),
-    "stars": _look("stars", 1, glow=1.2),
     "black": {"color": "#14130f"},
     "pad": _look("leather", .8, color="#b98a78"),
     "dark_wall": _look("wall", 2.6, normal=T + "wall_normal.png", color="#75695e"),
@@ -79,7 +78,7 @@ MATERIALS = {
 }
 
 
-LOCKER = .9       # the `back` of a doorway to a locker: past the cut corners of its inner wall
+LOCKER = 1.02      # the `back` of a doorway to a locker: past the cut corners of its inner wall
 
 
 class Ship(S["Shape"]):

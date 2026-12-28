@@ -40,18 +40,21 @@ def engine():
     room, name = Ship(ORIGIN), "ship_engine"
     # --- the walls: from the ground, from the gallery, and the vault over both
     room.shell(HALL, [(0, .3), (.75, 0), (2.9, 0), (5.25, 0)], ["wall"] * 3, panel=2.5, sides=[0, 1, 2, 3, 4, 5, 6, 16])
-    room.shell(LOW, [(0, .3), (.75, 0), (2.6, 0), (DECK, 0)], ["wall"] * 3, panel=2.5, sides=[7, 8, 9, 13, 14, 15, 18])
+    room.shell(LOW, [(0, .3), (.75, 0), (2.6, 0), (DECK, 0)], ["wall"] * 3, panel=2.5, sides=[7, 8, 9, 13, 14, 15, 18], upright=[10, 12, 16, 17])   # the stairs are upright
     # The floor goes a little below the sides of the stairs.
     under = {9: 9.06, 9.75: 9.68, 17.25: 17.32, 21.75: 21.68}
     room._flat([Vector((under.get(x, x), under.get(y, y), 0)) for x, y in LOW], "floor", True, .8)
-    room.shell(HALL, [(DECK, .3), (5.25, 0)], ["wall"], panel=2.5, sides=[7, 8, 9, 10, 11, 12, 13, 14])
+    room.shell(HALL, [(DECK, .3), (5.25, 0)], ["wall"], panel=2.5, sides=[7, 8, 9, 10, 11, 12, 13, 14], upright=[15])
     room.shell(HALL, [(DECK, 0), (5.25, 0)], ["wall"], sides=[15])
     room.shell(HALL, VAULT, ["wall"] * 3, panel=2.5, ceiling="ceiling")
     room.shell(HALL, [(5.7, .012), (6.2, .012)], ["paint_teal"])
     room.shell(LOW, [(2.35, .012), (2.8, .012)], ["paint_teal"], sides=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 18, 19])
-    room._flat([Vector((x, y, DECK)) for x, y in ((3.2, 3.2), (6.1, 3.2), (6.1, 14.98), (EAST, 14.98), (EAST, NORTH), (3.2, NORTH))], "floor", True, .8)
-    for x, y, side in ((EAST, 14.93, "s"), (6.1, 2.95, "w")):  # the end of the lower slope of the gallery
-        room.face([(x - .3, y, DECK), (x, y, DECK), (x, y, 5.25)] if side == "s" else [(x, y, DECK), (x, y + .4, DECK), (x, y, 5.25)], "steel_light", toward=(x, 0, 5) if side == "s" else (0, y, 5))
+    room._flat([Vector((x, y, DECK)) for x, y in ((3.2, 3.2), (5.8, 3.2), (6.1, 2.9), (6.1, 14.98), (EAST, 14.98), (EAST, NORTH), (3.2, NORTH))], "floor", True, .8)
+    # the two ends of the lower slope of the gallery, over the lower floor
+    room.face([(EAST - .3, 14.9, DECK), (EAST, 14.9, DECK), (EAST, 14.9, 5.25)], "steel_light", toward=(EAST, 0, 5))
+    room.face([(6.1, 2.65, DECK), (6.1, 2.65 + .3 * math.sqrt(2), DECK), (6.1, 2.65, 5.25)], "steel_light", toward=(99, 2.8, 5))
+    # the end of the west wall at the foot of the stairs, over the first step
+    room.face([(6, 9, .28), (6.4 - .3 * .28 / .75, 9, .28), (6.1, 9, .75), (6.1, 9, DECK), (6, 9, DECK)], "steel_light", toward=(6, 99, 2))
 
     west, east, south, north = facing((WEST, 0, 0), "e"), facing((EAST, 0, 0), "w"), facing((0, SOUTH, 0), "n"), facing((0, NORTH, 0), "s")
     room.doorway(facing((10.5, NORTH, DECK), "s"))                       # to the corridor, open
@@ -157,6 +160,7 @@ def deck(room):
 
 def stairs(room, x0, x1, wings):
     """16 steps from y 9 to y 15. A thick slanted side with a pipe on it, where the grey stairs have their cheeks."""
+    x0, x1 = x0 - .07 * wings[0], x1 + .07 * wings[1]   # the steps go into their sides, so no slit stays
     rise, run, mid, w = DECK / 16, 6 / 16, (x0 + x1) / 2, x1 - x0
     for k in range(16):
         y, z = 9 + k * run, k * rise
@@ -175,7 +179,7 @@ def stairs(room, x0, x1, wings):
         for t in (.1, .5, .9):
             p = Vector((x0 + .04, 9.2 + 5 * t, 1.1 + 3.45 * t))
             room.tube([p, p + Vector((.09, 0, 0))], .02, "steel_dark", 5, False)
-    for has, x in zip(wings, (x0 - .375, x1 + .375)):
+    for has, x in zip(wings, (x0 - .305, x1 + .305)):
         if not has:
             continue
         side = [(8.95, 0), (14.98, 0), (14.98, 5.42), (14.65, 5.42), (9.15, 1.28), (8.95, 1.05)]

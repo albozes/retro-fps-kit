@@ -106,7 +106,7 @@ goal carry stun Something is on board. Take the stun tool from its chest
 goal done cabin_door Emergency power only. Open the cabin door by hand
 goal done coupling_1,coupling_2,coupling_3 Find a wrench and repair the reactor: {done} of {all} couplings
 goal done pod_start All enemies have been alerted. Get to the escape pod on the bridge
-goal done pod_door The escape pod opens in {seconds} s. Hold out!
+goal done pod_door The escape pod opens in {seconds} s. More of them are coming!
 goal reach 1 The escape pod is open. Get in!
 target 7,1 7,1
 

@@ -69,7 +69,9 @@ def cabin():
     room.ring(ring_out, ring_in, -.02, .1, north, "steel_light", .03)
     pane = circle(.36, 12, PORT, 1.52)
     room.niche(pane, .24, north, "teal")
-    room.face([north @ Vector((*p, -.24)) for p in pane], "stars", [(.5 + (x - PORT) * 1.3, .5 + (y - 1.52) * 1.3) for x, y in pane], toward=(PORT, 0, 1.52))
+    # The real sky. The outside of a locker stands behind this wall, so the game must hide it (SKY_ in object-names.md).
+    sky = Ship(ORIGIN)
+    sky.face([north @ Vector((*p, -.24)) for p in pane], "black", toward=(PORT, 0, 1.52))
     room.bolts([(PORT + .43 * math.cos(k * math.tau / 8), 1.52 + .43 * math.sin(k * math.tau / 8)) for k in range(8)], facing((0, 5.4, 0), "s"), .02)
     on_desk(room)
 
@@ -121,6 +123,7 @@ def cabin():
 
     name = "ship_cabin"
     room.build("cabin", name)
+    sky.build("SKY_cabin_port", name)
     red.build("LAMP_cabin_red", name)
     bulbs.build("LAMP_cabin_string", name)
     at = lambda *p: Vector(ORIGIN) + Vector(p)
@@ -329,7 +332,7 @@ def pump():
     lever.tube([(-.08, 0, 0), (.08, 0, 0)], .03, "steel_light", 8)
     lever.tube([on(0, 0, -.02), on(0, 0, .62)], [.026, .02], "steel_light", 6)
     lever.tube([on(-.2, 0, .66), on(.2, 0, .66)], .034, "orange", 8)
-    lever.lathe([(.035, 0), (.045, .02), (.045, .07), (.035, .09)], lean @ upright((0, 0, .6)), "steel_dark", 8)
+    lever.lathe([(0, 0), (.035, 0), (.045, .02), (.045, .07), (.035, .09), (0, .09)], lean @ upright((0, 0, .6)), "steel_dark", 8)
     obj = lever.build("LEVER_pump", "cabin_pump", lean=28.0)
     obj.location = (0, -.06, .72)
     return {}

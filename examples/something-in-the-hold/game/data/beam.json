@@ -1,7 +1,9 @@
 {
-  "_": "The light when a beaten alien beams away, and when a new one beams in (game/client/beam.ts). arriveSeconds: the column grows so long before the alien stands in it (lightSeconds in lastStand.json). The alien itself fades by `defeat` in characters.json. The light column grows for afterSeconds and shrinks in fadeSeconds. Sizes in meters.",
+  "_": "The light when a beaten alien beams away, and when a new one beams in (game/client/beam.ts). arriveSeconds: the column grows so long before the alien stands in it (lightSeconds in lastStand.json). arriveText: the message at that time. The alien itself fades by `defeat` in characters.json. The light column grows for afterSeconds and shrinks in fadeSeconds. Sizes in meters.",
   "afterSeconds": 0.15,
   "arriveSeconds": 0.7,
+  "arriveText": "They are beaming in!",
+  "arriveTextSeconds": 2.5,
   "fadeSeconds": 0.5,
   "radius": 0.55,
   "height": 3.2,
