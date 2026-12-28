@@ -1,6 +1,6 @@
 import { started } from "./startWatch.ts";
 import { Vector3 } from "three";
-import { DEFAULT_CHARACTER, DEFAULT_DIFFICULTY, DEFAULT_LEVEL, DEFAULT_MODE, MISSION_MODE, getLevel, MAX_PITCH, TICK_RATE, hasDifficulty, hasMode, createFixedClock, directionFrom, launchFlags, eyePosition, getMode, getWeapon, hasCharacter, hasLevel, hasWeapon, hasFreeSlot, itemInReach, nextGoal, refusedTrunk, raycastLevel, raycastTargets, shotDirection } from "@kit/sim";
+import { DEFAULT_CHARACTER, DEFAULT_DIFFICULTY, DEFAULT_LEVEL, DEFAULT_MODE, MISSION_MODE, getLevel, MAX_PITCH, TICK_RATE, hasDifficulty, hasMode, createFixedClock, aimAngles, aimOrigin, directionFrom, eyeHeight, launchFlags, eyePosition, getMode, getWeapon, hasCharacter, hasLevel, hasWeapon, hasFreeSlot, itemInReach, nextGoal, refusedTrunk, raycastLevel, raycastTargets, shotDirection } from "@kit/sim";
 import { goalSeconds, goalText, inSwing, isBehind, levelObjects } from "@kit/sim";
 import { GoalEnding } from "./goalEnding.ts";
 import { goalWon, objectHint } from "./objectHints.ts";
@@ -17,6 +17,9 @@ import { createCrateWatch, createReloadWatch, distanceVolume, loopVolume } from 
 import { playWithRingerOff } from "./audio/unlock.ts";
 import { createJumpWatch, createVoiceLines } from "./audio/voiceLines.ts";
 import type { HeroLine, Speaker, Voice } from "./audio/voiceLines.ts";
+import game from "@game/data/game.json" with { type: "json" };
+import type { Headset } from "./vr/headset.ts";
+import vrData from "./data/vr.json" with { type: "json" };
 import acoustics from "./data/acoustics.json" with { type: "json" };
 import cast from "@game/data/view/cast.json" with { type: "json" };
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
@@ -28,6 +31,7 @@ import { aimAssistRange, applyAimAssist, createTargetTracker } from "./input/aim
 import { BUTTON_ACTIONS, Devices } from "./input/devices.ts";
 import type { ButtonAction } from "./input/devices.ts";
 import { eventRumble, shotRumble } from "./input/rumble.ts";
+import type { RumbleEffect } from "./input/rumble.ts";
 import { judgeRun, loadRecords, saveRecords, targetTime } from "./records.ts";
 import { createGameSession } from "./net/gameSession.ts";
 import type { GameSession, SessionEnd } from "./net/gameSession.ts";
@@ -322,6 +326,8 @@ function start(): void {
   /** The mode of the match that the game joined last. */
   let joinedMode = DEFAULT_MODE;
   let look = { yaw: 0, pitch: 0 };
+  /** The player wears a headset now (vr/headset.ts). */
+  let headset: Headset | undefined;
   /** A short press between two ticks must not get lost. */
   const pressed: Record<ButtonAction, boolean> = { jump: false, fire: false, reload: false, run: false, crouch: false, interact: false, melee: false, heal: false, special: false };
   /** The slot that the player asked for. The next tick sends it. */
@@ -967,7 +973,7 @@ function start(): void {
       if (event.hit) sfx.melee("hit", from);
       if (event.hit && event.player === ownId) {
         view.weapon.melee.land();
-        devices.rumble(eventRumble("melee"));
+        rumble(eventRumble("melee"));
       }
       return;
     }
@@ -1008,7 +1014,7 @@ function start(): void {
       if (!event.melee) sfx.hitConfirm();
     }
     if (event.victim === ownId) {
-      devices.rumble(eventRumble(event.killed ? "down" : "hurt"));
+      rumble(eventRumble(event.killed ? "down" : "hurt"));
       const own = session?.player();
       const shooter = others.find((other) => other.id === event.attacker);
       hud.hurt(own && shooter ? hurtBearing(own, own.yaw, shooter) : undefined);
@@ -1019,9 +1025,14 @@ function start(): void {
     }
   }
 
+  function rumble(effect: RumbleEffect): void {
+    if (!headset) devices.rumble(effect);
+    else if (settings.rumble) headset.rumble(effect);
+  }
+
   /** Shows the own shot at once. The server decides about the hit. */
   function showOwnShot(player: PlayerState, level: Level): void {
-    const origin = eyePosition(player);
+    const origin = aimOrigin(player, level);
     const direction = shotDirection(player);
     const { range, rocket, flash } = getWeapon(player.weapon);
     const wall = raycastLevel(level, origin, direction, range) ?? range;
@@ -1032,10 +1043,20 @@ function start(): void {
     view.effects.flashes.fire(player.weapon, view.weapon.muzzleObject(), true);
     sfx.weapon("shot", player.weapon);
     speakOwn("fire");
-    devices.rumble(shotRumble(player.weapon));
+    rumble(shotRumble(player.weapon));
     if (flash) return hud.flash();
     view.showShot(player.id, player.weapon, player.character, view.weapon.muzzleObject(), end);
     if (!target && !rocket) view.effects.burst("impact", end, feedback.impactParticles);
+  }
+
+  /** The point where a shot without spread goes. */
+  function aimPoint(player: PlayerState, level: Level): Vector3 {
+    const origin = aimOrigin(player, level);
+    const { yaw, pitch } = aimAngles(player);
+    const direction = directionFrom(yaw, pitch);
+    const wall = raycastLevel(level, origin, direction, vrData.dot.farMeters) ?? vrData.dot.farMeters;
+    const target = raycastTargets(foes().filter((other) => other.alive), origin, direction, wall);
+    return new Vector3(...origin).addScaledVector(new Vector3(...direction), target?.distance ?? wall);
   }
 
   /** How the own player hears another player: the volume from the distance, and the place. */
@@ -1120,7 +1141,7 @@ function start(): void {
     won: () => won,
     heard,
     say: speakOwn,
-    rumble: (event) => devices.rumble(eventRumble(event)),
+    rumble: (event) => rumble(eventRumble(event)),
     moment: (name) => moments.play(name),
     finish: finishMission,
     onError: showLoadError,
@@ -1204,10 +1225,17 @@ function start(): void {
     if (menu.open && menu.mode === "pause" && menuButton) enter();
     else if (!menu.open && !front.open && !lobby.open && menuButton) pause();
 
-    const actions = devices.read(seconds);
+    // The films move the camera. In a headset, that makes people sick.
+    if (headset) {
+      skipArrival();
+      skipMoment();
+    }
+    const worn = headset?.read(look);
+    if (worn) look = worn.look;
+    const actions = worn?.actions ?? devices.read(seconds);
     const playing = !menu.open && !front.open && !lobby.open && !ending() && !loadingScreen.visible && !drive && !moments.playing && resumeHint.hidden === true;
     const pixelsHelp = sharpness !== undefined && !settings.retro && !sharpness.done;
-    if (!playing || !view.levelShown) {
+    if (!playing || !view.levelShown || headset) {
       slowFrames?.reset();
       if (view.levelShown) sharpness?.rest();
       else sharpness?.restart();
@@ -1231,7 +1259,7 @@ function start(): void {
     local?.hold(held);
     others = session.others(now());
 
-    if (playing && player.alive) {
+    if (playing && player.alive && !headset) {
       const { look: change, moveForward, moveRight } = actions;
       const eye = eyePosition(player);
       look = applyAimAssist({
@@ -1248,7 +1276,7 @@ function start(): void {
     }
     for (const action of BUTTON_ACTIONS) pressed[action] ||= playing && actions.held[action];
 
-    const wish = devices.toolWish();
+    const wish = worn?.tool ?? devices.toolWish();
     const tools = player.tools ?? [];
     if (playing && tools.length > 1 && (wish.slot !== undefined || wish.steps !== 0)) {
       const inHand = tools.findIndex(({ weapon }) => weapon === player.weapon);
@@ -1264,6 +1292,7 @@ function start(): void {
           pitch: look.pitch,
           ...pressed,
           ...(toolSlot === undefined ? {} : { slot: toolSlot }),
+          ...(worn?.hand ? { hand: worn.hand } : {}),
         },
         now(),
       );
@@ -1298,7 +1327,10 @@ function start(): void {
     const moment = moments.update(covered ? 0 : seconds, { eye, yaw: look.yaw, pitch: look.pitch });
     if (moment) view.weapon.root.visible = false;
     if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
-    if (moment) {
+    if (headset) {
+      headset.place(eye, eyeHeight() - eyeHeight(current.crouch));
+      headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
+    } else if (moment) {
       view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
       view.camera.rotation.z = moment.roll;
     } else if (reviewCamera) view.placeCamera(reviewCamera.eye, reviewCamera.yaw, reviewCamera.pitch, 0, true);
@@ -1406,12 +1438,57 @@ function start(): void {
   }
 
   let lastTime: number | undefined;
-  requestAnimationFrame(function loop(time) {
-    requestAnimationFrame(loop);
-    const seconds = lastTime === undefined ? 0 : Math.min(0.25, (time - lastTime) / 1000);
+  function draw(time: number): void {
+    const seconds = lastTime === undefined ? 0 : Math.max(0, Math.min(0.25, (time - lastTime) / 1000));
     lastTime = time;
     frame(seconds);
+  }
+  /** The headset draws the pictures now. The page draws none, else the game runs twice as fast. */
+  let inHeadset = false;
+  requestAnimationFrame(function loop(time) {
+    requestAnimationFrame(loop);
+    if (!inHeadset) draw(time);
+    vrButton.hidden = !vrReady || inHeadset || front.open || lobby.open || results.open || !view.levelShown || !session?.player() || document.pointerLockElement !== null;
   });
+
+  // VR sleeps in the kit: only a game with `"vr": true` loads its code. The debug launch flag `vr` turns it on too.
+  const vrButton = byId<HTMLButtonElement>("enter-vr");
+  vrButton.textContent = vrData.button;
+  let vrReady = false;
+  if ((game as { readonly vr?: boolean }).vr === true || params.has("vr")) {
+    void import("./vr/headset.ts").then(async ({ Headset, headsetReady }) => {
+      vrReady = await headsetReady();
+      // The press starts the headset. It is not also the click that locks the mouse.
+      vrButton.addEventListener("pointerdown", (event) => event.stopPropagation());
+      vrButton.addEventListener("click", async () => {
+        try {
+          headset = await Headset.start(view, {
+            frame: (time) => {
+              inHeadset = true;
+              // The end screen is a page. The player sees it without the headset picture.
+              if (results.open || front.open || lobby.open) headset?.end();
+              else draw(time);
+            },
+            onPause: pause,
+            onResume: () => {
+              if (menu.open) enter();
+            },
+            onEnd: () => {
+              headset = undefined;
+              inHeadset = false;
+              view.setPicture(settings);
+              pause();
+            },
+          });
+          enter();
+        } catch (error) {
+          inHeadset = false;
+          view.setPicture(settings);
+          showLoadError(vrData.failed.replace("{reason}", error instanceof Error ? error.message : String(error)));
+        }
+      });
+    }, (error: unknown) => showLoadError(vrData.failed.replace("{reason}", String(error))));
+  }
 
   // `?debug` gives read access for tests. It cannot change the game.
   if (new URLSearchParams(location.search).has("debug")) {
@@ -1464,6 +1541,7 @@ function start(): void {
         music: music.state(),
         sfx: sfx.state(),
         level: view.shownLevel(),
+        headset: headset?.probe(),
         cast: picker.castState(),
         choice: front.choice,
         guards: guardFinder.state,

@@ -116,6 +116,8 @@
 
     <!-- After Esc on the pause sheet: the game waits for a click or a key, because the browser gives the mouse lock only then. -->
     <button class="action plate" id="resume-hint" type="button" hidden>Click to play</button>
+    <!-- Only in a game with `"vr": true` in game.json, on a device with a headset (vr/headset.ts). -->
+    <button class="action plate" id="enter-vr" type="button" hidden></button>
     <!-- The film grain of the pause sheet: over the game, under the journal. -->
     <div class="grain grain-menu" aria-hidden="true"></div>
     <main id="menu" hidden>

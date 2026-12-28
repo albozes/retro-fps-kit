@@ -21,9 +21,12 @@ What an agent must do in a game after an update of the kit. The newest version i
 13. The colors and fonts of `data/theme.css` had no effect in a game with the plain screens, because `plain.css` came later. They work now. Look at each screen: a token that you set before and never saw shows now.
 14. A player takes ammo only for a weapon that they carry. Add `"noWeapon": "You do not have the weapon for this ammo"` to `refused` in `data/view/weaponItems.json`. Does your level have ammo before its weapon? Put the weapon first.
 15. Add `"release": "node kit/tools/release/release.ts"` to `scripts` in `package.json`. `npm run release` makes the folder for the web host. Before, a game with own sounds could not do it.
+16. Only for a check in VR: `npm install --save-dev --save-exact iwer@2.10.0`. A new project has it.
 
 New:
 
+- VR for a headset with a browser (Quest). It sleeps: a game wakes it up with `"vr": true` in `data/game.json`. Read `skills/make-game/SKILL.md`, "VR". The protocol has a new number, so a game server and its players need the same kit.
+- `npm run look -- --level <id> --vr` shows both eyes of a headset that the tool plays. `node kit/tools/quest.ts` opens the game on a real Quest.
 - The interface can get an own look with a style sheet and few lines of code: the table in `skills/make-game/SKILL.md`, "Texts and screens". New for it: a health bar (`"healthBar": true` in `data/view/feedback.json`, off by default), the share of a work in the prompt, the number of a countdown in its own element, the tool of each slot, a mark on the HUD while the player is down, and `data-names="label"` for the button of a single mission. Nothing changes without them.
 - `skills/make-level/SKILL.md`, "Things that a player must not miss": how a level marks its important things.
 - The trigger strikes with a weapon that has no ammo at all.

@@ -107,9 +107,13 @@ export function drawCaustics(renderer: WebGLRenderer, seconds: number): void {
   // The wrap keeps the float precise. The pattern jumps once each hour.
   causticTime.value = (causticTime.value + seconds * data.waves.speed) % 3600;
   const before = renderer.getRenderTarget();
+  // In a headset, Three.js would draw this pass with the cameras of the eyes.
+  const { enabled } = renderer.xr;
+  renderer.xr.enabled = false;
   renderer.setRenderTarget(target);
   renderer.render(pass, passCamera);
   renderer.setRenderTarget(before);
+  renderer.xr.enabled = enabled;
 }
 
 const RECEIVE_HEAD = (count: number) => /* glsl */ `

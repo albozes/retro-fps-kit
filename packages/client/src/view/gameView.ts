@@ -172,7 +172,47 @@ export class GameView {
     return this.renderer.domElement;
   }
 
-  setPicture(picture: Picture): void {
+  /** The picture goes to a headset (vr/headset.ts). `frame` draws each picture: a headset has its own clock. */
+  async enterHeadset(session: XRSession, frame: (time: number) => void, options: { readonly renderScale: number; readonly foveation: number }): Promise<void> {
+    // The low picture of the retro look flickers in a headset, and its vertex snap is different for each eye.
+    this.setPicture({ ...this.picture, retro: false });
+    this.inHeadset = true;
+    const { xr } = this.renderer;
+    xr.enabled = true;
+    // `placeHeadset` moves the eyes, once for the sky and the level.
+    xr.cameraAutoUpdate = false;
+    xr.setReferenceSpaceType("local-floor");
+    xr.setFramebufferScaleFactor(options.renderScale);
+    this.renderer.setAnimationLoop(frame);
+    await xr.setSession(session);
+    xr.setFoveation(options.foveation);
+  }
+
+  leaveHeadset(): void {
+    this.inHeadset = false;
+    this.renderer.setAnimationLoop(null);
+    this.renderer.xr.enabled = false;
+    this.camera.scale.set(1, 1, 1);
+    this.camera.zoom = 1;
+    this.camera.fov = look.verticalFieldOfView;
+    this.applyPicture();
+  }
+  private inHeadset = false;
+
+  headsetFrame(): XRFrame | undefined {
+    return this.renderer.xr.getFrame() ?? undefined;
+  }
+
+  /** Puts the two eyes at `eyes`, and the camera of the game between them. The rest of the game reads the place from the camera. */
+  placeHeadset(eyes: PerspectiveCamera): void {
+    this.renderer.xr.updateCamera(eyes);
+    eyes.matrixWorld.decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
+    this.camera.projectionMatrix.copy(eyes.projectionMatrix);
+    this.camera.projectionMatrixInverse.copy(eyes.projectionMatrixInverse);
+  }
+
+  setPicture(wanted: Picture): void {
+    const picture = this.inHeadset ? { ...wanted, retro: false } : wanted;
     const smoothingChanged = picture.retro !== this.picture.retro;
     this.picture = { ...picture };
     if (smoothingChanged) {
@@ -263,6 +303,8 @@ export class GameView {
   private sharpnessShare = 1;
 
   private resize(): void {
+    // The headset decides the size of its picture.
+    if (this.inHeadset) return;
     const { retro, quality: tier } = this.picture;
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const pixelRatio = Math.min(window.devicePixelRatio, quality.maxPixelRatio);

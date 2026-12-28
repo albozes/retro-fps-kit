@@ -1242,6 +1242,15 @@ body[data-touch][data-pad] .age-label {
   transform: translateX(-50%);
 }
 
+/* Over the pause sheet, so it is in reach at each stop of the game. */
+#enter-vr {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 60;
+}
+
+#enter-vr[hidden],
 #resume-hint[hidden] {
   display: none;
 }

@@ -7,6 +7,7 @@
 //                                                   degrees. Yaw 0 looks north (-z), 90 looks west. 1.6 is eye height
 //   more: --weapon <id>  --character <id>  --mode <id>  --phone (a phone held sideways)  --fire (the trigger is down)
 //         --flag <name>=<value> (one more option of the address, for example of an own rule. It can come more than once)
+//         --vr (in a headset that the tool plays: the picture shows both eyes, and no HUD)
 //         --seconds <n> (wait this long first)  --out <folder> (default: review/look.
 //         In the repo of the kit: a temporary folder, so no pictures lie beside the engine)
 //
@@ -20,6 +21,7 @@ import { parseArgs } from "node:util";
 import { chromium, devices } from "@playwright/test";
 import { createServer } from "vite";
 import { engineFolder, projectFolder } from "./build/gameFolder.ts";
+import { enterFakeHeadset, fakeHeadset } from "./fakeHeadset.ts";
 import { fakePointerLock } from "./fakePointerLock.ts";
 
 const { values } = parseArgs({
@@ -32,6 +34,7 @@ const { values } = parseArgs({
     mode: { type: "string" },
     phone: { type: "boolean", default: false },
     fire: { type: "boolean", default: false },
+    vr: { type: "boolean", default: false },
     flag: { type: "string", multiple: true, default: [] },
     seconds: { type: "string", default: "0" },
     out: { type: "string", default: projectFolder === engineFolder ? join(tmpdir(), "retro-fps-kit-look") : join(projectFolder, "review/look") },
@@ -60,6 +63,7 @@ mkdirSync(values.out, { recursive: true });
 async function picture(name: string, at?: string): Promise<boolean> {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, ...(values.phone ? devices["iPhone 15 landscape"] : { viewport: { width: 1280, height: 720 } }) });
   await context.addInitScript(fakePointerLock);
+  if (values.vr) await fakeHeadset(context);
   const page = await context.newPage();
   // A game that stops with a fault at the start does not come back: do not wait for it.
   let stop: (error: Error) => void = () => {};
@@ -78,6 +82,7 @@ async function picture(name: string, at?: string): Promise<boolean> {
     const [key, value = ""] = flag.split("=");
     flags.set(key!, value);
   }
+  if (values.vr) flags.set("vr", "");
   if (at) flags.set("camera", at);
   await page.goto(`${server.resolvedUrls!.local[0]}?${flags}`);
   try {
@@ -89,7 +94,9 @@ async function picture(name: string, at?: string): Promise<boolean> {
     };
     await Promise.race([start(), fault]);
     started = true;
-    if (values.fire) await page.mouse.down();
+    if (values.vr) await enterFakeHeadset(page);
+    if (values.fire && values.vr) await page.evaluate(() => window.headset!.controllers.right!.updateButtonValue("trigger", 1));
+    else if (values.fire) await page.mouse.down();
     await page.waitForTimeout(500 + Number(values.seconds) * 1000);
   } catch (error) {
     problems.add(`The game did not start: ${(error as Error).message.split("\n")[0]}`);
@@ -104,7 +111,11 @@ async function picture(name: string, at?: string): Promise<boolean> {
   return started;
 }
 
-const name = `${values.title ? "title" : (values.level ?? "game")}${values.phone ? "-phone" : ""}`;
+if (values.vr && (values.title || values.at.length > 0)) {
+  console.error("--vr shows the view of the player. It does not work with --title or --at.");
+  process.exit(1);
+}
+const name = `${values.title ? "title" : (values.level ?? "game")}${values.phone ? "-phone" : ""}${values.vr ? "-vr" : ""}`;
 if (values.title || values.at.length === 0) await picture(name);
 else for (const [index, at] of values.at.entries()) if (!(await picture(`${name}-${index + 1}`, at))) break;
 await browser.close();

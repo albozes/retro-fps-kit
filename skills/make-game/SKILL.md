@@ -181,6 +181,18 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 - Own screens: put `front.html`, `end.html`, `controls.html`, `cast-picker.html` or `head.html` into `game/client/page/`. Each one replaces the plain part of `kit/packages/client/parts/`. The code of own screens is registered in `game/client/index.ts` (`GameScreens` in `kit/packages/client/src/screens.ts`). Copy the plain part and `plainFront.ts` as a start.
 - Check each screen as a phone too: `npm run look -- --title --phone`.
 
+## VR
+
+The kit can show each game in a headset with a browser (made for the Quest 3, so far tested only with an emulator). It sleeps until the game wakes it up. This is an early version: single player, no HUD and no menus in the headset, no arms, and the films of the engine are skipped.
+
+1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" in a running level.
+2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.
+3. On a real Quest with a USB cable: `node kit/tools/quest.ts --level <id>`.
+
+Controls: the left stick walks where the head looks, the right stick turns in steps (left, right) and changes the tool (up, down). Right hand: trigger fires, grip strikes, A jumps, B reloads, a click of the stick crouches. Left hand: grip or X uses a thing, Y heals, trigger is the special button, a click of the stick runs. A real duck crouches too.
+
+A module of the game must not move or turn the camera in VR: that makes people sick. The engine does not call `feel` there. In Three.js, the layers 1 and 2 belong to the left and the right eye. Never put an object on them.
+
 ## Own rules
 
 When data cannot say it, write a rule module. Read `module.md` in this folder. It has a complete small example.

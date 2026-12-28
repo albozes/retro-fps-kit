@@ -1,4 +1,4 @@
-import { BoxGeometry, Euler, Group, Mesh, Object3D, PerspectiveCamera, Vector3 } from "three";
+import { BoxGeometry, Euler, Group, Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3 } from "three";
 import { getWeapon, isEmptyHands, secondsToTicks } from "@kit/sim";
 import type { PlayerState } from "@kit/sim";
 import tuning from "../data/animation.json" with { type: "json" };
@@ -103,6 +103,10 @@ export class WeaponView {
   private model: Object3D | undefined;
   private muzzlePoint: Object3D;
   private kick = 0;
+  /** The weapon hangs in the hand of a headset (vr/headset.ts), not in front of the camera. It has no arms there. */
+  inHand = false;
+  /** The barrel is this far above the grip of the weapon, in meters. A tool has none. */
+  barrelHeight = GRIP.y * -1;
   /** The melee strike. */
   readonly melee = new MeleeSwing();
   /** The turn of the camera in a strike, in degrees: nose up, left, lean left. */
@@ -158,6 +162,7 @@ export class WeaponView {
     this.frame = this.placeholderFrame;
     this.leftGrip = PLACEHOLDER_LEFT_GRIP;
     this.offset.set(0, 0, 0);
+    this.barrelHeight = isTool(weapon) || isEmptyHands(weapon) ? 0 : -GRIP.y;
     this.stance = stanceFrom(weapon, stanceOf(weapon));
     // All fingers close around a handle, and in a fist. A tool has no trigger.
     if ((this.toolShown || isEmptyHands(weapon)) && !stanceOf(weapon)?.triggerFinger) this.stance = stanceFrom(weapon, { ...stanceOf(weapon), triggerFinger: [], ...(isEmptyHands(weapon) ? { fingers: FIST } : {}) });
@@ -165,6 +170,7 @@ export class WeaponView {
     const model = found.model.scene.clone();
     // The weapon is part of the camera. Its shadow would fall on the level in front of the player.
     model.traverse((object) => (object.castShadow = false));
+    if (!this.toolShown) this.barrelHeight = found.muzzle.y;
     this.offset.copy(DEBUG.offset ?? viewOffset(weapon));
     const held = heldModel(weapon, model);
     held.position.copy(GRIP).add(this.offset);
@@ -201,6 +207,25 @@ export class WeaponView {
     const contact = DEBUG.check && this.model ? this.arms.contact(this.model) : undefined;
     return { ...this.arms.gripErrors(this.frame, this.leftGrip), view, contact };
   }
+
+  /** In the hand, the grip of the weapon is the origin, and the barrel points forward. */
+  private placeInHand(): void {
+    if (this.arms) this.arms.root.visible = !this.inHand;
+    if (!this.inHand) {
+      if (this.wasInHand) {
+        this.root.position.set(0, 0, 0);
+        this.root.quaternion.identity();
+      }
+      this.wasInHand = false;
+      return;
+    }
+    this.wasInHand = true;
+    const rest = new Matrix4();
+    if (this.model) rest.makeRotationFromEuler(this.model.rotation);
+    rest.setPosition(HOME.clone().add(GRIP).add(this.offset));
+    rest.invert().decompose(this.root.position, this.root.quaternion, this.root.scale);
+  }
+  private wasInHand = false;
 
   fire(): void {
     this.kick = 1;
@@ -243,7 +268,8 @@ export class WeaponView {
     this.show(player.weapon, player.character);
     this.showArms(player.character, player.costume ?? 0);
     this.kick = Math.max(0, this.kick - seconds / feedback.weaponKickSeconds);
-    const speed = player.onGround ? Math.hypot(player.vx, player.vz) : 0;
+    // A real hand moves the weapon already.
+    const speed = player.onGround && !this.inHand ? Math.hypot(player.vx, player.vz) : 0;
     this.walk += speed * seconds * 1.6;
     const reloadTicks = secondsToTicks(getWeapon(player.weapon).reloadSeconds);
     // The weapon goes down and comes back during the reload.
@@ -299,6 +325,7 @@ export class WeaponView {
     }
     this.arms?.update(this.frame, this.leftGrip, swing ? swing.body.add(this.offset) : this.offset, this.stance);
     if (DEBUG.orbit) this.orbit(DEBUG.orbit);
+    this.placeInHand();
     return kick;
   }
 }

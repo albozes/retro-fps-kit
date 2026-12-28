@@ -1,5 +1,5 @@
 // What the HUD says about the objects of a level (`objects.ts` in the sim): the same reach rules as the sim.
-import { AUTO, directionFrom, eyePosition, getWeapon, levelObjects, objectInAim, objectInReach, objectKind, objectReady } from "@kit/sim";
+import { AUTO, aimAngles, aimOrigin, directionFrom, getWeapon, levelObjects, objectInAim, objectInReach, objectKind, objectReady } from "@kit/sim";
 import type { Level, ObjectState, PlayerState } from "@kit/sim";
 import data from "@game/data/view/objects.json" with { type: "json" };
 
@@ -43,7 +43,8 @@ export function objectHint(level: Level, states: readonly ObjectState[] | undefi
   }
   const tool = getWeapon(player.weapon);
   if (tool.effect) {
-    const aimed = objectInAim(level, states, tool, eyePosition(player), directionFrom(look.yaw, look.pitch));
+    const aim = player.hand ? aimAngles(player) : look;
+    const aimed = objectInAim(level, states, tool, aimOrigin(player, level), directionFrom(aim.yaw, aim.pitch));
     if (aimed !== undefined) {
       if (!objectReady(level, states, aimed)) return note(textOf(aimed)?.waiting);
       const part = states[aimed]!.work / (objectKind(all[aimed]!.kind).work ?? 1);

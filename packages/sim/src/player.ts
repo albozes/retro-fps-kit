@@ -2,7 +2,7 @@ import { getCharacter, getWeapon } from "./catalog.ts";
 import type { WeaponData } from "./catalog.ts";
 import tuning from "@game/data/movement.json" with { type: "json" };
 import { TICK_SECONDS, secondsToTicks } from "./fixedClock.ts";
-import { feetInWater } from "./level.ts";
+import { feetInWater, raycastLevel } from "./level.ts";
 import { fillMagazine, reserveOf, selectTool } from "./tools.ts";
 import type { CarriedTool } from "./tools.ts";
 import type { Level } from "./level.ts";
@@ -16,6 +16,20 @@ import type { Obstacle } from "./movement.ts";
 export const MAX_PITCH = tuning.maxPitch;
 /** The height of the eye (the camera) above the feet, in meters. */
 export const EYE_HEIGHT = tuning.eyeHeight;
+
+/**
+ * The hand that aims, apart from the head (VR). x, y and z: the start of the shot from the eye, along the axes of the
+ * world, in meters. Without a hand, a player aims with the eye.
+ */
+export interface Hand {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly pitch: number;
+}
+/** The farthest that a hand can be from the eye on each axis, in meters. The server refuses more. */
+export const HAND_REACH = 1.5;
 
 /** The abstract actions of one player for one tick. It names no keys and no buttons. */
 export interface PlayerInput {
@@ -46,6 +60,8 @@ export interface PlayerInput {
   readonly heal?: boolean;
   /** The special button. Only a rule module uses it (`module.ts`). */
   readonly special?: boolean;
+  /** The hand that aims (VR). `yaw` and `pitch` are the head then. */
+  readonly hand?: Hand;
 }
 
 /** Plain data only. The server sends this record to its player without changes. */
@@ -69,6 +85,8 @@ export interface PlayerState {
   onGround: boolean;
   yaw: number;
   pitch: number;
+  /** The hand that aims (VR). Undefined: the eye aims. */
+  hand?: Hand;
   jumpHeld: boolean;
   /** Ticks in which an early jump press still starts a jump at the landing. */
   jumpBufferTicks?: number;
@@ -114,6 +132,24 @@ export function eyeHeight(crouch = 0): number {
 
 export function eyePosition(player: { x: number; y: number; z: number; crouch?: number }): Vec3 {
   return [player.x, player.y + eyeHeight(player.crouch), player.z];
+}
+
+/** The angles of the aim: the hand (VR), or the view. */
+export function aimAngles(player: Pick<PlayerState, "yaw" | "pitch" | "hand">): { readonly yaw: number; readonly pitch: number } {
+  return player.hand ?? player;
+}
+
+/** The start of a shot: the hand (VR), or the eye. A hand that is in or behind a wall shoots from the near side of the wall. */
+export function aimOrigin(player: PlayerState, level: Level): Vec3 {
+  const eye = eyePosition(player);
+  if (!player.hand) return eye;
+  const { x, y, z } = player.hand;
+  const length = Math.hypot(x, y, z);
+  if (length < 1e-6) return eye;
+  const way: Vec3 = [x / length, y / length, z / length];
+  const wall = raycastLevel(level, eye, way, length);
+  const reach = wall === undefined ? length : Math.max(0, wall - 0.02);
+  return [eye[0] + way[0] * reach, eye[1] + way[1] * reach, eye[2] + way[2] * reach];
 }
 
 /** Tells if a body stands in water: on the ground, with its feet in a water box of the level. */
@@ -186,9 +222,10 @@ export function shotDirection(player: PlayerState): Vec3 {
   const spread = (shotSpread(getWeapon(player.weapon), player.bloom) * Math.PI) / 180;
   const radius = spread * Math.sqrt(hash01(player.id, player.shotCount * 2));
   const angle = Math.PI * 2 * hash01(player.id, player.shotCount * 2 + 1);
+  const { yaw, pitch } = aimAngles(player);
   return directionFrom(
-    player.yaw + (radius * Math.cos(angle)) / Math.max(0.1, Math.cos(player.pitch)),
-    player.pitch + radius * Math.sin(angle),
+    yaw + (radius * Math.cos(angle)) / Math.max(0.1, Math.cos(pitch)),
+    pitch + radius * Math.sin(angle),
   );
 }
 
@@ -205,6 +242,8 @@ export function stepPlayer(player: PlayerState, input: PlayerInput, level: Level
 
   player.yaw = wrapAngle(input.yaw);
   player.pitch = clamp(input.pitch, -MAX_PITCH, MAX_PITCH);
+  if (input.hand) player.hand = input.hand;
+  else delete player.hand;
 
   stepCrouch(player, input, level);
   // A diagonal move is not faster than a straight move.
@@ -269,8 +308,9 @@ function stepWeapon(player: PlayerState, input: PlayerInput, level: Level, aimsA
   }
   if (!input.fire || player.cooldownTicks > 0) return false;
   // A shot near a protected person does not fire (`npcs.ts`). A shot at an enemy there does, or the last enemy could stand there and the mission would have no end.
-  const eye = eyePosition(player);
-  const aim = directionFrom(player.yaw, player.pitch);
+  const eye = aimOrigin(player, level);
+  const { yaw, pitch } = aimAngles(player);
+  const aim = directionFrom(yaw, pitch);
   const blocked = player.versus ? undefined : shotAtNpc(level, player.character, eye, aim, weapon.range);
   if (blocked && !aimsAtEnemy?.(eye, aim)) {
     player.blockedShots += 1;

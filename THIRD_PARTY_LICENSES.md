@@ -35,6 +35,7 @@ Update this file with each dependency change.
 | @types/node | 24.19.5 | MIT |
 | @types/three | 0.187.0 | MIT |
 | @types/ws | 8.18.2 | MIT |
+| iwer | 2.10.0 | MIT (Meta). It plays a headset in the picture tool (`tools/fakeHeadset.ts`). Nothing of it is in the game |
 | meshoptimizer | 1.1.1 | MIT. Build tool: it compresses the model geometry. Its decoder is in the game as a part of three (`three/examples/jsm/libs/meshopt_decoder.module.js`) |
 | Basis Universal encoder `basisu` (not part of the kit) | 1.60 (tag `v1_60`, commit 323239a) | Apache-2.0. Build tool only: it makes the GPU texture files. Make it with `tools/build/get_basisu.sh` |
 | sharp | 0.35.6 | Apache-2.0. Its image library libvips (in `@img/sharp-libvips-*`) is LGPL-3.0-or-later. Build tool only: it makes the WebP textures. Nothing of it is in the game |

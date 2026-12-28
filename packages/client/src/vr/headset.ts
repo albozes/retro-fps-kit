@@ -1,0 +1,212 @@
+// The play in a headset (WebXR). It loads only in a game with `"vr": true` in game.json, and only on a device with a headset.
+// It reads the head and the controllers, and gives the same abstract actions as the other devices. The sim gets the view
+// from the head and the aim from the right hand.
+import { Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, SphereGeometry, Vector3 } from "three";
+import { HAND_REACH, wrapAngle } from "@kit/sim";
+import type { Hand } from "@kit/sim";
+import data from "../data/vr.json" with { type: "json" };
+import { BUTTON_ACTIONS } from "../input/devices.ts";
+import type { Actions, ButtonAction, ToolWish } from "../input/devices.ts";
+import type { Look } from "../input/aimAssist.ts";
+import type { RumbleEffect } from "../input/rumble.ts";
+import { cleanStick } from "../input/stick.ts";
+import type { GameView } from "../view/gameView.ts";
+import { Rig, anglesOf } from "./rig.ts";
+import type { Place } from "./rig.ts";
+
+export interface HeadsetFrame {
+  readonly actions: Actions;
+  readonly look: Look;
+  /** Undefined while the right controller is off or out of view: the head aims. */
+  readonly hand: Hand | undefined;
+  readonly tool: ToolWish;
+}
+
+export interface HeadsetHandlers {
+  /** Draws one picture of the game. The headset gives the time. */
+  readonly frame: (time: number) => void;
+  /** The player took the headset off, or its menu covers the game. */
+  readonly onPause: () => void;
+  readonly onResume: () => void;
+  readonly onEnd: () => void;
+}
+
+type Side = "left" | "right";
+
+export async function headsetReady(): Promise<boolean> {
+  return (await navigator.xr?.isSessionSupported("immersive-vr").catch(() => false)) ?? false;
+}
+
+export class Headset {
+  private readonly rig = new Rig(data.leashMeters);
+  /** Three.js puts the two eyes at this camera. It stands in the room, and the room stands in the world. */
+  private readonly eyes = new PerspectiveCamera(80, 1, 0.05, data.far);
+  private readonly room = new Group();
+  /** The right hand in the world. The weapon hangs in it. */
+  private readonly palm = new Group();
+  private readonly dot = new Mesh(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: data.dot.color, fog: false }));
+  private readonly session: XRSession;
+  private readonly space: XRReferenceSpace;
+  private readonly view: GameView;
+  private head: Place | undefined;
+  private right: Place | undefined;
+  private started = false;
+  private given: number | undefined;
+  private turnReady = true;
+  private toolReady = true;
+  private crouchOn = false;
+  private crouchHeld = false;
+  private runOn = false;
+  /** The player ducks in the room: the picture goes down with the head already, not also with the crouch of the game. */
+  private ducks = false;
+  /** The crouch of the game does not move the picture by this height, in meters. */
+  private lift = 0;
+
+  /** Call it in a click: the browser gives the headset only then. */
+  static async start(view: GameView, handlers: HeadsetHandlers): Promise<Headset> {
+    const session = await navigator.xr!.requestSession("immersive-vr", { requiredFeatures: ["local-floor"] });
+    try {
+      const space = await session.requestReferenceSpace("local-floor");
+      await view.enterHeadset(session, handlers.frame, data);
+      return new Headset(view, session, space, handlers);
+    } catch (error) {
+      await session.end();
+      view.leaveHeadset();
+      throw error;
+    }
+  }
+
+  private constructor(view: GameView, session: XRSession, space: XRReferenceSpace, handlers: HeadsetHandlers) {
+    this.view = view;
+    this.session = session;
+    this.space = space;
+    this.room.matrixAutoUpdate = false;
+    this.room.add(this.eyes);
+    this.dot.visible = false;
+    this.palm.add(view.weapon.root);
+    view.weapon.inHand = true;
+    view.add(this.palm);
+    view.add(this.dot);
+    space.addEventListener("reset", () => (this.started = false));
+    session.addEventListener("visibilitychange", () => (session.visibilityState === "visible" ? handlers.onResume() : handlers.onPause()));
+    session.addEventListener("end", () => {
+      view.weapon.inHand = false;
+      view.camera.add(view.weapon.root);
+      this.palm.removeFromParent();
+      this.dot.removeFromParent();
+      view.leaveHeadset();
+      handlers.onEnd();
+    });
+  }
+
+  end(): void {
+    // A second end of the same session is an error of the browser.
+    this.session.end().catch((error: unknown) => console.info("The headset ended already.", error));
+  }
+
+  /** Reads the head and the hands of this picture. `look`: the look of the game. A change of it since the last picture turns the player (a new life, a train in a curve). */
+  read(look: Look): HeadsetFrame {
+    const frame = this.view.headsetFrame();
+    const pose = frame?.getViewerPose(this.space);
+    if (pose) this.head = placeOf(pose.transform);
+    const { head } = this;
+    if (!head) return { actions: NOTHING, look, hand: undefined, tool: { steps: 0 } };
+    if (!this.started) {
+      this.started = true;
+      this.rig.start(head, look.yaw);
+    } else if (this.given !== undefined) this.rig.turn(wrapAngle(look.yaw - this.given), head);
+
+    const [left, right] = [this.source("left"), this.source("right")];
+    const [walk, turn] = [stickOf(left), stickOf(right)];
+    if (this.turnReady && Math.abs(turn.x) >= data.turnFrom) {
+      this.turnReady = false;
+      this.rig.turn((-Math.sign(turn.x) * data.turnDegrees * Math.PI) / 180, head);
+    } else if (Math.abs(turn.x) < data.turnBackAt) this.turnReady = true;
+    // Up or down on the right stick takes another tool.
+    let steps = 0;
+    if (this.toolReady && Math.abs(turn.y) >= data.turnFrom && Math.abs(turn.x) < data.turnBackAt) {
+      this.toolReady = false;
+      steps = Math.sign(turn.y);
+    } else if (Math.abs(turn.y) < data.turnBackAt) this.toolReady = true;
+    this.rig.hold(head);
+
+    const held = Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, holds(left, "left", action) || holds(right, "right", action)])) as Record<ButtonAction, boolean>;
+    const drop = this.rig.drop(head);
+    this.ducks = drop > (this.ducks ? data.standMeters : data.duckMeters);
+    if (held.crouch && !this.crouchHeld) this.crouchOn = !this.crouchOn;
+    this.crouchHeld = held.crouch;
+    const move = cleanStick(walk.x, walk.y);
+    this.runOn = (this.runOn || held.run) && (move.x !== 0 || move.y !== 0);
+    if (this.runOn || held.jump) this.crouchOn = false;
+
+    this.right = undefined;
+    if (frame && right?.gripSpace) {
+      const [grip, ray] = [frame.getPose(right.gripSpace, this.space), frame.getPose(right.targetRaySpace, this.space)];
+      // The place of the palm, and the direction in which the controller points.
+      if (grip && ray) this.right = { position: placeOf(grip.transform).position, turn: placeOf(ray.transform).turn };
+    }
+    const view = anglesOf(this.rig.turned(head.turn));
+    this.given = view.yaw;
+    return {
+      actions: { moveRight: move.x, moveForward: -move.y || 0, look: { yaw: 0, pitch: 0 }, held: { ...held, run: this.runOn, crouch: this.crouchOn || this.ducks } },
+      look: view,
+      hand: this.right && this.rig.hand(this.right, this.lift, this.view.weapon.barrelHeight, HAND_REACH),
+      tool: { steps },
+    };
+  }
+
+  /** Puts the player at the eye of the game. `crouched`: how far the crouch of the game lowers the eye, in meters. `eye` has it already. */
+  place(eye: readonly [number, number, number], crouched: number): void {
+    // While the player ducks, and until the figure stands again, only the real head moves the picture.
+    if (crouched === 0) this.lift = 0;
+    else if (this.ducks || this.lift > 0) this.lift = crouched;
+    this.rig.place(new Vector3(eye[0], eye[1] + this.lift, eye[2]));
+    this.room.matrix.copy(this.rig.matrix);
+    this.room.updateMatrixWorld(true);
+    this.view.placeHeadset(this.eyes);
+    if (!this.right) return;
+    this.palm.position.copy(this.right.position).applyMatrix4(this.rig.matrix);
+    this.palm.quaternion.copy(this.rig.turned(this.right.turn));
+  }
+
+  /** Shows the point where a shot goes. */
+  aimAt(point: Vector3 | undefined): void {
+    this.dot.visible = point !== undefined;
+    if (!point) return;
+    this.dot.position.copy(point);
+    this.dot.scale.setScalar(data.dot.share * Math.max(0.5, point.distanceTo(this.view.camera.position)));
+  }
+
+  rumble(effect: RumbleEffect): void {
+    const motor = this.source("right")?.gamepad?.hapticActuators?.[0] as { pulse?(strength: number, milliseconds: number): Promise<unknown> } | undefined;
+    motor?.pulse?.(Math.min(1, Math.max(effect.strong, effect.weak)), effect.seconds * 1000).catch((error: unknown) => console.warn("The controller did not rumble.", error));
+  }
+
+  /** The state for the tests. */
+  probe(): object {
+    const at = new Vector3();
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far };
+  }
+
+  private source(side: Side): XRInputSource | undefined {
+    return [...this.session.inputSources].find(({ handedness, gamepad }) => handedness === side && gamepad);
+  }
+}
+
+const NOTHING: Actions = { moveRight: 0, moveForward: 0, look: { yaw: 0, pitch: 0 }, held: Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, false])) as Record<ButtonAction, boolean> };
+
+function placeOf({ matrix }: XRRigidTransform): Place {
+  const [position, turn] = [new Vector3(), new Quaternion()];
+  new Matrix4().fromArray(matrix).decompose(position, turn, new Vector3());
+  return { position, turn };
+}
+
+/** The stick of a controller: the axes 2 and 3. 0 and 1 are a touch pad. */
+function stickOf(source: XRInputSource | undefined): { x: number; y: number } {
+  return { x: source?.gamepad?.axes[2] ?? 0, y: source?.gamepad?.axes[3] ?? 0 };
+}
+
+function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction): boolean {
+  const indices = (data.bindings[side] as Partial<Record<ButtonAction, number[]>>)[action] ?? [];
+  return indices.some((index) => (source?.gamepad?.buttons[index]?.value ?? 0) > data.triggerThreshold);
+}

@@ -15,7 +15,8 @@ import look from "@game/data/view/look.json" with { type: "json" };
  */
 
 /** The layer of the shadow-only meshes. The view camera does not see it. The sun shadow camera must enable it. */
-export const SHADOW_LAYER = 1;
+// Not 1 or 2: in a headset, Three.js shows them to the left and the right eye.
+export const SHADOW_LAYER = 3;
 
 export interface MergeSettings {
   /** Meters. The side of a grid cell for the view chunks. */

@@ -3,14 +3,15 @@ import type { BodyAct, ModuleState } from "./module.ts";
 import type { ObjectState } from "./objects.ts";
 import { MAX_SLOTS } from "./tools.ts";
 import type { WorldItem } from "./pickups.ts";
-import type { PlayerInput, PlayerState } from "./player.ts";
+import { HAND_REACH } from "./player.ts";
+import type { Hand, PlayerInput, PlayerState } from "./player.ts";
 import type { GameEvent } from "./simulation.ts";
 import type { RoomState } from "./room.ts";
 import { checkSetup, cleanName } from "./versus.ts";
 import type { VersusSetup, VersusState } from "./versus.ts";
 
 /** Increase this number when a message changes. The server refuses an old client. */
-export const PROTOCOL_VERSION = 23;
+export const PROTOCOL_VERSION = 24;
 
 /**
  * The data that one player gets about another player. Without `crouch`, the player stands (menu views).
@@ -94,13 +95,23 @@ function inRange(value: unknown, limit: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit;
 }
 
+function parseHand(value: unknown): Hand | undefined {
+  if (!isRecord(value)) return undefined;
+  const { x, y, z, yaw, pitch } = value;
+  if (!inRange(x, HAND_REACH) || !inRange(y, HAND_REACH) || !inRange(z, HAND_REACH)) return undefined;
+  if (!inRange(yaw, 1e6) || !inRange(pitch, Math.PI / 2)) return undefined;
+  return { x, y, z, yaw, pitch };
+}
+
 function parseInput(value: unknown): PlayerInput | undefined {
   if (!isRecord(value)) return undefined;
-  const { sequence, moveRight, moveForward, yaw, pitch, jump, fire, reload, run, crouch, viewTick, interact, melee, heal, special, slot } = value;
+  const { sequence, moveRight, moveForward, yaw, pitch, jump, fire, reload, run, crouch, viewTick, interact, melee, heal, special, slot, hand } = value;
   if (!Number.isSafeInteger(sequence) || (sequence as number) < 1) return undefined;
   if (!inRange(moveRight, 1) || !inRange(moveForward, 1)) return undefined;
   if (!inRange(yaw, 1e6) || !inRange(pitch, 10)) return undefined;
   if (!inRange(viewTick, Number.MAX_SAFE_INTEGER)) return undefined;
+  const aim = parseHand(hand);
+  if (hand !== undefined && !aim) return undefined;
   const buttons = [jump, fire, reload, run, crouch];
   if (!buttons.every((button) => typeof button === "boolean")) return undefined;
   if (interact !== undefined && typeof interact !== "boolean") return undefined;
@@ -125,6 +136,7 @@ function parseInput(value: unknown): PlayerInput | undefined {
     ...(heal === undefined ? {} : { heal }),
     ...(special === undefined ? {} : { special }),
     ...(slot === undefined ? {} : { slot: slot as number }),
+    ...(aim === undefined ? {} : { hand: aim }),
   };
 }
 

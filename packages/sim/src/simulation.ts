@@ -30,7 +30,7 @@ import { shotAtNpc } from "./npcs.ts";
 import { AUTO, doneKey, levelObjects, newObjects, objectInAim, objectInReach, objectKind, objectLevel, objectReady, solidObjects, workOn } from "./objects.ts";
 import type { ObjectState } from "./objects.ts";
 import { bodyHeight, clearOfWalls, hasRoom, moveBody } from "./movement.ts";
-import { eyeHeight, eyePosition, shotDirection, splashing, stamping, stepPlayer } from "./player.ts";
+import { aimAngles, aimOrigin, eyeHeight, eyePosition, shotDirection, splashing, stamping, stepPlayer } from "./player.ts";
 import type { AimTest, PlayerInput, PlayerState } from "./player.ts";
 import { DEFAULT_CARRY, MAX_SLOTS, addAmmo, ammoKind, refillReserves, fullTool, hasFreeSlot, holdTool, reserveOf, selectTool } from "./tools.ts";
 import type { CleanupState } from "./protocol.ts";
@@ -204,6 +204,11 @@ export interface Simulation {
   objects(): readonly ObjectState[];
   /** Gives the number of the last input that the simulation used. */
   acknowledged(id: number): number;
+}
+
+function aimDirection(state: PlayerState): Vec3 {
+  const { yaw, pitch } = aimAngles(state);
+  return directionFrom(yaw, pitch);
 }
 
 function neutralInput(yaw: number): PlayerInput {
@@ -695,7 +700,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   function fire(shooter: PlayerState, viewTick: number): void {
     protectedUntil.delete(shooter.id);
     const weapon = getWeapon(shooter.weapon);
-    const origin = eyePosition(shooter);
+    const origin = aimOrigin(shooter, level);
     const direction = shotDirection(shooter);
     const wall = raycastLevel(level, origin, direction, weapon.range) ?? weapon.range;
     const hit = raycastTargets(targetsAt(viewTick, shooter.id), origin, direction, wall);
@@ -728,7 +733,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   /** The tool in the hand works on the object in its aim (`objects.ts`). A body at `bodyAt` meters catches a shot before it. */
   function workInAim(state: PlayerState, amount: number, aim: Vec3, bodyAt = Infinity): void {
     const tool = getWeapon(state.weapon);
-    const index = objectInAim(level, objects, tool, eyePosition(state), aim, bodyAt);
+    const index = objectInAim(level, objects, tool, aimOrigin(state, level), aim, bodyAt);
     if (index !== undefined) work(state, index, amount);
   }
 
@@ -1266,7 +1271,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     const dry = isDry(seat.state);
     if (stepPlayer(seat.state, input, level, aimsAtEnemy, solid)) fire(seat.state, input.viewTick);
     const tool = getWeapon(seat.state.weapon);
-    if (tool.hold && input.fire && !seat.bot && seat.state.alive && !seat.state.lowered && seat.state.cooldownTicks === 0) workInAim(seat.state, TICK_SECONDS, directionFrom(seat.state.yaw, seat.state.pitch));
+    if (tool.hold && input.fire && !seat.bot && seat.state.alive && !seat.state.lowered && seat.state.cooldownTicks === 0) workInAim(seat.state, TICK_SECONDS, aimDirection(seat.state));
     if (charged === 0 && (seat.state.chargeTicks ?? 0) > 0) events.push({ type: "charge", player: seat.state.id });
     drown(seat.state);
     if (!seat.bot) {
@@ -1309,7 +1314,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   function whacks(state: PlayerState): boolean {
     const tool = getWeapon(state.weapon);
     if (!tool.hold || tool.meleeDamage === undefined) return false;
-    const near = [objectInAim(level, objects, tool, eyePosition(state), directionFrom(state.yaw, state.pitch)), objectInReach(base, objects, state)];
+    const near = [objectInAim(level, objects, tool, aimOrigin(state, level), aimDirection(state)), objectInReach(base, objects, state)];
     return !near.some((index) => index !== undefined && objectReady(base, objects, index));
   }
 

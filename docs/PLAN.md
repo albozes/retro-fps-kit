@@ -35,12 +35,10 @@ Decided on 2026-12-28. The test device is a Quest 3, in its own browser (WebXR).
 
 **Steps**
 
-1. **Play the ship in the headset.** Look around, walk with the stick, turn in steps, aim and shoot with the right controller. No HUD, no menus, single player only. Done when the owner has played it on the Quest 3 and says how it feels, and the frame rate is measured.
-   - The headset gives the time of each frame, not the page (`main.ts`, the loop).
-   - The sky has its own camera for one flat picture (`view/sky.ts`). It needs one for each eye.
-   - A shot leaves from the eye in the view direction (`stepWeapon` in the sim). VR needs an own direction and start point for the hand. The server must check them.
-   - The low resolution and the vertex snap of the retro look can flicker in VR. Start without them.
-   - The weapon follows the controller. The arms can stay hidden at first.
+1. **Play the ship in the headset.** The code is ready and passes with the emulator (`tools/fakeHeadset.ts`): both eyes, turn, walk, aim of the hand, shot, lean, duck, end. `node kit/tools/quest.ts --level ship` opens it on the Quest. Done when the owner has played it on the Quest 3 and says how it feels, and the frame rate is measured.
+   - Only the headset can show: the speed, the comfort, the grip angle of the weapon, the size of the dot, the rumble.
+   - Load of the first room for both eyes, measured on 2026-12-28: high 476 to 535 draw calls and 580,000 to 780,000 triangles, low 231 and 400,000. A Quest starts on low if the page takes it for a touch device. Check that.
+   - The far plane is 1000 m because of the sky. When the speed is bad, look at this first.
 2. **Decide:** go on, or stop when the speed or the comfort is bad.
 3. **Complete it:** HUD and menus inside VR, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
 4. **Intrepid:** kit update and switch. Then its own things: train, photo camera, films, newspaper. Repair faults of the engine here.
