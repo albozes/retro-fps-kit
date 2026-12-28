@@ -104,6 +104,8 @@ export interface HandsFrame {
   readonly rest: number;
   /** The sway of the walk, in meters. */
   readonly sway: { readonly x: number; readonly y: number };
+  /** The hand of a headset holds the things. The engine puts the origin of the thing (the grip of the right hand) into it, so a pose or a move in camera space has no effect. */
+  readonly inHand: boolean;
 }
 
 /** A thing in the hands of the own player, in camera space. */

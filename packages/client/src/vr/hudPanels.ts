@@ -88,6 +88,9 @@ export class HudPanels {
   /** The first other tool shows its button in the view, once. */
   private toolSeconds = 0;
   private toolTold = false;
+  /** The special action shows its button in the view when it is ready for the first time. */
+  private specialSeconds = 0;
+  private specialTold = false;
   /** The way to the menu shows at the start of the play, once. */
   private menuSeconds = data.menu.hintSeconds;
   private mapSeconds = 0;
@@ -180,10 +183,15 @@ void main() {
     this.goalSeconds = Math.max(0, this.goalSeconds - seconds);
     if (shown.nextTool && !this.toolTold) [this.toolTold, this.toolSeconds] = [true, data.goalSeconds];
     this.toolSeconds = Math.max(0, this.toolSeconds - seconds);
+    const special = shown.special && shown.special.charge >= 1 ? shown.special.text : undefined;
+    if (special && !this.specialTold) [this.specialTold, this.specialSeconds] = [true, data.goalSeconds];
+    // The time runs only while the line shows: the action can go away for a moment.
+    if (special) this.specialSeconds = Math.max(0, this.specialSeconds - seconds);
     const names = data.names as Readonly<Record<string, string>>;
     const rows: { text: string; key?: string; color: string; part?: number }[] = [];
     if ((this.goalSeconds > 0 || shown.won) && this.goal) rows.push({ text: this.goal, color: this.color.accent });
     if (this.toolSeconds > 0 && shown.nextTool) rows.push({ text: data.takeTool.replace("{tool}", shown.nextTool), key: names.tool!, color: this.color.text });
+    if (this.specialSeconds > 0 && special) rows.push({ text: special, key: names.special!, color: this.color.text });
     if (shown.speech) rows.push({ text: shown.speech, color: this.color.text });
     if (shown.notice) rows.push({ text: shown.notice, color: this.color.text });
     if (shown.remedy && shown.health < data.hurt.healBelow) rows.push({ text: data.healText.replace("{item}", shown.remedy), key: names.heal!, color: this.color.warn });
@@ -232,7 +240,7 @@ void main() {
       this.mapCount += 1;
     }
     const map = shown.map;
-    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.kits, shown.timer]), () => {
+    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.kits, shown.timer, shown.special?.text, Math.round((shown.special?.charge ?? 0) * 50)]), () => {
       const { pen, width, height } = this.hand;
       const pad = 20;
       this.plate(pen, 0, 0, width, height);
@@ -257,6 +265,19 @@ void main() {
       if (shown.nextTool) line(`[${data.names.tool}] ${shown.nextTool}`, 24, this.fonts.text, this.color.accent);
       if (shown.ammo) line(shown.ammo.text, 64, this.fonts.ammo, shown.ammo.low ? this.color.warn : this.color.text);
       if (shown.timer) line(shown.timer, 34, this.fonts.ammo, this.color.text);
+      if (shown.special) {
+        const { text, charge } = shown.special;
+        const ready = charge >= 1;
+        line(ready ? `[${data.names.special}] ${text}` : text, 25, this.fonts.text, ready ? this.color.accent : this.color.text);
+        // It fills until the action is ready.
+        if (!ready) {
+          pen.fillStyle = "rgb(255 255 255 / 18%)";
+          pen.fillRect(left, y, room, 6);
+          pen.fillStyle = this.color.accent;
+          pen.fillRect(left, y, room * charge, 6);
+          y += 8;
+        }
+      }
       y += 6;
       if (shown.goal) line(shown.goal, 25, this.fonts.text, this.color.accent, Math.max(1, Math.floor((height - y - pad * 2.2 - (shown.kits ? 46 : 0)) / 29)));
       const [barTop, bar] = [height - pad - 16, 16];

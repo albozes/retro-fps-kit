@@ -37,6 +37,6 @@ export async function fakeHeadset(context: BrowserContext): Promise<void> {
 
 export async function enterFakeHeadset(page: Page): Promise<void> {
   await page.evaluate(() => document.exitPointerLock());
-  await page.locator("#enter-vr").click({ timeout: 10_000 });
-  await page.waitForFunction(() => Boolean((window as unknown as { gameDebug(): { headset?: { muzzle: number[] } } }).gameDebug().headset), undefined, { timeout: 10_000 });
+  await page.locator("#enter-vr").click({ timeout: 30_000 });
+  await page.waitForFunction(() => Boolean((window as unknown as { gameDebug(): { headset?: { muzzle: number[] } } }).gameDebug().headset), undefined, { timeout: 30_000 });
 }

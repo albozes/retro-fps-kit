@@ -41,7 +41,7 @@ Decided on 2026-12-28. The test device is a Quest 3, in its own browser (WebXR).
    - A Quest starts on low if the page takes it for a touch device. Check that.
 2. **Decide:** go on, or stop when the speed or the comfort is bad.
 3. **Complete it:** the shown hand of others, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
-4. **Intrepid:** kit update and switch. Then its own things: train, photo camera, films, newspaper. Repair faults of the engine here.
+4. **Intrepid** has VR since 2026-12-28, tested with the emulator only. Next: its owner plays it on the Quest 3. The museum (1.36 million triangles for both eyes), the harbor (1.13 million) and the train (840 draw calls) are heavier than the ship, so measure them first.
 
 ## Gaps that the example game found
 

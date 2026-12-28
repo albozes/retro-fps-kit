@@ -41,11 +41,11 @@
     "skip": ["mouse-speed", "controller-speed", "quality", "retro", "reload", "title-multiplayer", "ai-label", "loading-photos"],
     "controls": [
       ["Walk", "Left stick"], ["Turn", "Right stick"], ["Fire", "Right trigger"], ["Hit", "Right grip"], ["Use a thing", "A"], ["Next tool", "B"],
-      ["Crouch", "Click the right stick, or duck"], ["Jump", "X"], ["Menu", "Hold X"], ["Heal", "Y"], ["Reload", "Left grip"], ["Run", "Click the left stick"]
+      ["Crouch", "Click the right stick, or duck"], ["Jump", "X"], ["Menu", "Hold X"], ["Special", "Left trigger"], ["Heal", "Y"], ["Reload", "Left grip"], ["Run", "Click the left stick"]
     ]
   },
   "_names": "The buttons in the texts.",
-  "names": { "interact": "A", "tool": "B", "melee": "Right grip", "heal": "Y", "menu": "Hold X" },
+  "names": { "interact": "A", "tool": "B", "melee": "Right grip", "heal": "Y", "special": "Left trigger", "menu": "Hold X" },
   "takeTool": "Switch to: {tool}",
   "_bindings": "tool takes the next tool. Buttons of a Quest controller: 0 trigger, 1 grip, 3 stick, 4 A or X, 5 B or Y. The left stick walks.",
   "bindings": {

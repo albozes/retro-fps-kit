@@ -214,6 +214,9 @@ export class GameView {
   /** Things that only the headset shows, for example its HUD. A picture for the page has none of them. */
   headsetOnly: Object3D | undefined;
 
+  /** The hands of the player in a headset. A photo for a page shows none. */
+  headsetHands: Object3D | undefined;
+
   /** The player wears a headset now. */
   get worn(): boolean {
     return this.inHeadset;
@@ -782,8 +785,10 @@ export class GameView {
   photo(aspect: number, zoom = 1): HTMLCanvasElement {
     const shown = this.weapon.root.visible;
     this.weapon.root.visible = false;
+    if (this.headsetHands) this.headsetHands.visible = false;
     if (this.inHeadset) this.renderFlat();
     else this.render();
+    if (this.headsetHands) this.headsetHands.visible = true;
     const source = this.renderer.domElement;
     const width = Math.round(Math.min(source.width, source.height * aspect) / zoom);
     const height = Math.round(width / aspect);

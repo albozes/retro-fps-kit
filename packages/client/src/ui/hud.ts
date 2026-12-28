@@ -72,6 +72,8 @@ export interface HudShown {
   readonly speech: string;
   /** `action`: the button that does it. Without it, the text is only a note. */
   readonly prompt: { readonly text: string; readonly action?: "interact" | "melee"; readonly part?: number } | undefined;
+  /** The special action of a module, and how full it is. */
+  readonly special: { readonly text: string; readonly charge: number } | undefined;
   readonly map: HTMLCanvasElement | undefined;
   readonly hit: boolean;
   readonly wounded: number;
@@ -195,6 +197,7 @@ export class Hud {
    */
   special(special: Special | undefined, input: InputType): void {
     const ready = special?.charge === 1;
+    this.specialShown = special;
     this.specialCall.hidden = !special?.charge;
     this.specialCall.dataset.ready = String(ready);
     this.specialCall.style.setProperty("--charge", String(special?.charge ?? 0));
@@ -217,6 +220,8 @@ export class Hud {
     this.messageTime = seconds;
   }
 
+  private specialShown: Special | undefined;
+
   /** What a headset shows of the last `update`. */
   shown(player: PlayerState): HudShown {
     const text = (id: string) => byId(id).textContent ?? "";
@@ -238,6 +243,7 @@ export class Hud {
       notice: text("notice"),
       speech: byId("speech").hidden ? "" : [text("speech-name"), text("speech-text")].filter(Boolean).join(": "),
       prompt: this.usePrompt.hidden ? undefined : { text: text("use-text"), ...(this.action && { action: this.action }), ...(this.part === undefined ? {} : { part: this.part }) },
+      special: this.specialShown && { text: this.specialShown.label, charge: this.specialShown.charge },
       map: byId("guard-finder").hidden ? undefined : byId<HTMLCanvasElement>("mini-map"),
       hit: this.markerTime > 0,
       wounded: Number(this.wounded.style.opacity),

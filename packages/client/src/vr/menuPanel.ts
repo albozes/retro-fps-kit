@@ -29,6 +29,11 @@ const [WIDTH, HEIGHT] = pixels as [number, number];
 const PAD = 60;
 const RAY_METERS = 6;
 
+/** The buttons with the same row on the page. In a list, each button has its own `li`. */
+const rowOf = (element: HTMLElement): Element | null | undefined => (element.parentElement?.tagName === "LI" ? element.parentElement.parentElement : element.parentElement);
+/** The width of a picture button at the scale 1, in pixels. */
+const CARD_PIXELS = 290;
+
 const tell = (element: HTMLElement, type: string) => element.dispatchEvent(new Event(type, { bubbles: true }));
 
 export class MenuPanel {
@@ -41,6 +46,8 @@ export class MenuPanel {
   private readonly panel: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly shade: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly floor: Mesh<CircleGeometry, ShaderMaterial>;
+  /** Under the horizon it is dark: the sky pictures end there, because a level always covers them. */
+  private readonly ground: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly rays: readonly { readonly root: Group; readonly dot: Mesh }[];
   private readonly parts: { dispose(): void }[] = [];
   private readonly color = { back: token("--sheet-back"), rule: token("--rule"), text: token("--text-on-dark"), soft: token("--text-on-dark-muted"), bright: token("--accent-bright"), accent: token("--accent") };
@@ -86,12 +93,25 @@ void main() {
   vec2 cell = abs(fract(at * 2.0) - 0.5);
   vec2 soft = fwidth(at * 2.0);
   float line = 1.0 - min(1.0, min((0.5 - cell.x) / soft.x, (0.5 - cell.y) / soft.y));
-  float near = smoothstep(${floorMeters.toFixed(2)}, 0.3, length(at));
+  float near = 1.0 - smoothstep(0.3, ${floorMeters.toFixed(2)}, length(at));
   gl_FragColor = vec4(vec3(0.03 + 0.4 * line), near * 0.75);
 }`,
       }),
     );
     this.floor.rotation.x = -Math.PI / 2;
+    this.ground = new Mesh(
+      new SphereGeometry(9, 24, 24),
+      new ShaderMaterial({
+        side: BackSide,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: "varying vec3 way;\nvoid main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: "varying vec3 way;\nvoid main() { gl_FragColor = vec4(vec3(0.012), 1.0 - smoothstep(-0.3, 0.0, normalize(way).y)); }",
+      }),
+    );
+    this.ground.renderOrder = -2;
+    // Below the hands. All of them are transparent, so the order decides.
+    this.floor.renderOrder = -1;
     this.rays = [0, 1].map(() => {
       const root = new Group();
       const light = new MeshBasicMaterial({ ...flat, color: this.color.accent, opacity: 0.75, depthWrite: false });
@@ -107,9 +127,9 @@ void main() {
       return { root, dot };
     });
     this.room.matrixAutoUpdate = false;
-    this.room.add(this.shade, this.floor, this.panel);
+    this.room.add(this.ground, this.shade, this.floor, this.panel);
     this.scene.add(this.room);
-    for (const mesh of [this.panel, this.shade, this.floor]) this.parts.push(mesh.geometry, mesh.material);
+    for (const mesh of [this.panel, this.shade, this.floor, this.ground]) this.parts.push(mesh.geometry, mesh.material);
     this.parts.push(this.texture);
   }
 
@@ -126,7 +146,8 @@ void main() {
   update(root: HTMLElement, seconds: number, head: Place, room: Matrix4, pointers: readonly [Pointer, Pointer], overLevel: boolean): number | undefined {
     this.room.matrix.copy(room);
     this.shade.visible = overLevel;
-    this.floor.visible = !overLevel;
+    this.floor.visible = this.ground.visible = !overLevel;
+    this.ground.position.copy(head.position);
     this.shade.position.copy(head.position);
     this.floor.position.set(head.position.x, 0, head.position.z);
     this.stand(head, seconds);
@@ -211,7 +232,7 @@ void main() {
   private draw(): void {
     const { shown } = this;
     if (!shown) return;
-    const plain = (item: Item) => ({ ...item, element: undefined });
+    const plain = (item: Item) => ({ ...item, element: undefined, picture: undefined, less: undefined, more: undefined });
     const key = JSON.stringify([shown.columns.map((column) => column.map(plain)), this.plates.size, [...this.plates.values()].filter(({ complete }) => complete).length, this.spots.findIndex(({ element }) => element === this.hovered)]);
     const pictures = [shown.picture, shown.backdrop];
     if (key === this.key && pictures.every((one, index) => one === this.pictures[index])) return;
@@ -368,7 +389,16 @@ void main() {
           at += wide + gap;
         }
         y += tall;
-      } else if (item.kind === "range" || item.kind === "choice" || item.kind === "switch") {
+      } else if (item.kind === "card") {
+        const row = [item];
+        for (let next = items[i + 1]; next?.kind === "card" && rowOf(next.element) === rowOf(item.element); next = items[i + row.length]) row.push(next);
+        i += row.length - 1;
+        const wide = Math.min(CARD_PIXELS * scale, (width - gap * (row.length - 1)) / row.length);
+        const name = 60 * scale;
+        const tall = Math.max(...row.map(({ picture }) => (wide * picture.naturalHeight) / picture.naturalWidth));
+        if (real) row.forEach((card, index) => this.card(card, x + index * (wide + gap), y, wide, tall, name, scale));
+        y += tall + name;
+      } else if (item.kind === "stepper" || item.kind === "range" || item.kind === "choice" || item.kind === "switch") {
         const tall = 62 * scale;
         if (real) this.setting(item, x, y, width, tall, size);
         y += tall;
@@ -411,6 +441,22 @@ void main() {
     this.mark(element, x, y, width, height);
   }
 
+  private card({ text, element, off, picture }: Extract<Item, { kind: "card" }>, x: number, y: number, width: number, tall: number, name: number, scale: number): void {
+    const { pen, color, fonts } = this;
+    pen.save();
+    if (off) pen.globalAlpha = 0.4;
+    pen.drawImage(picture, x, y, width, (width * picture.naturalHeight) / picture.naturalWidth);
+    pen.font = `600 ${32 * scale}px ${fonts.display}`;
+    pen.textAlign = "center";
+    pen.fillStyle = element === this.hovered ? color.bright : color.text;
+    pen.fillText(text, x + width / 2, y + tall + name * 0.55, width);
+    pen.restore();
+    pen.textAlign = "left";
+    if (off) return;
+    this.spots.push({ x, y, width, height: tall + name, element, press: (_, again) => !again && element.click() });
+    this.mark(element, x, y, width, tall + name);
+  }
+
   /** The hand points here. */
   private mark(element: HTMLElement, x: number, y: number, width: number, height: number): void {
     if (element !== this.hovered) return;
@@ -421,7 +467,7 @@ void main() {
     this.pen.stroke();
   }
 
-  private setting(item: Extract<Item, { kind: "range" | "choice" | "switch" }>, x: number, y: number, width: number, height: number, size: number): void {
+  private setting(item: Extract<Item, { kind: "range" | "choice" | "switch" | "stepper" }>, x: number, y: number, width: number, height: number, size: number): void {
     const { pen, color, fonts } = this;
     const middle = y + height / 2;
     pen.font = `500 ${size}px ${fonts.text}`;
@@ -453,16 +499,18 @@ void main() {
         element.value = String(min + (max - min) * share);
         if (element.value !== before) tell(element, "input");
       }, left, track);
-    } else if (item.kind === "choice") {
-      const { element } = item;
+    } else if (item.kind === "choice" || item.kind === "stepper") {
       pen.textAlign = "center";
       pen.fillText(item.value, left + wide / 2, middle, wide - height * 2);
       pen.fillStyle = color.accent;
       pen.fillText("\u25C0", left + height / 2, middle);
       pen.fillText("\u25B6", left + wide - height / 2, middle);
       spot((share, again) => {
+        if (again) return;
+        if (item.kind === "stepper") return (share < 0.5 ? item.less : item.more).click();
+        const { element } = item;
         const { length } = element.options;
-        if (again || length === 0) return;
+        if (length === 0) return;
         element.selectedIndex = (element.selectedIndex + (share < 0.5 ? -1 : 1) + length) % length;
         tell(element, "change");
       });

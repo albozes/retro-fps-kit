@@ -1486,6 +1486,8 @@ function start(): void {
           headset = await Headset.start(view, {
             frame: (time) => {
               inHeadset = true;
+              // The page draws no pictures now, so its films and page turns must not run (`data-headset` on the body).
+              document.body.dataset.headset = "";
               // The rooms of the multiplayer are only on the page.
               if (lobby.open) return headset?.end();
               // "Click to play" waits for a mouse.
@@ -1512,6 +1514,7 @@ function start(): void {
             onEnd: () => {
               headset = undefined;
               inHeadset = false;
+              delete document.body.dataset.headset;
               view.setPicture(settings);
               pause();
             },
@@ -1520,6 +1523,7 @@ function start(): void {
           if (!front.open && !results.open) enter();
         } catch (error) {
           inHeadset = false;
+          delete document.body.dataset.headset;
           view.setPicture(settings);
           showLoadError(vrData.failed.replace("{reason}", error instanceof Error ? error.message : String(error)));
         }

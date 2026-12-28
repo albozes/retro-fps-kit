@@ -301,7 +301,8 @@ export class WeaponView {
       this.root.quaternion.identity();
     }
     this.rest = toward(this.rest, player.lowered === true, seconds, feedback.loweredWeapon.seconds);
-    const rest = ease(this.rest);
+    // A real hand lowers the weapon by itself.
+    const rest = this.inHand ? 0 : ease(this.rest);
     const [restX, restY, restZ, restPitch, restYaw] = REST as [number, number, number, number, number];
     this.gun.position.x += rest * restX;
     this.gun.position.y += rest * restY;
@@ -309,13 +310,21 @@ export class WeaponView {
     this.gun.rotation.x -= rest * restPitch * DEGREES;
     this.gun.rotation.y += rest * restYaw * DEGREES;
     const sway = { x: Math.sin(this.walk) * 0.0016 * speed, y: Math.abs(Math.cos(this.walk)) * 0.0018 * speed };
-    const thing = this.hands?.({ player, seconds, gun: this.gun, rest: this.rest, sway });
+    const thing = this.hands?.({ player, seconds, gun: this.gun, rest: this.rest, sway, inHand: this.inHand });
     if (thing?.object !== this.thing?.object) this.thing?.object.removeFromParent();
     this.thing = thing;
     this.gun.visible = !thing;
     if (thing) {
       if (!thing.object.parent) this.root.add(thing.object);
       if (thing.hidden) this.root.visible = false;
+      if (this.inHand) {
+        for (const held of [this.root, thing.object]) {
+          held.position.set(0, 0, 0);
+          held.quaternion.identity();
+        }
+        if (this.arms) this.arms.handOnly = true;
+        this.wasInHand = true;
+      } else if (this.wasInHand) this.placeInHand();
       this.arms?.update(thing.object, thing.leftGrip, NO_SHIFT, thing.stance);
       return kick;
     }

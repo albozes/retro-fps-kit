@@ -53,6 +53,8 @@ export class Headset {
   private readonly room = new Group();
   /** The right hand in the world. The weapon hangs in it. */
   private readonly palm = new Group();
+  /** The empty hands and the dot. */
+  private readonly loose = new Group();
   private readonly dot = new Mesh(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: data.dot.color, fog: false, transparent: true, opacity: data.dot.opacity, depthWrite: false }));
   private readonly session: XRSession;
   private readonly space: XRReferenceSpace;
@@ -111,7 +113,9 @@ export class Headset {
     this.palm.add(view.weapon.root);
     view.weapon.inHand = true;
     view.add(this.palm);
-    view.add(this.dot);
+    this.loose.add(this.dot);
+    view.add(this.loose);
+    view.headsetHands = this.loose;
     view.add(this.panels.root);
     view.headsetOnly = this.panels.root;
     space.addEventListener("reset", () => (this.started = false));
@@ -120,7 +124,8 @@ export class Headset {
       view.weapon.inHand = false;
       view.camera.add(view.weapon.root);
       this.palm.removeFromParent();
-      this.dot.removeFromParent();
+      this.loose.removeFromParent();
+      view.headsetHands = undefined;
       view.headsetOnly = undefined;
       this.panels.dispose();
       this.menuPanel.dispose();
@@ -304,7 +309,7 @@ export class Headset {
       if (!model) return;
       this.hands[side]?.dispose();
       const hand = (this.hands[side] = new EmptyHand(model, character, look.firstPerson.handScale, side === "left" ? "l" : "r"));
-      this.view.add(hand.root);
+      this.loose.add(hand.root);
     }
     const [hand, place] = [this.hands[side]!, this[side]];
     hand.root.visible = visible && place !== undefined;

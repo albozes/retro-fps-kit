@@ -193,9 +193,9 @@ The kit can show each game in a headset with a browser (made for the Quest 3). I
 
 Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, Y heals, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. Hold X to open or close the menu.
 
-The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The engine reads the open screen of the page and draws it again, so an own screen of your game works too when it is normal HTML in `#front`, `#menu`, `#loading` or `#results`: `h1` to `h6`, `p`, `li`, `dl`, `button`, `select`, `input` (checkbox, range), `img`, `canvas`. The buttons take their color or their `border-image` from your style sheet. The engine does not draw letters that CSS makes, SVG or background pictures. Two marks help:
+The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The engine reads the open screen of the page and draws it again, so an own screen of your game works too when it is normal HTML in `#front`, `#menu`, `#loading` or `#results`: `h1` to `h6`, `p`, `li`, `dl`, `button`, `select`, `input` (checkbox, range), `img`, `canvas`, and `role="spinbutton"` with two buttons (`data-step="-1"` and `"1"`). A button with a picture inside shows the picture. While a headset runs, `body` has `data-headset`, and the page draws no pictures: a screen that waits for the end of an animation must skip it. The buttons take their color or their `border-image` from your style sheet. The engine does not draw letters that CSS makes, SVG or background pictures. Two marks help:
 
-- `data-vr="skip"` leaves an element out, for example a drawn name of the game.
+- `data-vr="skip"` leaves an element out, for example a drawn name of the game, or the key of a keyboard inside a button.
 - `<img data-vr="show" hidden ...>` shows a picture only in the headset, for example the same name as a picture.
 
 The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`. The rooms of the multiplayer are only on the page: they end VR.
@@ -204,7 +204,7 @@ The picture quality in VR is always `low` (`quality` in `packages/client/src/dat
 
 In an own shader, never use a random formula of fractions (`fract(p * 123.34)`): the chip of a Quest rounds it differently from pixel to pixel. Use whole numbers, as `hash` in `view/skyWeather.ts`.
 
-A module of the game must not move or turn the camera in VR: that makes people sick. The engine does not call `feel` there. In Three.js, the layers 1 and 2 belong to the left and the right eye. Never put an object on them.
+A module of the game must not move or turn the camera in VR: that makes people sick. The engine does not call `feel` there. `view.worn` tells that a headset runs. A thing in the hands (`hands`) gets `inHand`: then it lies in the real hand, and the module must not move the weapon or hide the thing. In Three.js, the layers 1 and 2 belong to the left and the right eye. Never put an object on them.
 
 ## Own rules
 

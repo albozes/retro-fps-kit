@@ -32,6 +32,12 @@ New:
 - `shuts` in a camera moment closes an open door again: `"shuts": { "object": "pod_door", "at": 0.9 }`.
 - `SKY_<name>` in a level part: a pane that shows the sky, also when a part of the level stands behind it. Use it for each window in place of a picture of stars.
 - `upright` in a `shell` of `shapes.py`: a leaning wall ends exactly at a wall that does not lean. Without it, a hole stays at its foot.
+- VR menus: a button with a picture shows as a picture with its name (the cover of a mission), a `role="spinbutton"` with two buttons (`data-step="-1"` and `"1"`) shows as a choice with arrows, and a list can hold buttons. Before, a mission in an `li` could not start. Hidden text and `data-vr="skip"` inside a button do not show.
+- `data-headset` is on `body` while a headset runs. The page draws no pictures then: `requestAnimationFrame` and CSS animations can stand still. An own screen that waits for the end of an animation must skip it there.
+- `inHand` in `HandsFrame`: the thing of a module (`hands`) lies in the real hand. The engine places it, so leave out each move of the weapon and do not hide it.
+- The VR HUD shows the special action of a module (`special`): its name, how full it is, and its button.
+- After the last guard, the weapon stays in the hand in VR. Before, it turned away from it.
+- `view.photo()` in VR shows no hands.
 - `npm run look -- --level <id> --vr` shows both eyes of a headset that the tool plays. `node kit/tools/quest.ts` opens the game on a real Quest.
 - The interface can get an own look with a style sheet and few lines of code: the table in `skills/make-game/SKILL.md`, "Texts and screens". New for it: a health bar (`"healthBar": true` in `data/view/feedback.json`, off by default), the share of a work in the prompt, the number of a countdown in its own element, the tool of each slot, a mark on the HUD while the player is down, and `data-names="label"` for the button of a single mission. Nothing changes without them.
 - `skills/make-level/SKILL.md`, "Things that a player must not miss": how a level marks its important things.
