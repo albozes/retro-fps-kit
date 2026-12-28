@@ -49,6 +49,7 @@ export class CastPicker {
     }
     try {
       const stage = byId<HTMLCanvasElement>("cast-stage");
+      stage.dataset.vr = "live";
       this.cast = new CastView(stage, loadout.character, loadout.weapon, (message) => events.onError(message));
       stage.addEventListener("click", (event) => {
         const character = this.cast?.pick(event.clientX, event.clientY);

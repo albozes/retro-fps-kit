@@ -814,14 +814,11 @@ export class GameView {
     all.forEach(({ projectionMatrix }, index) => projectionMatrix.copy(saved[index]!));
   }
 
-  /** Draws a screen of the headset (vr/menuPanel.ts) over the picture of the level, or alone under the sky. */
+  /** Draws a screen of the headset (vr/menuPanel.ts) over the picture of the level, or alone. */
   renderMenu(scene: Scene, overLevel: boolean): void {
     const { renderer } = this;
     renderer.autoClear = false;
-    if (!overLevel) {
-      renderer.clear();
-      this.renderFarSky();
-    }
+    if (!overLevel) renderer.clear();
     renderer.clearDepth();
     renderer.render(scene, this.camera);
   }

@@ -1,38 +1,28 @@
-// The screens of the game in a headset: the title, the pause sheet, the loading screen and the end of a mission. It draws the
-// open screen of the page (pageReader.ts) on a panel in the room. A controller points at it, and its trigger presses the
-// real element of the page. So the page stays the one place with the texts and the rules.
-import { BackSide, CanvasTexture, CircleGeometry, CylinderGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
+// The screens of the game in a headset: the title, the pause sheet, the loading screen and the end of a mission. It shows
+// the picture of the open screen (pagePicture.ts) on a panel in the room. A controller points at it, and its trigger
+// presses the real element of the page. So the page stays the one place with the look, the texts and the rules.
+import { BackSide, CanvasTexture, CircleGeometry, Color, CylinderGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import data from "../data/vr.json" with { type: "json" };
-import { linesOf, token } from "./hudPanels.ts";
-import { readScreen } from "./pageReader.ts";
-import type { Item, PageScreen, Picture } from "./pageReader.ts";
+import { token } from "./hudPanels.ts";
+import { PagePicture, askPicture } from "./pagePicture.ts";
+import type { Spot, Taken } from "./pagePicture.ts";
 import type { Place } from "./rig.ts";
-
-/** A part of the panel that reacts. `share`: where on its width the player points, 0 to 1. */
-interface Spot {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-  readonly element: HTMLElement;
-  /** `again`: the trigger stays down (a slider follows the hand). */
-  readonly press: (share: number, again: boolean) => void;
-}
 
 export interface Pointer {
   readonly place: Place | undefined;
   readonly pressed: boolean;
 }
 
-const { meters, pixels, away, readSeconds, turnBackDegrees, floorMeters } = data.menu;
+const { meters, pixels, page: PAGE, away, readSeconds, liveSeconds, turnBackDegrees, floorMeters } = data.menu;
 const [WIDTH, HEIGHT] = pixels as [number, number];
-const PAD = 60;
 const RAY_METERS = 6;
 
-/** The buttons with the same row on the page. In a list, each button has its own `li`. */
-const rowOf = (element: HTMLElement): Element | null | undefined => (element.parentElement?.tagName === "LI" ? element.parentElement.parentElement : element.parentElement);
-/** The width of a picture button at the scale 1, in pixels. */
-const CARD_PIXELS = 290;
+/** The part of a canvas that fills a box, from its middle (`cover` in CSS). */
+function covering(from: { width: number; height: number }, width: number, height: number): [number, number, number, number] {
+  const scale = Math.max(width / from.width, height / from.height);
+  const [w, h] = [width / scale, height / scale];
+  return [(from.width - w) / 2, (from.height - h) / 2, w, h];
+}
 
 const tell = (element: HTMLElement, type: string) => element.dispatchEvent(new Event(type, { bubbles: true }));
 
@@ -46,19 +36,27 @@ export class MenuPanel {
   private readonly panel: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly shade: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly floor: Mesh<CircleGeometry, ShaderMaterial>;
-  /** Under the horizon it is dark: the sky pictures end there, because a level always covers them. */
+  /** The dark room around the player. */
   private readonly ground: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly rays: readonly { readonly root: Group; readonly dot: Mesh }[];
   private readonly parts: { dispose(): void }[] = [];
-  private readonly color = { back: token("--sheet-back"), rule: token("--rule"), text: token("--text-on-dark"), soft: token("--text-on-dark-muted"), bright: token("--accent-bright"), accent: token("--accent") };
-  private readonly fonts = { text: token("--font-text"), display: token("--font-display") };
-  private readonly plates = new Map<string, HTMLImageElement>();
-  private spots: Spot[] = [];
+  private readonly page = new PagePicture();
+  /** A canvas of the page that moves, for example the cast. It lies just in front of the panel. */
+  private readonly live: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private liveTexture: CanvasTexture | undefined;
+  private liveWait = 0;
   private hovered: HTMLElement | undefined;
-  private shown: PageScreen | undefined;
+  private taken: Taken | undefined;
+  /** The screen, its text and the pointed thing of the last picture. */
   private key = "";
-  private pictures: readonly (Picture | undefined)[] = [];
+  /** The browser makes a picture now. One at a time. */
+  private busy = false;
+  /** The screen of the running picture. A closed screen drops its picture. */
+  private turn = 0;
+  private failures = 0;
   private wait = 0;
+  /** Where the panel is, from the head. */
+  private readonly ahead = new Vector3(0, 0, -1);
   private open = false;
   private aside = 0;
   /** The hand that points: the one that pressed last. */
@@ -79,6 +77,12 @@ export class MenuPanel {
     const flat = { fog: false, toneMapped: false, transparent: true } as const;
     this.panel = new Mesh(new PlaneGeometry(...(meters as [number, number])), new MeshBasicMaterial({ ...flat, map: this.texture }));
     this.panel.renderOrder = 2;
+    this.panel.visible = false;
+    this.live = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ ...flat, depthWrite: false }));
+    this.live.position.z = 0.002;
+    this.live.renderOrder = 2.5;
+    this.live.visible = false;
+    this.panel.add(this.live);
     // Behind the panel, the stopped level gets darker.
     this.shade = new Mesh(new SphereGeometry(8, 16, 12), new MeshBasicMaterial({ ...flat, color: 0x000000, opacity: data.menu.shade, side: BackSide, depthWrite: false }));
     // Without a level, the player needs a floor: a person who floats gets dizzy.
@@ -99,25 +103,34 @@ void main() {
       }),
     );
     this.floor.rotation.x = -Math.PI / 2;
+    // Without a level it is a dark room, as the page is dark around its things. A little light falls from the panel.
     this.ground = new Mesh(
       new SphereGeometry(9, 24, 24),
       new ShaderMaterial({
         side: BackSide,
-        transparent: true,
         depthWrite: false,
+        uniforms: { tint: { value: new Color(token("--surface-desk")) }, ahead: { value: this.ahead } },
         vertexShader: "varying vec3 way;\nvoid main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-        fragmentShader: "varying vec3 way;\nvoid main() { gl_FragColor = vec4(vec3(0.012), 1.0 - smoothstep(-0.3, 0.0, normalize(way).y)); }",
+        fragmentShader: `varying vec3 way;
+uniform vec3 tint;
+uniform vec3 ahead;
+void main() {
+  float glow = smoothstep(-0.2, 1.0, dot(normalize(way), ahead));
+  gl_FragColor = vec4(tint * (0.25 + 0.75 * glow * glow), 1.0);
+  #include <colorspace_fragment>
+}`,
       }),
     );
     this.ground.renderOrder = -2;
     // Below the hands. All of them are transparent, so the order decides.
     this.floor.renderOrder = -1;
+    const accent = token("--accent");
     this.rays = [0, 1].map(() => {
       const root = new Group();
-      const light = new MeshBasicMaterial({ ...flat, color: this.color.accent, opacity: 0.75, depthWrite: false });
+      const light = new MeshBasicMaterial({ ...flat, color: accent, opacity: 0.75, depthWrite: false });
       const ray = new Mesh(new CylinderGeometry(0.0012, 0.003, 1, 8).translate(0, 0.5, 0).rotateX(-Math.PI / 2), light);
       const grip = new Mesh(new CylinderGeometry(0.014, 0.018, 0.11, 10).rotateX(-Math.PI / 2), new MeshBasicMaterial({ ...flat, color: 0x3a3a3a }));
-      const dot = new Mesh(new SphereGeometry(0.009, 12, 8), new MeshBasicMaterial({ ...flat, color: this.color.accent, depthTest: false }));
+      const dot = new Mesh(new SphereGeometry(0.009, 12, 8), new MeshBasicMaterial({ ...flat, color: accent, depthTest: false }));
       ray.name = "ray";
       ray.renderOrder = 3;
       dot.renderOrder = 4;
@@ -129,7 +142,7 @@ void main() {
     this.room.matrixAutoUpdate = false;
     this.room.add(this.ground, this.shade, this.floor, this.panel);
     this.scene.add(this.room);
-    for (const mesh of [this.panel, this.shade, this.floor, this.ground]) this.parts.push(mesh.geometry, mesh.material);
+    for (const mesh of [this.panel, this.live, this.shade, this.floor, this.ground]) this.parts.push(mesh.geometry, mesh.material);
     this.parts.push(this.texture);
   }
 
@@ -138,6 +151,10 @@ void main() {
     if (!this.open) return;
     this.open = false;
     this.key = "";
+    this.turn += 1;
+    this.failures = 0;
+    this.taken = undefined;
+    this.panel.visible = this.live.visible = false;
     this.hovered = this.dragged = undefined;
     this.down.fill(true);
   }
@@ -152,9 +169,9 @@ void main() {
     this.floor.position.set(head.position.x, 0, head.position.z);
     this.stand(head, seconds);
     this.wait -= seconds;
-    if (this.wait <= 0) this.read(root);
+    if (this.wait <= 0 && !this.busy) this.read(root, overLevel);
     const touched = this.point(pointers);
-    this.draw();
+    this.move(seconds);
     return touched;
   }
 
@@ -173,13 +190,97 @@ void main() {
     // In the axes of the room. `Object3D.lookAt` counts in the world, and the room can be turned there.
     this.panel.quaternion.setFromRotationMatrix(new Matrix4().lookAt(head.position, this.panel.position, new Vector3(0, 1, 0)));
     this.panel.updateMatrix();
+    this.ahead.copy(ahead);
   }
 
-  private read(root: HTMLElement): void {
+  private read(root: HTMLElement, overLevel: boolean): void {
     this.wait = readSeconds;
     // The page marks its chosen button for a keyboard. Here the hand chooses.
     if (document.activeElement instanceof HTMLElement && root.contains(document.activeElement)) document.activeElement.blur();
-    this.shown = readScreen(root);
+    const key = PagePicture.keyOf(root);
+    const pointed = this.hovered;
+    const whole = `${key} ${this.taken?.spots.findIndex(({ element }) => element === pointed) ?? -1}`;
+    if (whole === this.key) return;
+    this.key = whole;
+    this.busy = true;
+    const { turn } = this;
+    const backdrop = [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-vr="backdrop"]')].find((canvas) => canvas.checkVisibility());
+    // Over a level or a backdrop, only the things of the screen show. A ground that is glass on the page is glass here too.
+    const clear = overLevel || backdrop !== undefined || /[,/] *0?\.\d+\)$/.test(getComputedStyle(root).backgroundColor);
+    this.page
+      .take(root, pointed, clear)
+      .then((taken) => {
+        if (turn !== this.turn) return;
+        this.failures = 0;
+        this.taken = taken;
+        this.paint(taken, backdrop);
+      })
+      .catch((error: unknown) => {
+        // A file can come late. After some tries the panel says it, so that nobody stands before an empty room.
+        if (turn !== this.turn) return;
+        console.error("The screen has no picture for the headset.", error);
+        this.failures += 1;
+        this.key = "";
+        this.wait = 0.5;
+        if (this.failures === 3) this.say(error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => (this.busy = false));
+  }
+
+  private paint(taken: Taken, backdrop: HTMLCanvasElement | undefined): void {
+    const { pen } = this;
+    pen.clearRect(0, 0, WIDTH, HEIGHT);
+    if (backdrop) {
+      askPicture(backdrop, PAGE[0]!, PAGE[1]!);
+      pen.drawImage(backdrop, ...covering(backdrop, WIDTH, HEIGHT), 0, 0, WIDTH, HEIGHT);
+    }
+    pen.drawImage(taken.image, 0, 0, WIDTH, HEIGHT);
+    this.texture.needsUpdate = true;
+    this.panel.visible = true;
+    this.live.visible = taken.live !== undefined;
+    if (!taken.live) return;
+    const { x, y, width, height } = taken.live.box;
+    const [wide, tall] = meters as [number, number];
+    this.live.position.set(((x + width / 2) / PAGE[0]! - 0.5) * wide, (0.5 - (y + height / 2) / PAGE[1]!) * tall, 0.002);
+    this.live.scale.set((width / PAGE[0]!) * wide, (height / PAGE[1]!) * tall, 1);
+    this.liveWait = 0;
+  }
+
+  private say(message: string): void {
+    const { pen } = this;
+    pen.clearRect(0, 0, WIDTH, HEIGHT);
+    pen.fillStyle = token("--text-on-dark");
+    pen.font = `600 40px ${token("--font-text")}`;
+    pen.textAlign = "center";
+    pen.fillText(message, WIDTH / 2, HEIGHT / 2, WIDTH - 80);
+    this.texture.needsUpdate = true;
+    this.panel.visible = true;
+  }
+
+  /** The next picture of the canvas that moves. */
+  private move(seconds: number): void {
+    const { live, taken } = this;
+    this.liveWait -= seconds;
+    if (!live.visible || !taken?.live || this.liveWait > 0) return;
+    this.liveWait = liveSeconds;
+    const { canvas, box } = taken.live;
+    askPicture(canvas, box.width, box.height);
+    const { width, height } = canvas;
+    const old = this.liveTexture;
+    if (!old || old.image !== canvas || old.userData.size !== `${width} ${height}`) {
+      // The card keeps the size of its first picture.
+      old?.dispose();
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.generateMipmaps = false;
+      texture.userData.size = `${width} ${height}`;
+      const [x, y, w, h] = covering(canvas, box.width, box.height);
+      texture.repeat.set(w / width, h / height);
+      texture.offset.set(x / width, y / height);
+      this.liveTexture = live.material.map = texture;
+      live.material.needsUpdate = true;
+    } else old.needsUpdate = true;
   }
 
   private point(pointers: readonly [Pointer, Pointer]): number | undefined {
@@ -201,7 +302,7 @@ void main() {
       if (!hits) return undefined;
       dot.visible = true;
       dot.position.copy(at.applyMatrix4(this.panel.matrix));
-      return { x: u * WIDTH, y: v * HEIGHT };
+      return { x: u * PAGE[0]!, y: v * PAGE[1]! };
     });
     let touched: number | undefined;
     pointers.forEach(({ pressed }, index) => {
@@ -210,10 +311,11 @@ void main() {
       const at = spots[index];
       if (fresh) this.hand = index;
       if (index !== this.hand) return;
-      const spot = at && this.spots.find(({ x, y, width, height }) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height);
+      const spot = at && this.taken?.spots.find(({ x, y, width, height }) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height);
       if (!pressed) this.dragged = undefined;
       if (spot?.element !== this.hovered && !this.dragged) {
         this.hovered = spot?.element;
+        this.wait = 0;
         if (spot) {
           touched = index;
           this.onHover();
@@ -222,357 +324,44 @@ void main() {
       const used = fresh ? spot : this.dragged;
       if (!at || !used) return;
       if (fresh) this.dragged = used;
-      used.press(Math.min(1, Math.max(0, (at.x - used.x) / used.width)), !fresh);
+      press(used.element, Math.min(1, Math.max(0, (at.x - used.x) / used.width)), !fresh);
       // The page changed. Read it at once.
       this.wait = 0;
     });
     return touched;
   }
 
-  private draw(): void {
-    const { shown } = this;
-    if (!shown) return;
-    const plain = (item: Item) => ({ ...item, element: undefined, picture: undefined, less: undefined, more: undefined });
-    const key = JSON.stringify([shown.columns.map((column) => column.map(plain)), this.plates.size, [...this.plates.values()].filter(({ complete }) => complete).length, this.spots.findIndex(({ element }) => element === this.hovered)]);
-    const pictures = [shown.picture, shown.backdrop];
-    if (key === this.key && pictures.every((one, index) => one === this.pictures[index])) return;
-    this.key = key;
-    this.pictures = pictures;
-    const { pen, color } = this;
-    pen.clearRect(0, 0, WIDTH, HEIGHT);
-    pen.save();
-    pen.beginPath();
-    pen.roundRect(3, 3, WIDTH - 6, HEIGHT - 6, 26);
-    pen.clip();
-    pen.fillStyle = color.back;
-    pen.fillRect(0, 0, WIDTH, HEIGHT);
-    if (shown.backdrop) {
-      this.fill(shown.backdrop, 0, 0, WIDTH, HEIGHT, true);
-      // The letters stand on the dark side.
-      const dark = pen.createLinearGradient(0, 0, WIDTH, 0);
-      for (const [at, share] of [[0, 0.92], [0.42, 0.74], [0.8, 0.1]] as const) dark.addColorStop(at, `rgb(0 0 0 / ${share})`);
-      pen.fillStyle = dark;
-      pen.fillRect(0, 0, WIDTH, HEIGHT);
-    }
-    pen.restore();
-    pen.lineWidth = 3;
-    pen.strokeStyle = color.rule;
-    pen.beginPath();
-    pen.roundRect(3, 3, WIDTH - 6, HEIGHT - 6, 26);
-    pen.stroke();
-
-    this.spots = [];
-    const inner = WIDTH - PAD * 2;
-    const { columns, picture } = shown;
-    let left = PAD;
-    let room = inner;
-    if (picture) {
-      const wide = inner * 0.5;
-      this.fill(picture, PAD, PAD, wide, HEIGHT - PAD * 2, false);
-      left += wide + PAD;
-      room -= wide + PAD;
-    } else if (shown.backdrop) room = inner * 0.6;
-    if (columns.length < 2) this.column(columns[0] ?? [], left, room);
-    else {
-      const first = (room - PAD) * 0.34;
-      this.column(columns[0]!, left, first);
-      this.column(columns[1]!, left + first + PAD, room - PAD - first);
-    }
-    this.texture.needsUpdate = true;
-  }
-
-  /** Draws a picture into a box. `cover`: it fills the box and loses its edges. */
-  private fill(picture: Picture, x: number, y: number, width: number, height: number, cover: boolean): void {
-    const [w, h] = picture instanceof HTMLImageElement ? [picture.naturalWidth, picture.naturalHeight] : [picture.width, picture.height];
-    if (!w || !h) return;
-    if (cover) {
-      const scale = Math.max(width / w, height / h);
-      // The left side has the text, so the right part of the picture stays in view.
-      this.pen.drawImage(picture, (w - width / scale) * 0.75, (h - height / scale) / 2, width / scale, height / scale, x, y, width, height);
-      return;
-    }
-    const scale = Math.min(width / w, height / h);
-    const [wide, tall] = [w * scale, h * scale];
-    this.pen.drawImage(picture, x + (width - wide) / 2, y + (height - tall) / 2, wide, tall);
-    this.pen.lineWidth = 3;
-    this.pen.strokeStyle = this.color.rule;
-    this.pen.strokeRect(x + (width - wide) / 2, y + (height - tall) / 2, wide, tall);
-  }
-
-  /** The items from the top down, in the middle of the height. A long list gets smaller. */
-  private column(items: readonly Item[], x: number, width: number): void {
-    const most = HEIGHT - PAD * 2;
-    // A short list gets larger, so that it is easy to read and to hit.
-    let scale = 1.3;
-    let height = this.stack(items, x, 0, width, scale, false);
-    while (height > most && scale > 0.55) {
-      scale -= 0.05;
-      height = this.stack(items, x, 0, width, scale, false);
-    }
-    this.stack(items, x, PAD + Math.max(0, (most - height) / 2), width, scale, true);
-  }
-
-  /** Puts the items below each other. Gives the height. `real`: false only measures. */
-  private stack(items: readonly Item[], x: number, top: number, width: number, scale: number, real: boolean): number {
-    const { pen, color, fonts } = this;
-    let y = top;
-    const size = 34 * scale;
-    const gap = 16 * scale;
-    pen.textBaseline = "middle";
-    const lines = (text: string, font: string, tall: number, fill: string) => {
-      pen.font = font;
-      for (const line of linesOf(pen, text, width)) {
-        if (real) {
-          pen.fillStyle = fill;
-          pen.textAlign = "left";
-          pen.fillText(line, x, y + tall / 2);
-        }
-        y += tall;
-      }
-    };
-    const pair = (name: string, value: string) => {
-      pen.font = `500 ${size}px ${fonts.text}`;
-      pen.textAlign = "left";
-      pen.fillStyle = color.soft;
-      if (real) pen.fillText(name, x, y + size * 0.75, width * 0.5);
-      pen.textAlign = "right";
-      pen.fillStyle = color.text;
-      if (real) pen.fillText(value, x + width, y + size * 0.75, width * 0.62);
-      pen.textAlign = "left";
-    };
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i]!;
-      if (item.kind === "title" || item.kind === "heading") {
-        const style = getComputedStyle(item.element);
-        const letters = (item.kind === "title" ? 74 : 44) * scale;
-        lines(item.text, `${style.fontWeight} ${letters}px ${style.fontFamily}`, letters * 1.1, item.kind === "title" ? color.bright : color.accent);
-      } else if (item.kind === "text") lines(item.text, `500 ${size}px ${fonts.text}`, size * 1.3, color.text);
-      else if (item.kind === "fact") {
-        pair(item.name, item.value);
-        y += size * 1.5;
-        if (real) {
-          pen.globalAlpha = 0.4;
-          pen.fillStyle = color.rule;
-          pen.fillRect(x, y, width, 2);
-          pen.globalAlpha = 1;
-        }
-        y -= gap - 4;
-      } else if (item.kind === "picture") {
-        const { naturalWidth, naturalHeight } = item.element;
-        const wide = Math.min(width, 620 * scale);
-        const tall = (wide * naturalHeight) / naturalWidth;
-        if (real) pen.drawImage(item.element, x, y, wide, tall);
-        y += tall + gap;
-      } else if (item.kind === "bar") {
-        if (real) {
-          pen.fillStyle = color.rule;
-          pen.fillRect(x, y, width, 14);
-          pen.fillStyle = color.accent;
-          pen.fillRect(x, y, width * item.share, 14);
-        }
-        y += 14;
-      } else if (item.kind === "button" || item.kind === "tab") {
-        // The buttons of one row of the page that fit side by side.
-        const row = [item];
-        for (let next = items[i + 1]; next && next.kind === item.kind && next.element.parentElement === item.element.parentElement; next = items[i + 1 + row.length - 1]) {
-          const all = [...row, next];
-          if (item.kind === "button" && all.reduce((sum, one) => sum + this.wide(one.text, one.element, scale) + gap, -gap) > width) break;
-          row.push(next as typeof item);
-          if (i + row.length >= items.length) break;
-        }
-        i += row.length - 1;
-        const tall = (item.kind === "tab" ? 66 : 84) * scale;
-        let at = x;
-        for (const one of row) {
-          const wide = item.kind === "tab" ? (width - gap * (row.length - 1)) / row.length : Math.min(width, this.wide(one.text, one.element, scale));
-          if (real) this.button(one, at, y, wide, tall, scale);
-          at += wide + gap;
-        }
-        y += tall;
-      } else if (item.kind === "card") {
-        const row = [item];
-        for (let next = items[i + 1]; next?.kind === "card" && rowOf(next.element) === rowOf(item.element); next = items[i + row.length]) row.push(next);
-        i += row.length - 1;
-        const wide = Math.min(CARD_PIXELS * scale, (width - gap * (row.length - 1)) / row.length);
-        const name = 60 * scale;
-        const tall = Math.max(...row.map(({ picture }) => (wide * picture.naturalHeight) / picture.naturalWidth));
-        if (real) row.forEach((card, index) => this.card(card, x + index * (wide + gap), y, wide, tall, name, scale));
-        y += tall + name;
-      } else if (item.kind === "stepper" || item.kind === "range" || item.kind === "choice" || item.kind === "switch") {
-        const tall = 62 * scale;
-        if (real) this.setting(item, x, y, width, tall, size);
-        y += tall;
-      }
-      y += gap;
-    }
-    return y - gap - top;
-  }
-
-  private letters(element: HTMLElement, scale: number): string {
-    const style = getComputedStyle(element);
-    return `${style.fontWeight} ${(element.getAttribute("role") === "tab" ? 30 : 38) * scale}px ${style.fontFamily}`;
-  }
-
-  private wide(text: string, element: HTMLElement, scale: number): number {
-    this.pen.font = this.letters(element, scale);
-    return Math.max(260 * scale, this.pen.measureText(text).width + 84 * scale);
-  }
-
-  private button({ text, element, off, chosen }: Extract<Item, { kind: "button" | "tab" }>, x: number, y: number, width: number, height: number, scale: number): void {
-    const { pen, color } = this;
-    const style = getComputedStyle(element);
-    pen.save();
-    if (off) pen.globalAlpha = 0.4;
-    this.plate(style, x, y, width, height, scale);
-    pen.font = this.letters(element, scale);
-    pen.textAlign = "center";
-    // A button without a plate has letters for the paper of the page. The panel is dark.
-    const bare = style.borderImageSource === "none" && /, 0\)$|^transparent$/.test(style.backgroundColor);
-    pen.fillStyle = bare ? color.text : style.color;
-    pen.fillText(text, x + width / 2, y + height / 2, width - 30 * scale);
-    pen.restore();
-    pen.textAlign = "left";
-    if (chosen) {
-      pen.fillStyle = color.accent;
-      pen.fillRect(x + 8, y + height + 3, width - 16, 5);
-    }
-    if (off) return;
-    this.spots.push({ x, y, width, height, element, press: (_, again) => !again && element.click() });
-    this.mark(element, x, y, width, height);
-  }
-
-  private card({ text, element, off, picture }: Extract<Item, { kind: "card" }>, x: number, y: number, width: number, tall: number, name: number, scale: number): void {
-    const { pen, color, fonts } = this;
-    pen.save();
-    if (off) pen.globalAlpha = 0.4;
-    pen.drawImage(picture, x, y, width, (width * picture.naturalHeight) / picture.naturalWidth);
-    pen.font = `600 ${32 * scale}px ${fonts.display}`;
-    pen.textAlign = "center";
-    pen.fillStyle = element === this.hovered ? color.bright : color.text;
-    pen.fillText(text, x + width / 2, y + tall + name * 0.55, width);
-    pen.restore();
-    pen.textAlign = "left";
-    if (off) return;
-    this.spots.push({ x, y, width, height: tall + name, element, press: (_, again) => !again && element.click() });
-    this.mark(element, x, y, width, tall + name);
-  }
-
-  /** The hand points here. */
-  private mark(element: HTMLElement, x: number, y: number, width: number, height: number): void {
-    if (element !== this.hovered) return;
-    this.pen.lineWidth = 6;
-    this.pen.strokeStyle = this.color.accent;
-    this.pen.beginPath();
-    this.pen.roundRect(x - 7, y - 7, width + 14, height + 14, 14);
-    this.pen.stroke();
-  }
-
-  private setting(item: Extract<Item, { kind: "range" | "choice" | "switch" | "stepper" }>, x: number, y: number, width: number, height: number, size: number): void {
-    const { pen, color, fonts } = this;
-    const middle = y + height / 2;
-    pen.font = `500 ${size}px ${fonts.text}`;
-    pen.fillStyle = color.text;
-    pen.textAlign = "left";
-    pen.fillText(item.text, x, middle, width * 0.44);
-    const [left, wide] = [x + width * 0.47, width * 0.53];
-    const spot = (press: Spot["press"], from = left, room = wide) => {
-      this.spots.push({ x: from, y, width: room, height, element: item.element, press });
-      this.mark(item.element, from, y, room, height);
-    };
-    if (item.kind === "range") {
-      const { element } = item;
-      const track = wide * 0.72;
-      pen.fillStyle = color.rule;
-      pen.fillRect(left, middle - 5, track, 10);
-      pen.fillStyle = color.accent;
-      pen.fillRect(left, middle - 5, track * item.share, 10);
-      pen.beginPath();
-      pen.arc(left + track * item.share, middle, height * 0.3, 0, Math.PI * 2);
-      pen.fill();
-      pen.textAlign = "right";
-      pen.fillStyle = color.text;
-      pen.fillText(item.value, x + width, middle);
-      spot((share) => {
-        const [min, max] = [Number(element.min || 0), Number(element.max || 100)];
-        const before = element.value;
-        // The browser puts the value on the nearest step.
-        element.value = String(min + (max - min) * share);
-        if (element.value !== before) tell(element, "input");
-      }, left, track);
-    } else if (item.kind === "choice" || item.kind === "stepper") {
-      pen.textAlign = "center";
-      pen.fillText(item.value, left + wide / 2, middle, wide - height * 2);
-      pen.fillStyle = color.accent;
-      pen.fillText("\u25C0", left + height / 2, middle);
-      pen.fillText("\u25B6", left + wide - height / 2, middle);
-      spot((share, again) => {
-        if (again) return;
-        if (item.kind === "stepper") return (share < 0.5 ? item.less : item.more).click();
-        const { element } = item;
-        const { length } = element.options;
-        if (length === 0) return;
-        element.selectedIndex = (element.selectedIndex + (share < 0.5 ? -1 : 1) + length) % length;
-        tell(element, "change");
-      });
-    } else {
-      const side = height * 0.66;
-      pen.lineWidth = 4;
-      pen.strokeStyle = color.accent;
-      pen.strokeRect(left, middle - side / 2, side, side);
-      pen.fillStyle = color.accent;
-      if (item.on) pen.fillRect(left + 9, middle - side / 2 + 9, side - 18, side - 18);
-      spot((_, again) => !again && item.element.click(), left, side);
-    }
-    pen.textAlign = "left";
-  }
-
-  /** The plate of a button, as the page draws it: its border picture in nine parts, or its color. */
-  private plate(style: CSSStyleDeclaration, x: number, y: number, width: number, height: number, scale: number): void {
-    const { pen } = this;
-    const source = style.borderImageSource;
-    const url = /^url\("?(.*?)"?\)$/.exec(source)?.[1];
-    const picture = url === undefined ? undefined : this.picture(url);
-    if (picture?.naturalWidth) {
-      const cuts = (style.borderImageSlice.match(/[\d.]+/g) ?? ["1"]).map(Number);
-      const [t = 1, r = t, b = t, l = r] = cuts;
-      // The corners keep the size that they have beside the letters on the page.
-      const edges = (style.borderImageWidth.match(/[\d.]+(?=px)/g) ?? ["12"]).map((value) => Math.min(height / 2, (Number(value) * 38 * scale) / Number.parseFloat(style.fontSize)));
-      const [et = 12, er = et, eb = et, el = er] = edges;
-      const [w, h] = [picture.naturalWidth, picture.naturalHeight];
-      const [sx, sw, dx, dw] = [[0, l, w - r], [l, w - l - r, r], [x, x + el, x + width - er], [el, width - el - er, er]] as const;
-      const [sy, sh, dy, dh] = [[0, t, h - b], [t, h - t - b, b], [y, y + et, y + height - eb], [et, height - et - eb, eb]] as const;
-      for (const i of [0, 1, 2] as const) for (const j of [0, 1, 2] as const) if (sw[i] > 0 && sh[j] > 0 && dw[i] > 0 && dh[j] > 0) pen.drawImage(picture, sx[i], sy[j], sw[i], sh[j], dx[i], dy[j], dw[i], dh[j]);
-      return;
-    }
-    const flat = /rgba?\([^)]*\)/.exec(source)?.[0] ?? style.backgroundColor;
-    pen.fillStyle = flat;
-    pen.strokeStyle = this.color.rule;
-    pen.lineWidth = 2;
-    pen.beginPath();
-    pen.roundRect(x, y, width, height, 8);
-    pen.fill();
-    pen.stroke();
-  }
-
-  private picture(url: string): HTMLImageElement {
-    let picture = this.plates.get(url);
-    if (!picture) {
-      picture = new Image();
-      picture.src = url;
-      this.plates.set(url, picture);
-    }
-    return picture;
-  }
-
   /** For the tests. */
   get probe(): object {
     const [width, height] = meters as [number, number];
-    return this.open
-      ? { texts: this.shown?.columns.flat().map((item) => ("text" in item ? item.text : "name" in item ? `${item.name}: ${item.value}` : item.kind)), spots: this.spots.map(({ element, x, y, width: w, height: h }) => ({ id: element.id, text: element.textContent.trim(), at: this.panel.localToWorld(new Vector3(((x + w / 2) / WIDTH - 0.5) * width, (0.5 - (y + h / 2) / HEIGHT) * height, 0)).toArray(), room: new Vector3(((x + w / 2) / WIDTH - 0.5) * width, (0.5 - (y + h / 2) / HEIGHT) * height, 0).applyMatrix4(this.panel.matrix).toArray() })) }
-      : {};
+    const { taken } = this;
+    if (!this.open || !taken) return {};
+    const at = ({ x, y, width: w, height: h }: Spot) => new Vector3(((x + w / 2) / PAGE[0]! - 0.5) * width, (0.5 - (y + h / 2) / PAGE[1]!) * height, 0);
+    return { busy: this.busy, spots: taken.spots.map((spot) => ({ id: spot.element.id, text: (spot.element.textContent.trim() || spot.element.ariaLabel) ?? "", at: this.panel.localToWorld(at(spot)).toArray(), room: at(spot).applyMatrix4(this.panel.matrix).toArray() })) };
   }
 
   dispose(): void {
+    this.turn += 1;
+    this.page.dispose();
+    this.liveTexture?.dispose();
     for (const part of this.parts) part.dispose();
   }
+}
+
+/** Presses an element of the page. `share`: where on its width, 0 to 1. `again`: the trigger stays down (a slider follows the hand). */
+function press(element: HTMLElement, share: number, again: boolean): void {
+  if (element instanceof HTMLInputElement && element.type === "range") {
+    const [min, max] = [Number(element.min || 0), Number(element.max || 100)];
+    const before = element.value;
+    // The browser puts the value on the nearest step.
+    element.value = String(min + (max - min) * share);
+    if (element.value !== before) tell(element, "input");
+  } else if (again) return;
+  else if (element instanceof HTMLSelectElement) {
+    const { length } = element.options;
+    if (length === 0) return;
+    // A list cannot open on a picture. Each press takes the next one.
+    element.selectedIndex = (element.selectedIndex + 1) % length;
+    tell(element, "change");
+  } else element.click();
 }

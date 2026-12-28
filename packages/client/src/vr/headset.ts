@@ -63,8 +63,11 @@ export class Headset {
   private readonly handlers: HeadsetHandlers;
   /** A screen of the page is open. */
   private inMenu = false;
-  /** The buttons that closed a screen do nothing in the game until the player lets them go. */
-  private swallow = false;
+  /**
+   * The buttons that were down when a screen closed. Each one does nothing in the game until the player lets it go.
+   * Each button counts alone: a finger that rests on the grip does not block the trigger.
+   */
+  private readonly swallowed = new Set<string>();
   private menuHeld = true;
   private jumpSince: number | undefined;
   /** `place` ran for this picture. */
@@ -76,6 +79,8 @@ export class Headset {
   private readonly panels = new HudPanels();
   private hit = false;
   private started = false;
+  /** The room stands for a screen before the first picture of the game. */
+  private waits = false;
   private given: number | undefined;
   private turnReady = true;
   private toolHeld = false;
@@ -118,7 +123,7 @@ export class Headset {
     view.headsetHands = this.loose;
     view.add(this.panels.root);
     view.headsetOnly = this.panels.root;
-    space.addEventListener("reset", () => (this.started = false));
+    space.addEventListener("reset", () => (this.started = this.waits = false));
     session.addEventListener("visibilitychange", () => (session.visibilityState === "visible" ? handlers.onResume() : handlers.onPause()));
     session.addEventListener("end", () => {
       view.weapon.inHand = false;
@@ -166,7 +171,9 @@ export class Headset {
     this.toolHeld = toolHeld;
     this.rig.hold(head);
 
-    const held = Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, holds(left, "left", action) || holds(right, "right", action)])) as Record<ButtonAction, boolean>;
+    for (const key of this.swallowed) if (!this.downKeys().includes(key)) this.swallowed.delete(key);
+    const plays = (action: ButtonAction) => holds(left, "left", action, this.swallowed) || holds(right, "right", action, this.swallowed);
+    const held = Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, plays(action)])) as Record<ButtonAction, boolean>;
     const drop = this.rig.drop(head);
     this.ducks = drop > (this.ducks ? data.standMeters : data.duckMeters);
     if (held.crouch && !this.crouchHeld) this.crouchOn = !this.crouchOn;
@@ -178,10 +185,6 @@ export class Headset {
     this.right = frame && this.palmOf(frame, right);
     this.left = frame && this.palmOf(frame, left);
     this.askMenu(left, held.jump);
-    if (this.swallow) {
-      this.swallow = [left, right].some((source) => source?.gamepad?.buttons.some(({ value }) => value > data.triggerThreshold));
-      for (const action of BUTTON_ACTIONS) held[action] = false;
-    }
     const view = anglesOf(this.rig.turned(head.turn));
     this.given = view.yaw;
     return {
@@ -203,13 +206,13 @@ export class Headset {
 
   /**
    * Draws the open screen of the page. Call it after each picture of the game, without a screen too.
-   * `overLevel`: the game drew the stopped level already. Else the sky of the level is around the player.
+   * `overLevel`: the game drew the stopped level already. Else a dark room is around the player.
    */
   menu(screen: HTMLElement | undefined, seconds: number, overLevel: boolean): void {
     const wasPlaced = this.placed;
     this.placed = false;
     if (!screen) {
-      if (this.inMenu) this.swallow = true;
+      if (this.inMenu) for (const key of this.downKeys()) this.swallowed.add(key);
       this.inMenu = false;
       this.menuPanel.close();
       return;
@@ -239,7 +242,9 @@ export class Headset {
     if (!frame || !this.head) return;
     this.right = this.palmOf(frame, this.source("right"));
     this.left = this.palmOf(frame, this.source("left"));
-    if (!this.started) this.rig.start(this.head, 0);
+    // Only once: a new start on each picture turned the room with the head. The first picture of the game starts it again.
+    if (!this.started && !this.waits) this.rig.start(this.head, 0);
+    this.waits = true;
     this.lies = false;
     this.cover = 0;
     this.rig.stand();
@@ -364,6 +369,11 @@ export class Headset {
     return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), menu: this.menuPanel.probe, leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
   }
 
+  /** The buttons that are down now, as "left 1". */
+  private downKeys(): string[] {
+    return (["left", "right"] as const).flatMap((side) => (this.source(side)?.gamepad?.buttons ?? []).flatMap(({ value }, index) => (value > data.triggerThreshold ? [`${side} ${index}`] : [])));
+  }
+
   private source(side: Side): XRInputSource | undefined {
     return [...this.session.inputSources].find(({ handedness, gamepad }) => handedness === side && gamepad);
   }
@@ -382,7 +392,7 @@ function stickOf(source: XRInputSource | undefined): { x: number; y: number } {
   return { x: source?.gamepad?.axes[2] ?? 0, y: source?.gamepad?.axes[3] ?? 0 };
 }
 
-function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool" | "menu"): boolean {
+function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool" | "menu", without?: ReadonlySet<string>): boolean {
   const indices = (data.bindings[side] as Partial<Record<ButtonAction | "tool" | "menu", number[]>>)[action] ?? [];
-  return indices.some((index) => (source?.gamepad?.buttons[index]?.value ?? 0) > data.triggerThreshold);
+  return indices.some((index) => !without?.has(`${side} ${index}`) && (source?.gamepad?.buttons[index]?.value ?? 0) > data.triggerThreshold);
 }

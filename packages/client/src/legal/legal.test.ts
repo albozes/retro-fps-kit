@@ -23,10 +23,11 @@ describe("legal texts", () => {
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
       .filter((file) => /\bfetch\(|new WebSocket\(|XMLHttpRequest|new RTCPeerConnection\(|sendBeacon|EventSource|localStorage\.|indexedDB|document\.cookie/.test(readFileSync(join(source, file), "utf8")))
       .map((file) => relative(source, join(source, file)))
+      // vr/pagePicture.ts reads only the styles, fonts and pictures that the page itself loaded, so it needs no line.
       // The render page of the cinema tool (cinema.html) sends its pictures to that tool. The game build does not contain it.
       .filter((file) => file !== "cinema/page.ts")
       .sort();
-    expect(files).toEqual(["audio/music.ts", "audio/sfx.ts", "net/peer.ts", "net/relay.ts", "net/signal.ts", "net/webSocketTransport.ts", "pack/unpack.ts", "records.ts", "settings.ts", "ui/update.ts"]);
+    expect(files).toEqual(["audio/music.ts", "audio/sfx.ts", "net/peer.ts", "net/relay.ts", "net/signal.ts", "net/webSocketTransport.ts", "pack/unpack.ts", "records.ts", "settings.ts", "ui/update.ts", "vr/pagePicture.ts"]);
   });
 
   it("reads headings, line breaks and bold text", () => {

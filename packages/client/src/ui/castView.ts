@@ -126,6 +126,14 @@ export class CastView {
     this.weapon = weapon;
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setClearColor(0x000000, 0);
+    // A headset wants a picture now: the clock of the page can stand still there (vr/pagePicture.ts).
+    canvas.addEventListener("picture", (event) => {
+      if (!this.active) return;
+      const { detail } = event as CustomEvent<{ width: number; height: number; scale: number }>;
+      this.resize(detail.width, detail.height, detail.scale);
+      this.asked = true;
+      this.draw(performance.now());
+    });
     this.figures = characterChoices().map((id) => ({ id, view: undefined, poser: undefined, clearFrames: 0, clearedFor: undefined, depths: [], x: 0, z: 0, yaw: cast.lineup.frontYaw }));
     this.setChoice(character, weapon);
     this.figures.forEach((figure, index) => this.snap(figure, index));
@@ -296,11 +304,14 @@ export class CastView {
     Object.assign(figure, place);
   }
 
-  private resize(): void {
+  /** The canvas has the size of a picture for a headset, not of the page. */
+  private asked = false;
+
+  private resize(wide = this.renderer.domElement.clientWidth, tall = this.renderer.domElement.clientHeight, ratio = Math.min(window.devicePixelRatio, cast.maxPixelRatio)): void {
+    const width = Math.max(1, Math.round(wide * ratio));
+    const height = Math.max(1, Math.round(tall * ratio));
     const canvas = this.renderer.domElement;
-    const ratio = Math.min(window.devicePixelRatio, cast.maxPixelRatio);
-    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (canvas.width === width && canvas.height === height) return;
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
@@ -309,6 +320,16 @@ export class CastView {
   private frame(time: number): void {
     if (!this.active) return;
     requestAnimationFrame((next) => this.frame(next));
+    // In a headset, the menu there asks for each picture.
+    if (document.body.dataset.headset !== undefined) return;
+    if (this.asked) {
+      this.asked = false;
+      this.resize();
+    }
+    this.draw(time);
+  }
+
+  private draw(time: number): void {
     const seconds = this.lastTime === undefined ? 0 : Math.min(0.1, (time - this.lastTime) / 1000);
     this.lastTime = time;
     const step = 1 - Math.exp(-cast.lineup.moveRate * seconds);

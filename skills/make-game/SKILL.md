@@ -193,10 +193,19 @@ The kit can show each game in a headset with a browser (made for the Quest 3). I
 
 Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, Y heals, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. Hold X to open or close the menu.
 
-The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The engine reads the open screen of the page and draws it again, so an own screen of your game works too when it is normal HTML in `#front`, `#menu`, `#loading` or `#results`: `h1` to `h6`, `p`, `li`, `dl`, `button`, `select`, `input` (checkbox, range), `img`, `canvas`, and `role="spinbutton"` with two buttons (`data-step="-1"` and `"1"`). A button with a picture inside shows the picture. While a headset runs, `body` has `data-headset`, and the page draws no pictures: a screen that waits for the end of an animation must skip it. The buttons take their color or their `border-image` from your style sheet. The engine does not draw letters that CSS makes, SVG or background pictures. Two marks help:
+The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The panel shows a picture of the real page (`packages/client/src/vr/pagePicture.ts`), with your styles, fonts and art, so an own screen in `#front`, `#menu`, `#loading` or `#results` looks as in the browser. Its size is always 1280 x 800, without the window of the browser. A hand can press each visible `button`, `select` and `input` (checkbox, range). The styles for `:hover` count for the thing that the hand points at. Know these limits:
 
-- `data-vr="skip"` leaves an element out, for example a drawn name of the game, or the key of a keyboard inside a button.
-- `<img data-vr="show" hidden ...>` shows a picture only in the headset, for example the same name as a picture.
+- The page stands still: no animation and no transition. While a headset runs, `body` has `data-headset`, and the clock of the page can stop. A screen that waits for the end of an animation must skip it.
+- No 3D turns (`rotateY`, `backface-visibility`). Give such a thing a flat form under `body[data-headset]`.
+- Only the page itself has the scripts. A picture of a `canvas` is taken when the page changes. A canvas that draws with WebGL is empty then: listen to its event `picture` and draw at once, in the size of `event.detail` (`width`, `height`, `scale`).
+- Behind the panel is a dark room in the color `--surface-desk`, or the stopped level.
+
+Marks in the HTML:
+
+- `data-vr="skip"` leaves an element out, for example the key of a keyboard inside a button.
+- `data-vr="flat"` shows a button that nobody can press, for example one that opens a link.
+- `data-vr="backdrop"` on a canvas: it is the ground behind all.
+- `data-vr="live"` on a canvas: it moves on the panel too, for example the cast.
 
 The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`. The rooms of the multiplayer are only on the page: they end VR.
 
