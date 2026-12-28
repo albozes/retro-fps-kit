@@ -15,6 +15,7 @@ import type { HudShown } from "../ui/hud.ts";
 import look from "@game/data/view/look.json" with { type: "json" };
 import { HudPanels } from "./hudPanels.ts";
 import { EmptyHand } from "./emptyHand.ts";
+import { MenuPanel } from "./menuPanel.ts";
 import { Rig, anglesOf } from "./rig.ts";
 import type { Place } from "./rig.ts";
 
@@ -33,6 +34,10 @@ export interface HeadsetHandlers {
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onEnd: () => void;
+  /** The player wants the menu, or closes it. */
+  readonly onMenu: () => void;
+  /** The hand points at another button. */
+  readonly onHover: () => void;
 }
 
 type Side = "left" | "right";
@@ -52,6 +57,16 @@ export class Headset {
   private readonly session: XRSession;
   private readonly space: XRReferenceSpace;
   private readonly view: GameView;
+  private readonly menuPanel: MenuPanel;
+  private readonly handlers: HeadsetHandlers;
+  /** A screen of the page is open. */
+  private inMenu = false;
+  /** The buttons that closed a screen do nothing in the game until the player lets them go. */
+  private swallow = false;
+  private menuHeld = true;
+  private jumpSince: number | undefined;
+  /** `place` ran for this picture. */
+  private placed = false;
   private head: Place | undefined;
   private right: Place | undefined;
   private left: Place | undefined;
@@ -88,6 +103,8 @@ export class Headset {
     this.view = view;
     this.session = session;
     this.space = space;
+    this.handlers = handlers;
+    this.menuPanel = new MenuPanel(handlers.onHover);
     this.room.matrixAutoUpdate = false;
     this.room.add(this.eyes);
     this.dot.visible = false;
@@ -106,6 +123,7 @@ export class Headset {
       this.dot.removeFromParent();
       view.headsetOnly = undefined;
       this.panels.dispose();
+      this.menuPanel.dispose();
       for (const hand of Object.values(this.hands)) hand.dispose();
       view.leaveHeadset();
       handlers.onEnd();
@@ -133,7 +151,8 @@ export class Headset {
 
     const [left, right] = [this.source("left"), this.source("right")];
     const [walk, turn] = [stickOf(left), stickOf(right)];
-    if (this.turnReady && Math.abs(turn.x) >= data.turnFrom) {
+    if (this.inMenu) this.turnReady = false;
+    else if (this.turnReady && Math.abs(turn.x) >= data.turnFrom) {
       this.turnReady = false;
       this.rig.turn((-Math.sign(turn.x) * data.turnDegrees * Math.PI) / 180, head);
     } else if (Math.abs(turn.x) < data.turnBackAt) this.turnReady = true;
@@ -153,6 +172,11 @@ export class Headset {
 
     this.right = frame && this.palmOf(frame, right);
     this.left = frame && this.palmOf(frame, left);
+    this.askMenu(left, held.jump);
+    if (this.swallow) {
+      this.swallow = [left, right].some((source) => source?.gamepad?.buttons.some(({ value }) => value > data.triggerThreshold));
+      for (const action of BUTTON_ACTIONS) held[action] = false;
+    }
     const view = anglesOf(this.rig.turned(head.turn));
     this.given = view.yaw;
     return {
@@ -161,6 +185,63 @@ export class Headset {
       hand: this.right && this.rig.hand(this.right, this.lift, this.view.weapon.barrelHeight, HAND_REACH),
       tool: { steps },
     };
+  }
+
+  /** The menu button of the left controller, where the browser gives it, or a long press of the jump button. */
+  private askMenu(left: XRInputSource | undefined, jump: boolean): void {
+    const now = performance.now();
+    this.jumpSince = jump ? (this.jumpSince ?? now) : undefined;
+    const held = holds(left, "left", "menu") || (this.jumpSince !== undefined && now - this.jumpSince > data.menu.holdSeconds * 1000);
+    if (held && !this.menuHeld) this.handlers.onMenu();
+    this.menuHeld = held;
+  }
+
+  /**
+   * Draws the open screen of the page. Call it after each picture of the game, without a screen too.
+   * `overLevel`: the game drew the stopped level already. Else the sky of the level is around the player.
+   */
+  menu(screen: HTMLElement | undefined, seconds: number, overLevel: boolean): void {
+    const wasPlaced = this.placed;
+    this.placed = false;
+    if (!screen) {
+      if (this.inMenu) this.swallow = true;
+      this.inMenu = false;
+      this.menuPanel.close();
+      return;
+    }
+    this.inMenu = true;
+    if (!wasPlaced) this.stay();
+    const { head } = this;
+    if (!head) return;
+    const [left, right] = [this.source("left"), this.source("right")];
+    if (!wasPlaced) this.askMenu(left, holds(left, "left", "jump"));
+    const pressed = (source: XRInputSource | undefined, side: Side) => holds(source, side, side === "right" ? "fire" : "special") || (source?.gamepad?.buttons[4]?.value ?? 0) > data.triggerThreshold && side === "right";
+    // The right hand is the first one: it points until the left one presses.
+    const touched = this.menuPanel.update(screen, seconds, head, this.rig.matrix, [{ place: this.right, pressed: pressed(right, "right") }, { place: this.left, pressed: pressed(left, "left") }], overLevel);
+    this.pressing = pressed(right, "right") || pressed(left, "left");
+    if (touched !== undefined) this.pulse(touched === 0 ? "right" : "left", 0.25, 18);
+    this.view.renderMenu(this.menuPanel.scene, overLevel);
+  }
+
+  /** The player presses the trigger on a screen of the page. */
+  pressing = false;
+
+  /** Reads the head and the hands while the game does not run, and stands on one place. */
+  private stay(): void {
+    const frame = this.view.headsetFrame();
+    const pose = frame?.getViewerPose(this.space);
+    if (pose) this.head = placeOf(pose.transform);
+    if (!frame || !this.head) return;
+    this.right = this.palmOf(frame, this.source("right"));
+    this.left = this.palmOf(frame, this.source("left"));
+    if (!this.started) this.rig.start(this.head, 0);
+    this.lies = false;
+    this.cover = 0;
+    this.rig.stand();
+    this.rig.place(new Vector3(0, eyeHeight(), 0));
+    this.room.matrix.copy(this.rig.matrix);
+    this.room.updateMatrixWorld(true);
+    this.view.placeHeadset(this.eyes);
   }
 
   /** The place of the palm, and the direction in which the controller points. */
@@ -232,6 +313,7 @@ export class Headset {
 
   /** Puts the player at the eye of the game. `crouched`: how far the crouch of the game lowers the eye, in meters. `eye` has it already. */
   place(eye: readonly [number, number, number], crouched: number): void {
+    this.placed = true;
     // While the player ducks, and until the figure stands again, only the real head moves the picture.
     if (crouched === 0) this.lift = 0;
     else if (this.ducks || this.lift > 0) this.lift = crouched;
@@ -274,7 +356,7 @@ export class Headset {
   /** The state for the tests. */
   probe(): object {
     const at = new Vector3();
-    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), menu: this.menuPanel.probe, leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
   }
 
   private source(side: Side): XRInputSource | undefined {
@@ -295,7 +377,7 @@ function stickOf(source: XRInputSource | undefined): { x: number; y: number } {
   return { x: source?.gamepad?.axes[2] ?? 0, y: source?.gamepad?.axes[3] ?? 0 };
 }
 
-function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool"): boolean {
-  const indices = (data.bindings[side] as Partial<Record<ButtonAction | "tool", number[]>>)[action] ?? [];
+function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool" | "menu"): boolean {
+  const indices = (data.bindings[side] as Partial<Record<ButtonAction | "tool" | "menu", number[]>>)[action] ?? [];
   return indices.some((index) => (source?.gamepad?.buttons[index]?.value ?? 0) > data.triggerThreshold);
 }

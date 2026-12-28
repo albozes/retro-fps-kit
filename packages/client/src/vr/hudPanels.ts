@@ -9,7 +9,7 @@ import type { HudShown } from "../ui/hud.ts";
 const { hand: handSize, view: viewSize } = data.panels;
 
 /** A token of the interface, for example `--hud-text`. */
-function token(name: string): string {
+export function token(name: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   if (!value) throw new Error(`The theme has no token ${name}.`);
   return value;
@@ -56,7 +56,7 @@ class Panel {
 }
 
 /** Breaks a text into lines of this width. */
-function linesOf(pen: CanvasRenderingContext2D, text: string, width: number): string[] {
+export function linesOf(pen: CanvasRenderingContext2D, text: string, width: number): string[] {
   const lines: string[] = [];
   for (const part of text.split("\n")) {
     let line = "";
@@ -88,6 +88,8 @@ export class HudPanels {
   /** The first other tool shows its button in the view, once. */
   private toolSeconds = 0;
   private toolTold = false;
+  /** The way to the menu shows at the start of the play, once. */
+  private menuSeconds = data.menu.hintSeconds;
   private mapSeconds = 0;
   private mapCount = 0;
 
@@ -186,6 +188,8 @@ void main() {
     if (shown.notice) rows.push({ text: shown.notice, color: this.color.text });
     if (shown.remedy && shown.health < data.hurt.healBelow) rows.push({ text: data.healText.replace("{item}", shown.remedy), key: names.heal!, color: this.color.warn });
     if (shown.prompt) rows.push({ text: shown.prompt.text, color: this.color.text, ...(shown.prompt.action ? { key: names[shown.prompt.action] ?? "" } : {}), ...(shown.prompt.part === undefined ? {} : { part: shown.prompt.part }) });
+    this.menuSeconds -= seconds;
+    if (this.menuSeconds > 0) rows.push({ text: data.menu.hint, key: names.menu, color: this.color.text });
     // A view of a moment has only the line of the win.
     if (alone) rows.splice(shown.won ? 1 : 0);
     this.said = rows.map(({ key, text }) => (key ? `[${key}] ${text}` : text)).join(" | ");

@@ -51,10 +51,19 @@ npm run dev
 
 - **Rules:** movement, weapons, tools, doors, machines, goals, enemies, checkpoints, difficulty, co-op and versus. All values are data.
 - **View:** rendering, light, sky, water, sound, menus, touch and controller.
+- **VR (early version):** a game can run in a VR headset, in its browser. See [VR](#vr).
 - **Tools:** your agent designs the levels, checks the game for faults, and builds characters, weapons and rooms in Blender.
 - **Skills:** the instructions that your agent reads. They start in [skills/README.md](skills/README.md).
 - **A plain grey person** with a skeleton and moves (CC0).
 - **A finished game:** [Something in the Hold](examples/something-in-the-hold/README.md), with its level, models, textures, music and rules. Its sound effects are not here, for reasons of license. To run it: `npx github:albozes/retro-fps-kit --example=something-in-the-hold` in an empty folder.
+
+## VR
+
+Each game can also run in VR, in the browser of the headset. No store and no app. You walk with the sticks, aim with your hand, and use the menus with a controller. The kit does the work.
+
+VR sleeps until you want it. Tell your agent: "Switch on VR." Then open your game in the browser of the headset and press "Play in VR". The page needs `https`, as each normal web host has it.
+
+This is an early version. It is for one player, and only tested on a Meta Quest 3.
 
 ## Update a game
 

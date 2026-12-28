@@ -185,13 +185,20 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 
 ## VR
 
-The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health, a cross for each medkit) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player, the menus and the end screen are on the page, own HUD elements of a module do not show, and a camera moment shows only with its own quiet views (`headset`, see "Camera moments").
+The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health, a cross for each medkit) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player only, own HUD elements of a module do not show, and a camera moment shows only with its own quiet views (`headset`, see "Camera moments").
 
-1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" in a running level.
+1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" on the title, on the end screen and in the pause menu.
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.
 3. On a real Quest with a USB cable: `node kit/tools/quest.ts --level <id>`.
 
-Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, Y heals, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too.
+Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, Y heals, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. Hold X to open or close the menu.
+
+The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The engine reads the open screen of the page and draws it again, so an own screen of your game works too when it is normal HTML in `#front`, `#menu`, `#loading` or `#results`: `h1` to `h6`, `p`, `li`, `dl`, `button`, `select`, `input` (checkbox, range), `img`, `canvas`. The buttons take their color or their `border-image` from your style sheet. The engine does not draw letters that CSS makes, SVG or background pictures. Two marks help:
+
+- `data-vr="skip"` leaves an element out, for example a drawn name of the game.
+- `<img data-vr="show" hidden ...>` shows a picture only in the headset, for example the same name as a picture.
+
+The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`. The rooms of the multiplayer are only on the page: they end VR.
 
 The picture quality in VR is always `low` (`quality` in `packages/client/src/data/vr.json`): 6 lamps light one picture and no sun shadow. With 24 lamps, the chip of a Quest 3 needs nearly twice the time. Look at the level with this quality too. A person in VR looks into and behind each thing. The engine draws the back of each surface there, but a hole in a model stays a hole: close each tube that a person can look into.
 

@@ -26,6 +26,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 New:
 
 - VR for a headset with a browser (Quest). It sleeps: a game wakes it up with `"vr": true` in `data/game.json`. Read `skills/make-game/SKILL.md`, "VR". The protocol has a new number, so a game server and its players need the same kit.
+- In VR, the title, the menus and the end screen show on a panel in the room. Own screens: look at each one with a headset, and read the two marks `data-vr` in the same place of the skill.
 - A camera moment can have quiet views for VR: `headset` in `data/view/moments.json`. Add them to the moment of the win, else VR has no end film.
 - After the win of a mission, players take no more damage.
 - `shuts` in a camera moment closes an open door again: `"shuts": { "object": "pod_door", "at": 0.9 }`.

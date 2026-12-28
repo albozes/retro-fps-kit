@@ -34,12 +34,22 @@
   "_hurt": "The red border of a wounded player. It starts under the part `from` of the health and grows with `slope`. share: the most red at the edge of the view. inner and outer: where the border starts and where it is full (the cosine of the angle from the middle of the view). pulseBelow: under this part of the health it beats. healBelow: under this part, the view shows the button of a kept kit. healText: its line.",
   "hurt": { "from": 0.8, "slope": 1.3, "share": 0.8, "inner": 0.93, "outer": 0.6, "pulseBelow": 0.4, "healBelow": 0.55 },
   "healText": "You are hurt. Use: {item}",
+  "_menu": "The screens of the page in the headset (vr/menuPanel.ts). meters and pixels: the panel. away: its distance. readSeconds: how often it reads the page. turnBackDegrees: the panel comes along when the player looks this far away from it. shade: how dark the stopped level gets. floorMeters: the floor under the player without a level. holdSeconds: so long X opens the menu. hint: shows for hintSeconds at the first play. skip: elements of the page that have no use in a headset. controls: the page of the controls.",
+  "menu": {
+    "meters": [1.9, 1.3], "pixels": [1520, 1040], "away": 1.9, "readSeconds": 0.15, "turnBackDegrees": 65, "shade": 0.55, "floorMeters": 4,
+    "holdSeconds": 0.7, "hint": "Menu", "hintSeconds": 9,
+    "skip": ["mouse-speed", "controller-speed", "quality", "retro", "reload", "title-multiplayer", "ai-label", "loading-photos"],
+    "controls": [
+      ["Walk", "Left stick"], ["Turn", "Right stick"], ["Fire", "Right trigger"], ["Hit", "Right grip"], ["Use a thing", "A"], ["Next tool", "B"],
+      ["Crouch", "Click the right stick, or duck"], ["Jump", "X"], ["Menu", "Hold X"], ["Heal", "Y"], ["Reload", "Left grip"], ["Run", "Click the left stick"]
+    ]
+  },
   "_names": "The buttons in the texts.",
-  "names": { "interact": "A", "tool": "B", "melee": "Right grip", "heal": "Y" },
+  "names": { "interact": "A", "tool": "B", "melee": "Right grip", "heal": "Y", "menu": "Hold X" },
   "takeTool": "Switch to: {tool}",
   "_bindings": "tool takes the next tool. Buttons of a Quest controller: 0 trigger, 1 grip, 3 stick, 4 A or X, 5 B or Y. The left stick walks.",
   "bindings": {
     "right": { "fire": [0], "melee": [1], "crouch": [3], "interact": [4], "tool": [5] },
-    "left": { "special": [0], "reload": [1], "run": [3], "jump": [4], "heal": [5] }
+    "left": { "special": [0], "reload": [1], "run": [3], "jump": [4], "heal": [5], "menu": [12] }
   }
 }

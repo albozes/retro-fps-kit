@@ -695,7 +695,7 @@ function start(): void {
 
   async function play(): Promise<void> {
     if (!session?.player()) return;
-    if (touch) return enter();
+    if (touch || headset) return enter();
     try {
       await lockMouse();
     } catch (error) {
@@ -763,7 +763,9 @@ function start(): void {
     join();
     // The hero is at the place already.
     arrivalWanted = false;
-    menu.showPause();
+    // A headset needs no mouse.
+    if (headset) enter();
+    else menu.showPause();
   }
 
   /** After the results: the title of the comic. The next start joins a fresh mission. */
@@ -875,7 +877,7 @@ function start(): void {
   });
 
   // An open game (a Home Screen app stays open for days) loads a new upload, but only in the menus (ui/update.ts).
-  const update = watchForUpdate(() => front.open);
+  const update = watchForUpdate(() => front.open && !headset);
 
   // A hidden page draws no frames. A controller game has no pointer lock that ends, so pause here.
   document.addEventListener("visibilitychange", () => {
@@ -1465,13 +1467,15 @@ function start(): void {
   requestAnimationFrame(function loop(time) {
     requestAnimationFrame(loop);
     if (!inHeadset) draw(time);
-    vrButton.hidden = !vrReady || inHeadset || front.open || lobby.open || results.open || !view.levelShown || !session?.player() || document.pointerLockElement !== null;
+    vrButton.hidden = !vrReady || inHeadset || lobby.open || loadingScreen.visible || document.pointerLockElement !== null || !(front.open || results.open || (view.levelShown && session?.player()));
   });
 
   // VR sleeps in the kit: only a game with `"vr": true` loads its code. The debug launch flag `vr` turns it on too.
   const vrButton = byId<HTMLButtonElement>("enter-vr");
   vrButton.textContent = vrData.button;
   let vrReady = false;
+  /** The menu of the headset itself stopped the game. The game goes on after it. */
+  let systemPause = false;
   if ((game as { readonly vr?: boolean }).vr === true || params.has("vr")) {
     void import("./vr/headset.ts").then(async ({ Headset, headsetReady }) => {
       vrReady = await headsetReady();
@@ -1482,14 +1486,29 @@ function start(): void {
           headset = await Headset.start(view, {
             frame: (time) => {
               inHeadset = true;
-              // The end screen is a page. The player sees it without the headset picture.
-              if (results.open || front.open || lobby.open) headset?.end();
-              else draw(time);
+              // The rooms of the multiplayer are only on the page.
+              if (lobby.open) return headset?.end();
+              // "Click to play" waits for a mouse.
+              if (resumeHint.hidden !== true) enter();
+              const before = lastTime ?? time;
+              draw(time);
+              const screen = results.open ? "results" : menu.open ? "menu" : front.open ? "front" : loadingScreen.visible ? "loading" : undefined;
+              headset?.menu(screen && byId(screen), Math.min(0.25, Math.max(0, (time - before) / 1000)), screen === "menu" && !front.open && view.levelShown);
+              // The player has read the card of the mission.
+              if (screen === "loading" && headset?.pressing) loadingScreen.skip();
             },
-            onPause: pause,
+            onPause: () => {
+              systemPause = !menu.open && !front.open;
+              pause();
+            },
             onResume: () => {
-              if (menu.open) enter();
+              if (menu.open && systemPause) enter();
             },
+            onMenu: () => {
+              if (menu.open && menu.mode === "pause") enter();
+              else if (!menu.open && !front.open && !results.open && !loadingScreen.visible) pause();
+            },
+            onHover: () => sfx.hover(),
             onEnd: () => {
               headset = undefined;
               inHeadset = false;
@@ -1497,7 +1516,8 @@ function start(): void {
               pause();
             },
           });
-          enter();
+          // The title and the end screen stay open, in the headset.
+          if (!front.open && !results.open) enter();
         } catch (error) {
           inHeadset = false;
           view.setPicture(settings);

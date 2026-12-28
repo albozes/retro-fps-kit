@@ -35,12 +35,12 @@ Decided on 2026-12-28. The test device is a Quest 3, in its own browser (WebXR).
 
 **Steps**
 
-1. **Play the ship in the headset.** All that works without a headset is done: hands, HUD, damage, end of the mission. On 2026-12-28 a bot won the ship in the emulator with the head, the hands and the buttons only (84 s, easy). `node kit/tools/quest.ts --level ship` opens it on the Quest. Done when the owner has played it on the Quest 3 and says how it feels, and the frame rate is measured (`gameDebug().headset.speed`, over the cable).
+1. **Play the ship in the headset.** All that works without a headset is done: hands, HUD, damage, menus, end of the mission. On 2026-12-28 a bot won the ship in the emulator with the head, the hands and the buttons only (84 s, easy). The owner has played it on the Quest 3 three times and likes it ("The game is pretty smooth now"). The owner has not seen the menus in VR yet. `node kit/tools/quest.ts` opens it on the Quest. Done when the owner has played it on the Quest 3 and says how it feels, and the frame rate is measured (`gameDebug().headset.speed`, over the cable).
    - Only the headset can show: the speed, the comfort, the angle of the weapon and the hands, the size of the texts and the dot, the rumble.
    - The heaviest place for both eyes on low is the reactor: 712 draw calls and 700,000 triangles.
    - A Quest starts on low if the page takes it for a touch device. Check that.
 2. **Decide:** go on, or stop when the speed or the comfort is bad.
-3. **Complete it:** menus and the end screen inside VR, the shown hand of others, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
+3. **Complete it:** the shown hand of others, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
 4. **Intrepid:** kit update and switch. Then its own things: train, photo camera, films, newspaper. Repair faults of the engine here.
 
 ## Gaps that the example game found

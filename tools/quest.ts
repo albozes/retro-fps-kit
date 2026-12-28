@@ -45,4 +45,4 @@ const flags = new URLSearchParams({ vr: "", debug: "", ...(values.level === unde
 const address = `${protocol}//localhost:${port}/?${flags}`;
 // The shell of the headset reads the line again, so the `&` needs quotes.
 run("shell", `am start -a android.intent.action.VIEW -d '${address}'`);
-console.log(`The game is open in the browser of the headset: ${address}\nStart a level, then press "Play in VR". Ctrl+C here ends it.`);
+console.log(`The game is open in the browser of the headset: ${address}\nPress "Play in VR" at the bottom right. Ctrl+C here ends it.`);
