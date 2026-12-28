@@ -8,6 +8,7 @@ Only the current state, next steps first. When a step is done, delete it here.
 - For creative people who direct and do not program.
 - Keep it simple and attractive. This is the test for each decision.
 - A feature enters the kit only when two games need it. Otherwise it is a recipe.
+- VR is a base ability of the kit, like touch or a controller. It sleeps in each game until the game switches it on.
 - Blender is needed for the art. Image and 3D generators are optional.
 - There is no visual editor, no MCP server, and no hosting of the games of other people.
 
@@ -21,6 +22,28 @@ Only the current state, next steps first. When a step is done, delete it here.
 4. **Hosting skill:** a game goes online with the Cloudflare account of its maker. It names the costs before each step and asks before it publishes. Done when the ship runs online.
 5. **Publish check:** the release stops when it finds art, music, names, addresses or keys of another game.
 6. **Landing page:** https://albertbozesan.com/retro-fps-kit. Its text for the agent is the same as in the README. Change both.
+
+## VR
+
+Decided on 2026-12-28. The test device is a Quest 3, in its own browser (WebXR). The test game is the ship, `something-in-the-hold`, not the grey room. Another game gets VR later with a kit update and the switch.
+
+**Rules**
+
+- One switch in the data of the game turns VR on. It is off by default. When it is off, the game loads no VR code and looks and plays as before.
+- The engine does the work: picture, hands, aim, menus. A game changes only its own special things.
+- Build it in the kit. The ship gets it with the kit update. Do not edit `kit/` or the copy in `examples/`.
+
+**Steps**
+
+1. **Play the ship in the headset.** Look around, walk with the stick, turn in steps, aim and shoot with the right controller. No HUD, no menus, single player only. Done when the owner has played it on the Quest 3 and says how it feels, and the frame rate is measured.
+   - The headset gives the time of each frame, not the page (`main.ts`, the loop).
+   - The sky has its own camera for one flat picture (`view/sky.ts`). It needs one for each eye.
+   - A shot leaves from the eye in the view direction (`stepWeapon` in the sim). VR needs an own direction and start point for the hand. The server must check them.
+   - The low resolution and the vertex snap of the retro look can flicker in VR. Start without them.
+   - The weapon follows the controller. The arms can stay hidden at first.
+2. **Decide:** go on, or stop when the speed or the comfort is bad.
+3. **Complete it:** HUD and menus inside VR, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
+4. **Intrepid:** kit update and switch. Then its own things: train, photo camera, films, newspaper. Repair faults of the engine here.
 
 ## Gaps that the example game found
 
