@@ -170,15 +170,31 @@ export class Headset {
     return grip && ray ? { position: placeOf(grip.transform).position, turn: placeOf(ray.transform).turn } : undefined;
   }
 
+  private dark = 0;
+  private alone = false;
+  /** How black the picture is, 0 to 1. `alone`: a view of a moment, without hands. */
+  dim(dark: number, alone: boolean): void {
+    [this.dark, this.alone] = [dark, alone];
+  }
+
+  /** Both controllers shake now. Call it on each picture. */
+  shake(strength: number): void {
+    const now = performance.now();
+    if (now - this.shaken < 90) return;
+    this.shaken = now;
+    for (const side of ["left", "right"] as const) this.pulse(side, strength, 110);
+  }
+  private shaken = 0;
+
   /** The HUD and the left hand. `shown` is undefined while the game does not play. */
   show(shown: HudShown | undefined, character: string, seconds: number): void {
     this.panels.root.visible = shown !== undefined;
     this.hit = shown?.hit === true;
     const palm = this.left?.position.clone().applyMatrix4(this.rig.matrix);
-    this.showHand("left", character, shown !== undefined);
+    this.showHand("left", character, shown !== undefined && !this.alone);
     // The weapon brings its own right hand.
-    this.showHand("right", character, shown !== undefined && shown.health > 0 && !this.view.weapon.root.visible);
-    if (shown) this.panels.update(shown, seconds, this.view.camera, palm);
+    this.showHand("right", character, shown !== undefined && !this.alone && shown.health > 0 && !this.view.weapon.root.visible);
+    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, this.dark, this.alone);
   }
 
   private showHand(side: Side, character: string, visible: boolean): void {
@@ -217,8 +233,12 @@ export class Headset {
   }
 
   rumble(effect: RumbleEffect): void {
-    const motor = this.source("right")?.gamepad?.hapticActuators?.[0] as { pulse?(strength: number, milliseconds: number): Promise<unknown> } | undefined;
-    motor?.pulse?.(Math.min(1, Math.max(effect.strong, effect.weak)), effect.seconds * 1000).catch((error: unknown) => console.warn("The controller did not rumble.", error));
+    this.pulse("right", Math.min(1, Math.max(effect.strong, effect.weak)), effect.seconds * 1000);
+  }
+
+  private pulse(side: Side, strength: number, milliseconds: number): void {
+    const motor = this.source(side)?.gamepad?.hapticActuators?.[0] as { pulse?(strength: number, milliseconds: number): Promise<unknown> } | undefined;
+    motor?.pulse?.(strength, milliseconds).catch((error: unknown) => console.warn("The controller did not rumble.", error));
   }
 
   /** The times of the last 600 pictures, in milliseconds. */

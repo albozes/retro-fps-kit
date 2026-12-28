@@ -81,6 +81,7 @@ export class HudPanels {
   private readonly fonts = { text: token("--font-text"), display: token("--font-display"), ammo: token("--font-ammo") };
   private readonly target = new Vector3();
   private placed = false;
+  private beat = 0;
   /** A new goal shows in the view for some seconds. Later, only the hand has it. */
   private goal = "";
   private goalSeconds = 0;
@@ -98,19 +99,19 @@ export class HudPanels {
         transparent: true,
         depthTest: false,
         depthWrite: false,
-        // edge: the red border. side: the angle to the shooter and its strength. flash: white.
-        uniforms: { edge: { value: 0 }, side: { value: 0 }, sideShare: { value: 0 }, flash: { value: 0 }, red: { value: new Vector4(0.62, 0.05, 0.03, 1) } },
+        // edge: the red border. side: the angle to the shooter and its strength. flash: white. dark: black.
+        uniforms: { dark: { value: 0 }, edge: { value: 0 }, side: { value: 0 }, sideShare: { value: 0 }, flash: { value: 0 }, red: { value: new Vector4(0.62, 0.05, 0.03, 1) } },
         vertexShader: "varying vec3 way;\nvoid main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
         fragmentShader: `varying vec3 way;
-uniform float edge, side, sideShare, flash;
+uniform float dark, edge, side, sideShare, flash;
 uniform vec4 red;
 void main() {
   vec3 to = normalize(way);
-  float border = smoothstep(0.86, 0.5, -to.z);
+  float border = smoothstep(${data.hurt.inner.toFixed(3)}, ${data.hurt.outer.toFixed(3)}, -to.z);
   float turn = atan(to.x, to.y) - side;
   float near = pow(max(0.0, cos(turn)), 6.0) * sideShare;
-  float share = border * min(1.0, 0.6 * edge + near) * 0.6;
-  gl_FragColor = vec4(mix(red.rgb, vec3(1.0), flash), max(share, flash));
+  float share = border * min(1.0, 1.3 * edge + near) * ${data.hurt.share.toFixed(3)};
+  gl_FragColor = vec4(mix(red.rgb, vec3(1.0), flash) * (1.0 - dark), max(max(share, flash), dark));
 }`,
       }),
     );
@@ -120,15 +121,20 @@ void main() {
   }
 
   /** `palm`: the left hand in the world. Undefined: the panel waits at the lower left of the view. */
-  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined): void {
+  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, black: number, alone: boolean): void {
     this.drawHand(shown, seconds);
-    this.drawView(shown, seconds);
-    const { edge, side, sideShare, flash } = this.shell.material.uniforms as Record<string, { value: number }>;
-    edge!.value = Math.min(1, shown.wounded + shown.damage);
+    this.hand.mesh.visible = !alone;
+    this.drawView(shown, seconds, alone);
+    const { dark, edge, side, sideShare, flash } = this.shell.material.uniforms as Record<string, { value: number }>;
+    dark!.value = black;
+    this.beat = (this.beat + seconds) % 1;
+    // Two short beats a second, as a heart.
+    const beat = shown.health > 0 && shown.health < data.hurt.pulseBelow ? 0.75 + 0.45 * Math.max(0, Math.sin(this.beat * Math.PI * 4)) * (this.beat < 0.5 ? 1 : 0.6) : 1;
+    edge!.value = alone ? 0 : Math.min(1, (shown.wounded + shown.damage) * beat);
     side!.value = shown.direction;
-    sideShare!.value = shown.directionShare;
+    sideShare!.value = alone ? 0 : shown.directionShare;
     flash!.value = shown.flash * data.flashShare;
-    this.shell.visible = edge!.value + sideShare!.value + flash!.value > 0.01;
+    this.shell.visible = dark!.value + edge!.value + sideShare!.value + flash!.value > 0.01;
     this.shell.position.copy(camera.position);
     this.shell.quaternion.copy(camera.quaternion);
 
@@ -159,7 +165,7 @@ void main() {
   }
   private said = "";
 
-  private drawView(shown: HudShown, seconds: number): void {
+  private drawView(shown: HudShown, seconds: number, alone: boolean): void {
     if (shown.goal !== this.goal) {
       // A countdown changes each second. That is no new goal.
       if (shown.goal.replace(/\d+/g, "") !== this.goal.replace(/\d+/g, "")) this.goalSeconds = data.goalSeconds;
@@ -170,11 +176,14 @@ void main() {
     this.toolSeconds = Math.max(0, this.toolSeconds - seconds);
     const names = data.names as Readonly<Record<string, string>>;
     const rows: { text: string; key?: string; color: string; part?: number }[] = [];
-    if (this.goalSeconds > 0 && this.goal) rows.push({ text: this.goal, color: this.color.accent });
+    if ((this.goalSeconds > 0 || shown.won) && this.goal) rows.push({ text: this.goal, color: this.color.accent });
     if (this.toolSeconds > 0 && shown.nextTool) rows.push({ text: data.takeTool.replace("{tool}", shown.nextTool), key: names.tool!, color: this.color.text });
     if (shown.speech) rows.push({ text: shown.speech, color: this.color.text });
     if (shown.notice) rows.push({ text: shown.notice, color: this.color.text });
+    if (shown.remedy && shown.health < data.hurt.healBelow) rows.push({ text: data.healText.replace("{item}", shown.remedy), key: names.heal!, color: this.color.warn });
     if (shown.prompt) rows.push({ text: shown.prompt.text, color: this.color.text, ...(shown.prompt.action ? { key: names[shown.prompt.action] ?? "" } : {}), ...(shown.prompt.part === undefined ? {} : { part: shown.prompt.part }) });
+    // A view of a moment has only the line of the win.
+    if (alone) rows.splice(shown.won ? 1 : 0);
     this.said = rows.map(({ key, text }) => (key ? `[${key}] ${text}` : text)).join(" | ");
     this.view.mesh.visible = rows.length > 0;
     this.view.show(JSON.stringify(rows), () => {
@@ -215,7 +224,7 @@ void main() {
       this.mapCount += 1;
     }
     const map = shown.map;
-    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.timer]), () => {
+    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.kits, shown.timer]), () => {
       const { pen, width, height } = this.hand;
       const pad = 20;
       this.plate(pen, 0, 0, width, height);
@@ -240,15 +249,35 @@ void main() {
       if (shown.nextTool) line(`[${data.names.tool}] ${shown.nextTool}`, 24, this.fonts.text, this.color.accent);
       if (shown.ammo) line(shown.ammo.text, 64, this.fonts.ammo, shown.ammo.low ? this.color.warn : this.color.text);
       if (shown.timer) line(shown.timer, 34, this.fonts.ammo, this.color.text);
-      if (shown.supplies) line(`[${data.names.heal}] ${shown.supplies}`, 26, this.fonts.text, this.color.accent);
       y += 6;
-      if (shown.goal) line(shown.goal, 25, this.fonts.text, this.color.accent, Math.max(1, Math.floor((height - y - pad * 2.2) / 29)));
+      if (shown.goal) line(shown.goal, 25, this.fonts.text, this.color.accent, Math.max(1, Math.floor((height - y - pad * 2.2 - (shown.kits ? 46 : 0)) / 29)));
       const [barTop, bar] = [height - pad - 16, 16];
+      if (shown.kits) this.drawKits(pen, left, barTop - 46, shown.kits);
       pen.fillStyle = "rgb(255 255 255 / 18%)";
       pen.fillRect(left, barTop, room, bar);
       pen.fillStyle = shown.health <= 0.4 ? this.color.warn : this.color.accent;
       pen.fillRect(left, barTop, room * shown.health, bar);
     });
+  }
+
+  /** One cross for each kit that fits. A kept one is full, a free place is only a line. The button stands behind them. */
+  private drawKits(pen: CanvasRenderingContext2D, x: number, y: number, { count, most }: { readonly count: number; readonly most: number }): void {
+    const [size, arm] = [34, 11];
+    for (let i = 0; i < most; i += 1) {
+      const [left, a, b] = [x + i * (size + 10), (size - arm) / 2, (size + arm) / 2];
+      pen.beginPath();
+      for (const [px, py] of [[a, 0], [b, 0], [b, a], [size, a], [size, b], [b, b], [b, size], [a, size], [a, b], [0, b], [0, a], [a, a]] as const) pen.lineTo(left + px, y + py);
+      pen.closePath();
+      pen.lineWidth = 2.5;
+      pen.strokeStyle = pen.fillStyle = i < count ? this.color.accent : "rgb(255 255 255 / 40%)";
+      if (i < count) pen.fill();
+      else pen.stroke();
+    }
+    if (count === 0) return;
+    pen.font = `600 28px ${this.fonts.text}`;
+    pen.textBaseline = "middle";
+    pen.fillText(`[${data.names.heal}]`, x + most * (size + 10) + 6, y + size / 2);
+    pen.textBaseline = "top";
   }
 
   private plate(pen: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void {

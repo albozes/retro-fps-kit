@@ -71,8 +71,7 @@ export class GoalEnding implements PlayPart {
     if (this.frozen || !level.goals || !this.game.won() || missionIdOf(level.id) === undefined) return;
     this.seconds ??= (this.game.say("win"), this.game.music.scene("complete"), 0);
     this.seconds += seconds;
-    // A headset shows no camera moment, so there is nothing to wait for.
-    if (this.seconds < Math.max(data.endSeconds, this.game.view.worn ? 0 : winSeconds(level.id))) return;
+    if (this.seconds < Math.max(data.endSeconds, winSeconds(level.id, this.game.view.worn))) return;
     this.frozen = true;
     this.game.finish({ photo: this.action?.photo ?? this.game.view.copyPicture() });
   }

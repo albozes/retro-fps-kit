@@ -132,6 +132,7 @@ The game can take the view of the player for some seconds: to wake up, to look a
 - Put the start place of the player near the end of the moment, or the camera flies through a wall.
 - Look at one point of it: `npm run look -- --level ship --flag moment=wake@2`. Look at three or more points.
 - An own module starts one with `game.moment("wake")`.
+- For VR, add `headset` to the moment: quiet views, for example `"headset": [{ "seconds": 8, "place": [22.5, 5.8, 4.7], "yaw": 0, "rumble": 0.6 }]`. The picture goes to black between them, and the player can look around. A camera that moves by itself makes people sick there. `rumble` shakes the controllers from the start of the sound of the moment. Without `headset`, VR skips the moment.
 - Keep it short. A player sees the start again after each restart of the page.
 
 ## Health
@@ -183,7 +184,7 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 
 ## VR
 
-The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player, the menus and the end screen are on the page, own HUD elements of a module do not show, and the films of the engine are skipped.
+The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health, a cross for each medkit) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player, the menus and the end screen are on the page, own HUD elements of a module do not show, and a camera moment shows only with its own quiet views (`headset`, see "Camera moments").
 
 1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" in a running level.
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.

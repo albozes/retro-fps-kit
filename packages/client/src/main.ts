@@ -354,6 +354,9 @@ function start(): void {
   /** The objects of the last frame, for their sounds. */
   let heardObjects: { readonly level: Level; readonly states: readonly ObjectState[] } | undefined;
   let startMoment = false;
+  /** The view of the moment that the headset shows now (`Still`), and the look of the player before it. */
+  let stillShown = -1;
+  let lookBefore: { yaw: number; pitch: number } = { yaw: 0, pitch: 0 };
   /** Fades the car sound of the arrival out, while it plays. */
   let carFade: (() => void) | undefined;
   /**
@@ -1225,10 +1228,10 @@ function start(): void {
     if (menu.open && menu.mode === "pause" && menuButton) enter();
     else if (!menu.open && !front.open && !lobby.open && menuButton) pause();
 
-    // The films move the camera. In a headset, that makes people sick.
+    // The films move the camera. In a headset, that makes people sick. A moment can have quiet views for it (`headset`).
     if (headset) {
       skipArrival();
-      skipMoment();
+      if (!moments.forHeadset) skipMoment();
     }
     const worn = headset?.read(look);
     if (worn) look = worn.look;
@@ -1324,11 +1327,22 @@ function start(): void {
     if (session.prediction()) others = session.others(now(), fraction);
     const eye = eyePosition({ ...feet, y: stairView.update(feet.y, current.onGround, seconds), crouch: current.crouch });
     const covered = menu.open || front.open || loadingScreen.visible || resumeHint.hidden !== true || !view.levelShown;
-    const moment = moments.update(covered ? 0 : seconds, { eye, yaw: look.yaw, pitch: look.pitch });
+    const still = headset ? moments.updateStill(covered ? 0 : seconds) : undefined;
+    if (still && still.index !== stillShown) {
+      if (stillShown < 0) lookBefore = look;
+      if (still.still) look = { yaw: (still.still.yaw * Math.PI) / 180, pitch: 0 };
+    }
+    stillShown = still?.index ?? -1;
+    if (still?.ended) [look, stillShown] = [lookBefore, -1];
+    if (still?.rumble && settings.rumble) headset?.shake(still.rumble);
+    const moment = still ? undefined : moments.update(covered ? 0 : seconds, { eye, yaw: look.yaw, pitch: look.pitch });
     if (moment) view.weapon.root.visible = false;
     if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
     if (headset) {
-      headset.place(reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye, eyeHeight() - eyeHeight(current.crouch));
+      const place = still?.ended ? undefined : still?.still?.place;
+      if (place) view.weapon.root.visible = false;
+      headset.dim(still?.ended ? 0 : (still?.dark ?? 0), place !== undefined);
+      headset.place(place ?? (reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye), place ? 0 : eyeHeight() - eyeHeight(current.crouch));
       headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
     } else if (moment) {
       view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
@@ -1431,7 +1445,7 @@ function start(): void {
     );
     if (!lobby.open) hud.update(current, match, seconds, level.id);
     followVersus(versus, current, seconds);
-    headset?.show(playing || ending() === "plays" ? hud.shown(current) : undefined, current.character, seconds);
+    headset?.show(playing || ending() === "plays" || still ? hud.shown(current) : undefined, current.character, seconds);
     // The comic screens cover the whole view. The level behind them loads and warms up, but it is not drawn:
     // the menus stay smooth, and a phone saves power.
     if (inGame) view.render();

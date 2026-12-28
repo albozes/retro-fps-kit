@@ -856,7 +856,8 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
   function hurt(attacker: PlayerState, victim: PlayerState, zone: HitZone, full: number, point: Vec3, by: HitSource): number {
     const seat = seats.get(victim.id)!;
     const { neverDies, takesDamage = 1 } = seat.staging ?? {};
-    if (truce || tick < (protectedUntil.get(victim.id) ?? 0)) return 0;
+    // After the win, the end of the mission plays. Nobody falls in it.
+    if (truce || (won && !seat.bot) || tick < (protectedUntil.get(victim.id) ?? 0)) return 0;
     if (options.versus?.oneHit) full = victim.health;
     const damage = neverDies ? Math.min(full * takesDamage, Math.max(0, victim.health - 1)) : full * takesDamage;
     victim.health -= damage;

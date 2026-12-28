@@ -25,7 +25,19 @@ export interface MomentKey {
   readonly shake?: number;
 }
 
+/** One quiet view of a moment in a headset. A camera that moves by itself makes people sick, so the picture goes to black, and the next view stands still. */
+export interface Still {
+  readonly seconds: number;
+  readonly place: readonly [number, number, number];
+  /** Degrees, as in a key. The head turns freely from there. */
+  readonly yaw: number;
+  /** The controllers shake this much, 0 to 1. It starts with the sound of the moment. */
+  readonly rumble?: number;
+}
+
 export interface Moment {
+  /** The same moment in a headset. Without it, a headset skips the moment. */
+  readonly headset?: readonly Still[];
   /** `start`: a mission starts. `won`: the mission is won. `object:<id>`: the player finished this object. Without it, only a module starts it. */
   readonly on?: string;
   /** Only in this level. */
@@ -44,6 +56,32 @@ export interface EyePose {
   readonly pitch: number;
   readonly roll: number;
   readonly eyes: number;
+}
+
+/** What a headset shows of a moment. `index` -1: still the view of the player, on the way to black. */
+export interface StillPose {
+  readonly index: number;
+  readonly still: Still | undefined;
+  /** 0: the full picture. 1: black. */
+  readonly dark: number;
+  /** The controllers shake now, 0 to 1. */
+  readonly rumble?: number;
+  readonly ended: boolean;
+}
+
+/** The way to black, and the way back, in seconds. */
+const FADE_SECONDS = 0.6;
+
+/** The view of a headset at a time. It starts with the way to black, and it ends black. */
+export function stillPose(stills: readonly Still[], seconds: number): StillPose {
+  let from = FADE_SECONDS;
+  if (seconds < from) return { index: -1, still: undefined, dark: Math.max(0, seconds / from), ended: false };
+  for (const [index, still] of stills.entries()) {
+    const at = seconds - from;
+    if (at < still.seconds) return { index, still, dark: Math.max(0, 1 - at / FADE_SECONDS, 1 - (still.seconds - at) / FADE_SECONDS), ended: false };
+    from += still.seconds;
+  }
+  return { index: stills.length - 1, still: stills.at(-1), dark: 1, ended: true };
 }
 
 export const moments = data.moments as unknown as Readonly<Record<string, Moment>>;
@@ -82,8 +120,10 @@ export function momentPose({ keys }: Moment, seconds: number, own: { readonly ey
 }
 
 /** The seconds of the moment after the win of a level. 0 without one. The end screen waits for it. */
-export function winSeconds(level: string): number {
-  return Object.values(moments).find((moment) => moment.on === "won" && (moment.level ?? level) === level)?.keys.at(-1)?.at ?? 0;
+export function winSeconds(level: string, worn = false): number {
+  const moment = Object.values(moments).find(({ on, level: only }) => on === "won" && (only ?? level) === level);
+  if (worn) return moment?.headset?.reduce((sum, { seconds }) => sum + seconds, FADE_SECONDS) ?? 0;
+  return moment?.keys.at(-1)?.at ?? 0;
 }
 
 /** The moment that plays now. */
@@ -156,6 +196,23 @@ export class Moments {
   clear(): void {
     this.name = undefined;
     this.show(1);
+  }
+
+  /** The moment has views for a headset. Without them, a headset skips it. */
+  get forHeadset(): boolean {
+    return this.name !== undefined && moments[this.name]!.headset !== undefined;
+  }
+
+  /** One frame in a headset. A moment of the win stays black until the end screen. */
+  updateStill(seconds: number): StillPose | undefined {
+    const stills = this.name === undefined ? undefined : moments[this.name]!.headset;
+    if (!stills) return undefined;
+    this.seconds += seconds;
+    this.sound();
+    const pose = stillPose(stills, this.seconds);
+    if (!pose.ended || moments[this.name!]!.on === "won") return { ...pose, ended: false, ...(pose.still?.rumble && this.sounded ? { rumble: pose.still.rumble } : {}) };
+    this.clear();
+    return pose;
   }
 
   /** One frame. `seconds`: 0 holds it. `ended`: the player has the control again, with this look. A moment of the win keeps its last picture. */

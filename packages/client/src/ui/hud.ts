@@ -1,7 +1,7 @@
 import { padButtonName } from "../input/padNames.ts";
 import type { PadKind } from "../input/padNames.ts";
 import { showButtonName } from "./padHints.ts";
-import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon, reserveOf, supplyToUse } from "@kit/sim";
+import { DEFAULT_CHARACTER, characterIds, getCharacter, getWeapon, pickups, reserveOf, supplyToUse } from "@kit/sim";
 import type { HitZone, PlayerState } from "@kit/sim";
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import mission from "@game/data/view/mission.json" with { type: "json" };
@@ -60,8 +60,14 @@ export interface HudShown {
   readonly nextTool: string;
   readonly ammo: { readonly text: string; readonly low: boolean } | undefined;
   readonly supplies: string;
+  /** The items that give health back: how many the player keeps, and how many fit. Undefined: the game has none. */
+  readonly kits: { readonly count: number; readonly most: number } | undefined;
+  /** The name of the item that the heal button uses now. Empty: nothing to use, or no wound. */
+  readonly remedy: string;
   readonly timer: string;
   readonly goal: string;
+  /** The goal line tells the win. */
+  readonly won: boolean;
   readonly notice: string;
   readonly speech: string;
   /** `action`: the button that does it. Without it, the text is only a note. */
@@ -215,6 +221,8 @@ export class Hud {
   shown(player: PlayerState): HudShown {
     const text = (id: string) => byId(id).textContent ?? "";
     const tools = player.tools ?? [];
+    const carried = Object.entries(pickups.restore?.items ?? {}).filter(([, { carry }]) => carry);
+    const remedy = supplyToUse(player);
     const next = tools[(tools.findIndex(({ weapon }) => weapon === player.weapon) + 1) % tools.length];
     return {
       health: player.alive ? Math.min(1, Math.max(0, player.health / getCharacter(player.character).health)) : 0,
@@ -222,8 +230,11 @@ export class Hud {
       nextTool: next && tools.length > 1 ? getWeapon(next.weapon).displayName : "",
       ammo: this.ammoBox.hidden ? undefined : { text: `${text("ammo")} ${text("ammo-size")}`, low: this.ammoBox.dataset.low === "true" },
       supplies: this.supplies.hidden ? "" : text("supplies-text"),
+      kits: carried.length === 0 ? undefined : { count: carried.reduce((sum, [id]) => sum + (player.supplies?.[id] ?? 0), 0), most: carried.reduce((sum, [, { carry }]) => sum + carry!, 0) },
+      remedy: remedy === undefined ? "" : (restoreLook(remedy).name ?? remedy),
       timer: this.timer.hidden ? "" : text("timer"),
       goal: this.objective.hidden ? "" : text("objective"),
+      won: this.goal?.won === true,
       notice: text("notice"),
       speech: byId("speech").hidden ? "" : [text("speech-name"), text("speech-text")].filter(Boolean).join(": "),
       prompt: this.usePrompt.hidden ? undefined : { text: text("use-text"), ...(this.action && { action: this.action }), ...(this.part === undefined ? {} : { part: this.part }) },
