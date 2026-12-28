@@ -42,10 +42,6 @@ export interface HeadsetHandlers {
 
 type Side = "left" | "right";
 
-export async function headsetReady(): Promise<boolean> {
-  return (await navigator.xr?.isSessionSupported("immersive-vr").catch(() => false)) ?? false;
-}
-
 export class Headset {
   private readonly rig = new Rig(data.leashMeters);
   /** Three.js puts the two eyes at this camera. It stands in the room, and the room stands in the world. */

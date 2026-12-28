@@ -19,6 +19,7 @@ import { createJumpWatch, createVoiceLines } from "./audio/voiceLines.ts";
 import type { HeroLine, Speaker, Voice } from "./audio/voiceLines.ts";
 import game from "@game/data/game.json" with { type: "json" };
 import type { Headset } from "./vr/headset.ts";
+import { headsetReady } from "./vr/headsetReady.ts";
 import vrData from "./data/vr.json" with { type: "json" };
 import acoustics from "./data/acoustics.json" with { type: "json" };
 import cast from "@game/data/view/cast.json" with { type: "json" };
@@ -1503,8 +1504,11 @@ function start(): void {
   /** The menu of the headset itself stopped the game. The game goes on after it. */
   let systemPause = false;
   if ((game as { readonly vr?: boolean }).vr === true || params.has("vr")) {
-    void import("./vr/headset.ts").then(async ({ Headset, headsetReady }) => {
-      vrReady = await headsetReady();
+    // A device without a headset never loads the code of it.
+    void headsetReady().then(async (ready) => {
+      if (!ready) return;
+      const { Headset } = await import("./vr/headset.ts");
+      vrReady = true;
       // The press starts the headset. It is not also the click that locks the mouse.
       vrButton.addEventListener("pointerdown", (event) => event.stopPropagation());
       vrButton.addEventListener("click", async () => {
