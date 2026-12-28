@@ -155,7 +155,7 @@ export function assetPlugin(): Plugin {
         if (!origin.some((path) => settings.packFolders.some((part) => path.includes(part)))) continue;
         // A name that tells nothing about the content.
         const newName = `${file.fileName.slice(0, file.fileName.lastIndexOf("/") + 1)}${sha(basename(file.fileName)).slice(0, 20)}${PACK_EXTENSION}`;
-        const music = origin.some((path) => path.includes(settings.music.folder) && path.endsWith(".mp3"));
+        const music = origin.some((path) => path.endsWith(".mp3") && settings.music.folders.some((part) => path.includes(part)));
         const packed = await packedContent(source, file.fileName, newName, music, file.fileName.endsWith(".glb") ? ktx2For(origin) : undefined);
         renamed.set(file.fileName, newName);
         report.names[basename(newName)] = origin[0]!;
