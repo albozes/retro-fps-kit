@@ -61,26 +61,19 @@ export class GoalEnding implements PlayPart {
     return score;
   }
 
-  private copyPicture(): HTMLCanvasElement {
-    const { canvas } = this.game.view;
-    const photo = document.createElement("canvas");
-    [photo.width, photo.height] = [canvas.width, canvas.height];
-    photo.getContext("2d")!.drawImage(canvas, 0, 0);
-    return photo;
-  }
-
   afterRender({ level, seconds, own }: PlayFrame): void {
     if (this.beaten !== undefined) {
       const score = this.scoreOf(this.beaten, level, own);
       // Of two equal ones, the later one: a mission gets more exciting toward its end.
-      if (score > 0 && score >= (this.action?.score ?? 0)) this.action = { photo: this.copyPicture(), score };
+      if (score > 0 && score >= (this.action?.score ?? 0)) this.action = { photo: this.game.view.copyPicture(), score };
       this.beaten = undefined;
     }
     if (this.frozen || !level.goals || !this.game.won() || missionIdOf(level.id) === undefined) return;
     this.seconds ??= (this.game.say("win"), this.game.music.scene("complete"), 0);
     this.seconds += seconds;
-    if (this.seconds < Math.max(data.endSeconds, winSeconds(level.id))) return;
+    // A headset shows no camera moment, so there is nothing to wait for.
+    if (this.seconds < Math.max(data.endSeconds, this.game.view.worn ? 0 : winSeconds(level.id))) return;
     this.frozen = true;
-    this.game.finish({ photo: this.action?.photo ?? this.copyPicture() });
+    this.game.finish({ photo: this.action?.photo ?? this.game.view.copyPicture() });
   }
 }

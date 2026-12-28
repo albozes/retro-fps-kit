@@ -103,7 +103,7 @@ export class WeaponView {
   private model: Object3D | undefined;
   private muzzlePoint: Object3D;
   private kick = 0;
-  /** The weapon hangs in the hand of a headset (vr/headset.ts), not in front of the camera. It has no arms there. */
+  /** The weapon hangs in the hand of a headset (vr/headset.ts), not in front of the camera. Only the hand holds it there. */
   inHand = false;
   /** The barrel is this far above the grip of the weapon, in meters. A tool has none. */
   barrelHeight = GRIP.y * -1;
@@ -210,7 +210,7 @@ export class WeaponView {
 
   /** In the hand, the grip of the weapon is the origin, and the barrel points forward. */
   private placeInHand(): void {
-    if (this.arms) this.arms.root.visible = !this.inHand;
+    if (this.arms) this.arms.handOnly = this.inHand;
     if (!this.inHand) {
       if (this.wasInHand) {
         this.root.position.set(0, 0, 0);
@@ -279,7 +279,7 @@ export class WeaponView {
     const kick = (DEBUG.phase === "kick" ? 1 : this.kick ** 2) * Number(scales[player.weapon] ?? 1);
     const swing = this.melee.update(player.weapon, seconds);
     this.viewTurn = swing?.view ?? [0, 0, 0];
-    this.root.visible = player.alive && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined);
+    this.root.visible = player.alive && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined || this.inHand);
     this.gun.position.set(
       HOME.x + Math.sin(this.walk) * 0.0016 * speed,
       HOME.y + Math.abs(Math.cos(this.walk)) * 0.0018 * speed - reload * 0.22,

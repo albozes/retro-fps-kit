@@ -183,7 +183,7 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 
 ## VR
 
-The kit can show each game in a headset with a browser (made for the Quest 3, so far tested only with an emulator). It sleeps until the game wakes it up. This is an early version: single player, no HUD and no menus in the headset, no arms, and the films of the engine are skipped.
+The kit can show each game in a headset with a browser (made for the Quest 3, so far tested only with an emulator). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player, the menus and the end screen are on the page, own HUD elements of a module do not show, and the films of the engine are skipped.
 
 1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" in a running level.
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.

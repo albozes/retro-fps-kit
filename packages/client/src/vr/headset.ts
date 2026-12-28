@@ -11,6 +11,10 @@ import type { Look } from "../input/aimAssist.ts";
 import type { RumbleEffect } from "../input/rumble.ts";
 import { cleanStick } from "../input/stick.ts";
 import type { GameView } from "../view/gameView.ts";
+import type { HudShown } from "../ui/hud.ts";
+import look from "@game/data/view/look.json" with { type: "json" };
+import { HudPanels } from "./hudPanels.ts";
+import { LeftHand } from "./leftHand.ts";
 import { Rig, anglesOf } from "./rig.ts";
 import type { Place } from "./rig.ts";
 
@@ -40,7 +44,7 @@ export async function headsetReady(): Promise<boolean> {
 export class Headset {
   private readonly rig = new Rig(data.leashMeters);
   /** Three.js puts the two eyes at this camera. It stands in the room, and the room stands in the world. */
-  private readonly eyes = new PerspectiveCamera(80, 1, 0.05, data.far);
+  private readonly eyes = new PerspectiveCamera(80, 1, 0.05, 100);
   private readonly room = new Group();
   /** The right hand in the world. The weapon hangs in it. */
   private readonly palm = new Group();
@@ -50,6 +54,10 @@ export class Headset {
   private readonly view: GameView;
   private head: Place | undefined;
   private right: Place | undefined;
+  private left: Place | undefined;
+  private leftHand: LeftHand | undefined;
+  private readonly panels = new HudPanels();
+  private hit = false;
   private started = false;
   private given: number | undefined;
   private turnReady = true;
@@ -87,6 +95,8 @@ export class Headset {
     view.weapon.inHand = true;
     view.add(this.palm);
     view.add(this.dot);
+    view.add(this.panels.root);
+    view.headsetOnly = this.panels.root;
     space.addEventListener("reset", () => (this.started = false));
     session.addEventListener("visibilitychange", () => (session.visibilityState === "visible" ? handlers.onResume() : handlers.onPause()));
     session.addEventListener("end", () => {
@@ -94,6 +104,9 @@ export class Headset {
       view.camera.add(view.weapon.root);
       this.palm.removeFromParent();
       this.dot.removeFromParent();
+      view.headsetOnly = undefined;
+      this.panels.dispose();
+      this.leftHand?.dispose();
       view.leaveHeadset();
       handlers.onEnd();
     });
@@ -109,6 +122,8 @@ export class Headset {
     const frame = this.view.headsetFrame();
     const pose = frame?.getViewerPose(this.space);
     if (pose) this.head = placeOf(pose.transform);
+    this.times.push(performance.now());
+    if (this.times.length > 600) this.times.shift();
     const { head } = this;
     if (!head) return { actions: NOTHING, look, hand: undefined, tool: { steps: 0 } };
     if (!this.started) {
@@ -139,12 +154,8 @@ export class Headset {
     this.runOn = (this.runOn || held.run) && (move.x !== 0 || move.y !== 0);
     if (this.runOn || held.jump) this.crouchOn = false;
 
-    this.right = undefined;
-    if (frame && right?.gripSpace) {
-      const [grip, ray] = [frame.getPose(right.gripSpace, this.space), frame.getPose(right.targetRaySpace, this.space)];
-      // The place of the palm, and the direction in which the controller points.
-      if (grip && ray) this.right = { position: placeOf(grip.transform).position, turn: placeOf(ray.transform).turn };
-    }
+    this.right = frame && this.palmOf(frame, right);
+    this.left = frame && this.palmOf(frame, left);
     const view = anglesOf(this.rig.turned(head.turn));
     this.given = view.yaw;
     return {
@@ -153,6 +164,33 @@ export class Headset {
       hand: this.right && this.rig.hand(this.right, this.lift, this.view.weapon.barrelHeight, HAND_REACH),
       tool: { steps },
     };
+  }
+
+  /** The place of the palm, and the direction in which the controller points. */
+  private palmOf(frame: XRFrame, source: XRInputSource | undefined): Place | undefined {
+    if (!source?.gripSpace) return undefined;
+    const [grip, ray] = [frame.getPose(source.gripSpace, this.space), frame.getPose(source.targetRaySpace, this.space)];
+    return grip && ray ? { position: placeOf(grip.transform).position, turn: placeOf(ray.transform).turn } : undefined;
+  }
+
+  /** The HUD and the left hand. `shown` is undefined while the game does not play. */
+  show(shown: HudShown | undefined, character: string, seconds: number): void {
+    this.panels.root.visible = shown !== undefined;
+    this.hit = shown?.hit === true;
+    if (this.leftHand?.character !== character) {
+      const model = this.view.handModel(character);
+      if (model) {
+        this.leftHand?.dispose();
+        this.leftHand = new LeftHand(model, character, look.firstPerson.handScale);
+        this.view.add(this.leftHand.root);
+      }
+    }
+    const palm = this.left?.position.clone().applyMatrix4(this.rig.matrix);
+    if (this.leftHand) {
+      this.leftHand.root.visible = palm !== undefined && shown !== undefined;
+      if (palm) this.leftHand.place(palm, this.rig.turned(this.left!.turn));
+    }
+    if (shown) this.panels.update(shown, seconds, this.view.camera, palm);
   }
 
   /** Puts the player at the eye of the game. `crouched`: how far the crouch of the game lowers the eye, in meters. `eye` has it already. */
@@ -174,7 +212,7 @@ export class Headset {
     this.dot.visible = point !== undefined;
     if (!point) return;
     this.dot.position.copy(point);
-    this.dot.scale.setScalar(data.dot.share * Math.max(0.5, point.distanceTo(this.view.camera.position)));
+    this.dot.scale.setScalar((this.hit ? data.hitScale : 1) * data.dot.share * Math.max(0.5, point.distanceTo(this.view.camera.position)));
   }
 
   rumble(effect: RumbleEffect): void {
@@ -182,10 +220,20 @@ export class Headset {
     motor?.pulse?.(Math.min(1, Math.max(effect.strong, effect.weak)), effect.seconds * 1000).catch((error: unknown) => console.warn("The controller did not rumble.", error));
   }
 
+  /** The times of the last 600 pictures, in milliseconds. */
+  private readonly times: number[] = [];
+
+  /** The speed of the last pictures: per second, and the share that came late (more than 1.5 times the normal time). */
+  private speed(): object {
+    const steps = this.times.slice(1).map((time, i) => time - this.times[i]!).sort((a, b) => a - b);
+    const middle = steps[steps.length >> 1] ?? 0;
+    return { perSecond: Math.round((1000 * steps.length) / Math.max(1, steps.reduce((sum, step) => sum + step, 0))), late: steps.filter((step) => step > middle * 1.5).length / Math.max(1, steps.length), wanted: this.session.frameRate };
+  }
+
   /** The state for the tests. */
   probe(): object {
     const at = new Vector3();
-    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far };
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, speed: this.speed(), leftHand: this.leftHand?.root.visible === true };
   }
 
   private source(side: Side): XRInputSource | undefined {

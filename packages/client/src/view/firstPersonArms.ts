@@ -18,6 +18,9 @@ export type { FingerTurn };
 
 /** The arm bones. A triangle shows in first person only when each of its corners follows one of these bones most. */
 const ARM_BONE = /^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_/;
+/** The hand and the forearm, for a headset: the real shoulder is not where the model has it. */
+const RIGHT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
+export const LEFT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?l$/;
 const RIGHT_ARM_BONE = /^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
 
 
@@ -76,7 +79,7 @@ const scale = new Vector3();
 const ONE = new Vector3(1, 1, 1);
 
 /** A copy of the geometry with only the triangles of the bones that `bones` accepts. */
-function armTriangles(mesh: SkinnedMesh, accept: RegExp): BufferGeometry {
+export function armTriangles(mesh: SkinnedMesh, accept: RegExp): BufferGeometry {
   const geometry = mesh.geometry.clone();
   const indices = mesh.geometry.getIndex();
   const joints = geometry.getAttribute("skinIndex");
@@ -127,8 +130,27 @@ export class FirstPersonArms {
   /** The body position in camera space without a shift. */
   private readonly home = new Vector3();
   /** Each skinned mesh with its geometry for both arms and for the right arm only. */
-  private readonly meshes: { mesh: SkinnedMesh; both: BufferGeometry; right: BufferGeometry }[] = [];
+  private readonly meshes: { mesh: SkinnedMesh; both: BufferGeometry; right: BufferGeometry; hand?: BufferGeometry }[] = [];
   private bothHands = true;
+  /** Only the right hand and its forearm show (a headset). */
+  set handOnly(only: boolean) {
+    if (only === this.onlyHand) return;
+    this.onlyHand = only;
+    this.chooseShape();
+  }
+  private onlyHand = false;
+
+  private chooseShape(): void {
+    for (const entry of this.meshes) {
+      if (this.onlyHand && !entry.hand) {
+        // The index of the full geometry is gone from the mesh, but the right arm holds all triangles of the hand.
+        entry.mesh.geometry = entry.right;
+        entry.hand = armTriangles(entry.mesh, RIGHT_HAND_BONE);
+        this.disposables.push(entry.hand);
+      }
+      entry.mesh.geometry = this.onlyHand ? entry.hand! : this.bothHands ? entry.both : entry.right;
+    }
+  }
   private modelToSocket = weaponToSocket();
   /** The wrist data of each hand. The rest turn is the local turn of the hand in the rest pose of the rig. */
   private readonly elbowDown = { direction: new Vector3(), weight: ELBOW_DOWN_WEIGHT };
@@ -204,7 +226,7 @@ export class FirstPersonArms {
     this.root.rotation.y = -stance.bodyTurn;
     if (stance.bothHands !== this.bothHands) {
       this.bothHands = stance.bothHands;
-      for (const { mesh, both, right } of this.meshes) mesh.geometry = stance.bothHands ? both : right;
+      this.chooseShape();
     }
     for (const { bone, turn: clipTurn } of this.pose) bone.quaternion.copy(clipTurn);
     weapon.updateWorldMatrix(true, false);
@@ -224,7 +246,7 @@ export class FirstPersonArms {
     solveArm(this.right, position, turn, tuning.gun.twistShare, reach, this.wrist.r);
     turnFingers(this.body, this.socket, stance.triggerFinger);
     turnFingers(this.body, this.socket, stance.fingers, "_r");
-    if (!stance.bothHands) return;
+    if (!stance.bothHands || this.onlyHand) return;
 
     socketWorld.decompose(position, turn, scale);
     turn.multiply(stance.leftTurn);

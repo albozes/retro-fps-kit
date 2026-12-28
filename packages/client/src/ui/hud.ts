@@ -52,6 +52,28 @@ export interface Special {
   readonly charge: number;
 }
 
+/** What the HUD shows now, for a headset: it has no page (vr/hudPanels.ts). Shares are 0 to 1. */
+export interface HudShown {
+  readonly health: number;
+  readonly tool: string;
+  readonly ammo: { readonly text: string; readonly low: boolean } | undefined;
+  readonly supplies: string;
+  readonly timer: string;
+  readonly goal: string;
+  readonly notice: string;
+  readonly speech: string;
+  /** `action`: the button that does it. Without it, the text is only a note. */
+  readonly prompt: { readonly text: string; readonly action?: "interact" | "melee"; readonly part?: number } | undefined;
+  readonly map: HTMLCanvasElement | undefined;
+  readonly hit: boolean;
+  readonly wounded: number;
+  readonly damage: number;
+  /** The angle to the last shooter, clockwise from ahead, in radians. */
+  readonly direction: number;
+  readonly directionShare: number;
+  readonly flash: number;
+}
+
 /** Shows the player values during play. The elements are in index.html. */
 export class Hud {
   private readonly root = byId("hud");
@@ -99,6 +121,9 @@ export class Hud {
   private damageTime = 0;
   private directionTime = 0;
   private rosterKey = "";
+  private bearing = 0;
+  private action: "interact" | "melee" | undefined;
+  private part: number | undefined;
 
   /** The HUD theme of the adventure: paper, ink and accent of the map. */
   set theme(theme: string) {
@@ -114,6 +139,7 @@ export class Hud {
   hurt(bearing?: number): void {
     this.damageTime = feedback.damageFlashSeconds;
     if (bearing === undefined) return;
+    this.bearing = bearing;
     this.damageDirection.style.setProperty("--angle", `${bearing}rad`);
     this.directionTime = feedback.damageDirectionSeconds;
   }
@@ -127,6 +153,8 @@ export class Hud {
     const text = strike ?? offer ?? note;
     // The share of a work that is done, for a game that draws a bar (`#use-prompt[data-part]`).
     const share = strike === undefined ? part : undefined;
+    this.part = share;
+    this.action = strike !== undefined ? "melee" : offer !== undefined ? "interact" : undefined;
     this.usePrompt.toggleAttribute("data-part", share !== undefined);
     this.usePrompt.style.setProperty("--part", String(share ?? 0));
     this.usePrompt.hidden = text === undefined;
@@ -179,6 +207,29 @@ export class Hud {
   message(text: string, seconds: number): void {
     this.messageText = text;
     this.messageTime = seconds;
+  }
+
+  /** What a headset shows of the last `update`. */
+  shown(player: PlayerState): HudShown {
+    const text = (id: string) => byId(id).textContent ?? "";
+    return {
+      health: player.alive ? Math.min(1, Math.max(0, player.health / getCharacter(player.character).health)) : 0,
+      tool: getWeapon(player.weapon).displayName,
+      ammo: this.ammoBox.hidden ? undefined : { text: `${text("ammo")} ${text("ammo-size")}`, low: this.ammoBox.dataset.low === "true" },
+      supplies: this.supplies.hidden ? "" : text("supplies-text"),
+      timer: this.timer.hidden ? "" : text("timer"),
+      goal: this.objective.hidden ? "" : text("objective"),
+      notice: text("notice"),
+      speech: byId("speech").hidden ? "" : [text("speech-name"), text("speech-text")].filter(Boolean).join(": "),
+      prompt: this.usePrompt.hidden ? undefined : { text: text("use-text"), ...(this.action && { action: this.action }), ...(this.part === undefined ? {} : { part: this.part }) },
+      map: byId("guard-finder").hidden ? undefined : byId<HTMLCanvasElement>("mini-map"),
+      hit: this.markerTime > 0,
+      wounded: Number(this.wounded.style.opacity),
+      damage: Number(this.damage.style.opacity),
+      direction: this.bearing,
+      directionShare: Math.min(1, (2 * this.directionTime) / feedback.damageDirectionSeconds),
+      flash: this.flashTime / mission.flashSeconds,
+    };
   }
 
   /** True when no message shows, so a friend can speak. */

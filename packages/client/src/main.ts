@@ -1431,6 +1431,7 @@ function start(): void {
     );
     if (!lobby.open) hud.update(current, match, seconds, level.id);
     followVersus(versus, current, seconds);
+    headset?.show(playing || ending() === "plays" ? hud.shown(current) : undefined, current.character, seconds);
     // The comic screens cover the whole view. The level behind them loads and warms up, but it is not drawn:
     // the menus stay smooth, and a phone saves power.
     if (inGame) view.render();
@@ -1541,6 +1542,7 @@ function start(): void {
         music: music.state(),
         sfx: sfx.state(),
         level: view.shownLevel(),
+        objects: session?.objects(),
         headset: headset?.probe(),
         cast: picker.castState(),
         choice: front.choice,

@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, Fog, Frustum, HemisphereLight, Matrix4, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from "three";
+import { Color, DirectionalLight, Fog, Frustum, HemisphereLight, Matrix4, PerspectiveCamera, Scene, Sphere, Vector3, Vector4, WebGLRenderer } from "three";
 import type { Object3D, PointLight } from "three";
 import { DEFAULT_CHARACTER, getCharacter, getWeapon, hash01 } from "@kit/sim";
 import type { Level, ObjectState, RemotePlayer, Vec3 } from "@kit/sim";
@@ -59,6 +59,9 @@ const SHADOW_AREA_MARGIN = 2;
 const SUN_CLEARANCE = 30;
 /** The shadow map stays as it is while the camera is farther than this from the border of the shadow area. Meters. */
 const SHADOW_REST_METERS = 60;
+
+/** Meters. All parts of the sky are nearer. */
+const SKY_FAR = 1000;
 
 /** The complete 3D picture. It reads game state and never changes it. */
 export class GameView {
@@ -198,6 +201,49 @@ export class GameView {
     this.applyPicture();
   }
   private inHeadset = false;
+  /** Things that only the headset shows, for example its HUD. A picture for the page has none of them. */
+  headsetOnly: Object3D | undefined;
+
+  /** The player wears a headset now. */
+  get worn(): boolean {
+    return this.inHeadset;
+  }
+
+  /** The last picture as a copy. The canvas of the page is empty in a headset, so this draws it there once. */
+  copyPicture(): HTMLCanvasElement {
+    if (this.inHeadset) this.renderFlat();
+    const { canvas } = this;
+    const copy = document.createElement("canvas");
+    [copy.width, copy.height] = [canvas.width, canvas.height];
+    copy.getContext("2d")!.drawImage(canvas, 0, 0);
+    return copy;
+  }
+
+  /** Draws the view of the camera on the canvas of the page, not in the headset. */
+  private renderFlat(): void {
+    const { renderer, camera, headsetOnly } = this;
+    const target = renderer.getRenderTarget();
+    const shown = headsetOnly?.visible;
+    if (headsetOnly) headsetOnly.visible = false;
+    renderer.xr.enabled = false;
+    const viewport = renderer.getViewport(new Vector4());
+    renderer.setViewport(0, 0, this.canvas.width, this.canvas.height);
+    renderer.setRenderTarget(null);
+    camera.zoom = 1;
+    camera.fov = look.verticalFieldOfView;
+    camera.aspect = this.canvas.width / this.canvas.height;
+    camera.updateProjectionMatrix();
+    this.render();
+    renderer.setViewport(viewport);
+    renderer.setRenderTarget(target);
+    renderer.xr.enabled = true;
+    if (headsetOnly) headsetOnly.visible = shown!;
+  }
+
+  /** The model of a character for the hands in a headset. Undefined while it loads. */
+  handModel(character: string): Model | undefined {
+    return this.characterModel(character);
+  }
 
   headsetFrame(): XRFrame | undefined {
     return this.renderer.xr.getFrame() ?? undefined;
@@ -205,6 +251,7 @@ export class GameView {
 
   /** Puts the two eyes at `eyes`, and the camera of the game between them. The rest of the game reads the place from the camera. */
   placeHeadset(eyes: PerspectiveCamera): void {
+    eyes.far = this.camera.far;
     this.renderer.xr.updateCamera(eyes);
     eyes.matrixWorld.decompose(this.camera.position, this.camera.quaternion, this.camera.scale);
     this.camera.projectionMatrix.copy(eyes.projectionMatrix);
@@ -724,7 +771,8 @@ export class GameView {
   photo(aspect: number, zoom = 1): HTMLCanvasElement {
     const shown = this.weapon.root.visible;
     this.weapon.root.visible = false;
-    this.render();
+    if (this.inHeadset) this.renderFlat();
+    else this.render();
     const source = this.renderer.domElement;
     const width = Math.round(Math.min(source.width, source.height * aspect) / zoom);
     const height = Math.round(width / aspect);
@@ -736,11 +784,26 @@ export class GameView {
     return photo;
   }
 
+  /** The sky is farther than the level. The eyes of a headset have one far plane, so it moves only for the sky. */
+  private renderFarSky(): void {
+    const eyes = this.renderer.xr.getCamera();
+    const all = [eyes, ...eyes.cameras];
+    const saved = all.map(({ projectionMatrix }) => projectionMatrix.clone());
+    const { near } = this.camera;
+    for (const { projectionMatrix: { elements } } of all) {
+      elements[10] = -(SKY_FAR + near) / (SKY_FAR - near);
+      elements[14] = (-2 * SKY_FAR * near) / (SKY_FAR - near);
+    }
+    this.sky.render(this.renderer, this.camera);
+    all.forEach(({ projectionMatrix }, index) => projectionMatrix.copy(saved[index]!));
+  }
+
   render(): void {
     const { renderer } = this;
     renderer.autoClear = false;
     renderer.clear();
-    this.sky.render(renderer, this.camera);
+    if (renderer.xr.enabled) this.renderFarSky();
+    else this.sky.render(renderer, this.camera);
     renderer.clearDepth();
     this.lights.update(this.camera);
     renderer.render(this.scene, this.camera);
