@@ -280,7 +280,7 @@ export class Music {
     const began = performance.now();
     // The decoded buffer plays while the search runs. A playing buffer gives its sample arrays to the audio
     // engine (Firefox empties the arrays of getChannelData), so this code only copies with copyFromChannel.
-    const loop = await this.findLoop(monoOf(decoded), decoded.sampleRate, manualLoops[track.name]);
+    const loop = await this.findLoop(channelsOf(decoded), decoded.sampleRate, manualLoops[track.name]);
     const buffer = this.context.createBuffer(decoded.numberOfChannels, loop.end, decoded.sampleRate);
     const channels = Array.from({ length: decoded.numberOfChannels }, (_, c) => {
       const channel = buffer.getChannelData(c);
@@ -293,12 +293,12 @@ export class Music {
     return { buffer, loopStart: loop.start / decoded.sampleRate, loop };
   }
 
-  private findLoop(mono: Float32Array, sampleRate: number, manual?: LoopRequest["manual"]): Promise<LoopPoints> {
+  private findLoop(channels: Float32Array<ArrayBuffer>[], sampleRate: number, manual?: LoopRequest["manual"]): Promise<LoopPoints> {
     const id = ++this.nextId;
-    const request: LoopRequest = { id, mono, sampleRate, settings: musicData.loop, manual };
+    const request: LoopRequest = { id, channels, sampleRate, settings: musicData.loop, manual };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.worker.postMessage(request, [mono.buffer]);
+      this.worker.postMessage(request, channels.map(({ buffer }) => buffer));
     });
   }
 
@@ -375,15 +375,13 @@ export class Music {
   }
 }
 
-/** The mean of all channels, as a new array that the worker can take over. */
-function monoOf(buffer: AudioBuffer): Float32Array {
-  const mono = new Float32Array(buffer.length);
-  const channel = new Float32Array(buffer.length);
-  for (let c = 0; c < buffer.numberOfChannels; c += 1) {
-    buffer.copyFromChannel(channel, c);
-    for (let i = 0; i < mono.length; i += 1) mono[i]! += channel[i]! / buffer.numberOfChannels;
-  }
-  return mono;
+/** A copy of all channels that the worker can take over. */
+function channelsOf(buffer: AudioBuffer): Float32Array<ArrayBuffer>[] {
+  return Array.from({ length: buffer.numberOfChannels }, (_, index) => {
+    const channel = new Float32Array(buffer.length);
+    buffer.copyFromChannel(channel, index);
+    return channel;
+  });
 }
 
 function message(error: unknown): string {

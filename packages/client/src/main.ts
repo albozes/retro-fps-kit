@@ -349,6 +349,9 @@ function start(): void {
   /** The hero drives to the mission (cinema/arrival.ts). `arrivalWanted`: the match is new and its arrival has not played. */
   let arrival: Arrival | undefined;
   let arrivalWanted = false;
+  /** A headset: the look of the player while the arrival plays. */
+  let lookBeforeDrive: { yaw: number; pitch: number } | undefined;
+  let hiddenPictures = 0;
   /** The camera moments of the game (moments.ts). `startMoment`: the match is new, and its first moment has not played. */
   const moments = new Moments(byId("eyelids"), params.get("moment"), (group, volume) => sfx.cue(group, volume));
   /** The objects of the last frame, for their sounds. */
@@ -1232,11 +1235,11 @@ function start(): void {
 
     // The films move the camera. In a headset, that makes people sick. A moment can have quiet views for it (`headset`).
     if (headset) {
-      skipArrival();
       if (!moments.forHeadset) skipMoment();
     }
     const worn = headset?.read(look);
     if (worn) look = worn.look;
+    if (worn && (worn.actions.held.fire || worn.actions.held.interact)) skipArrival();
     const actions = worn?.actions ?? devices.read(seconds);
     const playing = !menu.open && !front.open && !lobby.open && !ending() && !loadingScreen.visible && !drive && !moments.playing && resumeHint.hidden === true;
     const pixelsHelp = sharpness !== undefined && !settings.retro && !sharpness.done;
@@ -1337,14 +1340,20 @@ function start(): void {
     stillShown = still?.index ?? -1;
     if (still?.ended) [look, stillShown] = [lookBefore, -1];
     if (still?.rumble && settings.rumble) headset?.shake(still.rumble);
+    // The player of a headset watches the arrival from a fixed place.
+    const watch = headset && drive && view.levelShown && !loadingScreen.visible ? drive.watch : undefined;
+    if (watch && !lookBeforeDrive) {
+      lookBeforeDrive = look;
+      look = { yaw: watch.yaw, pitch: 0 };
+    }
     const moment = still ? undefined : moments.update(covered ? 0 : seconds, { eye, yaw: look.yaw, pitch: look.pitch });
     view.shut = moments.shut;
     if (moment) view.weapon.root.visible = false;
     if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
     if (headset) {
-      const place = still?.ended ? undefined : still?.still?.place;
+      const place = watch?.place ?? (still?.ended ? undefined : still?.still?.place);
       if (place) view.weapon.root.visible = false;
-      headset.dim(still?.ended ? 0 : (still?.dark ?? 0), place !== undefined);
+      headset.dim(watch?.dark ?? (still?.ended ? 0 : (still?.dark ?? 0)), place !== undefined);
       headset.fall(!current.alive && !place && !reviewCamera, seconds);
       headset.place(place ?? (reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye), place ? 0 : eyeHeight() - eyeHeight(current.crouch));
       headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
@@ -1365,7 +1374,10 @@ function start(): void {
     else if (drive.update(current, people, menu.open || resumeHint.hidden !== true || loadingScreen.visible ? 0 : seconds)) {
       arrivalWanted = false;
       view.updateCharacters(people, seconds);
+      if (watch) headset?.reveal();
     }
+    // The drive ended, or the player left for the comic. The next picture is the one of the player again.
+    if (lookBeforeDrive && !(arriving() && watch)) [look, lookBeforeDrive] = [lookBeforeDrive, undefined];
     for (const part of parts) part.update?.(scene());
     const said = view.people.update(shownLevel, current, view.camera.position.toArray(), playing && hud.quiet && speech.free, seconds);
     if (said) speech.say(said);
@@ -1449,10 +1461,13 @@ function start(): void {
     );
     if (!lobby.open) hud.update(current, match, seconds, level.id);
     followVersus(versus, current, seconds);
-    headset?.show(playing || ending() === "plays" || still ? hud.shown(current) : undefined, current.character, seconds);
+    headset?.show(playing || ending() === "plays" || still || watch ? hud.shown(current) : undefined, current.character, seconds);
     // The comic screens cover the whole view. The level behind them loads and warms up, but it is not drawn:
     // the menus stay smooth, and a phone saves power.
-    if (inGame) view.render();
+    // In a headset, the loading screen has its own picture. The level draws only the first ones behind it, to get ready.
+    if (!headset || !loadingScreen.visible) hiddenPictures = 0;
+    else if (view.levelShown) hiddenPictures += 1;
+    if (inGame && (!headset || !loadingScreen.visible || (view.levelShown && hiddenPictures <= vrData.warm.pictures))) view.render();
     for (const part of parts) part.afterRender?.(scene());
   }
 
@@ -1467,12 +1482,15 @@ function start(): void {
   requestAnimationFrame(function loop(time) {
     requestAnimationFrame(loop);
     if (!inHeadset) draw(time);
+    showVrButton();
+  });
+  function showVrButton(): void {
     const beside = front.open && vrPlace !== null;
     if (vrPlace && vrButton.parentElement === vrPlace !== beside) beside ? vrPlace.append(vrButton) : vrCorner.after(vrButton);
     const noVr = !vrReady || inHeadset || lobby.open || loadingScreen.visible || document.pointerLockElement !== null || !(front.open || results.open || (view.levelShown && session?.player()));
     // Only a change: a front page can watch its parts, and each write counts for it, also one with the same value.
     if (vrButton.hidden !== noVr) vrButton.hidden = noVr;
-  });
+  }
 
   // VR sleeps in the kit: only a game with `"vr": true` loads its code. The debug launch flag `vr` turns it on too.
   const vrButton = byId<HTMLButtonElement>("enter-vr");
@@ -1496,6 +1514,8 @@ function start(): void {
               inHeadset = true;
               // The page draws no pictures now, so its films and page turns must not run (`data-headset` on the body).
               document.body.dataset.headset = "";
+              // Here too: the clock of the page can stop. Play gets the whole row, because it needs no second button now.
+              showVrButton();
               // The rooms of the multiplayer are only on the page.
               if (lobby.open) return headset?.end();
               // "Click to play" waits for a mouse.

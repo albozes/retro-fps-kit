@@ -38,6 +38,11 @@ New:
 - The VR HUD shows the special action of a module (`special`): its name, how full it is, and its button.
 - After the last guard, the weapon stays in the hand in VR. Before, it turned away from it.
 - `view.photo()` in VR shows no hands.
+- In VR, a long press of Y opens and closes the menu. A short press heals, when the finger goes up. Before, it was X, and the hero jumped first. Change a text or a picture of your game that says "Hold X".
+- The arrival of a level plays in VR. The player stands at one place and watches it. Look at each arrival in a headset, and give a better place in `data/view/arrivals.json` (`headset`) if a wall or a box is in the way.
+- The button of the headset that centers the view also brings the title and the menus back before the player.
+- In VR, the forearm goes down to an elbow at the side of the body. Before, a turned weapon swung it into the face.
+- The loading screen in VR stops for a much shorter time: textures, shaders and shapes get ready in small steps. A loading bar of your own needs `data-vr="bar"`, else each step draws the whole picture of the screen again.
 - `npm run look -- --level <id> --vr` shows both eyes of a headset that the tool plays. `node kit/tools/quest.ts` opens the game on a real Quest.
 - The interface can get an own look with a style sheet and few lines of code: the table in `skills/make-game/SKILL.md`, "Texts and screens". New for it: a health bar (`"healthBar": true` in `data/view/feedback.json`, off by default), the share of a work in the prompt, the number of a countdown in its own element, the tool of each slot, a mark on the HUD while the player is down, and `data-names="label"` for the button of a single mission. Nothing changes without them.
 - `skills/make-level/SKILL.md`, "Things that a player must not miss": how a level marks its important things.

@@ -1,9 +1,10 @@
 // An empty hand of the player in a headset: the hand and the forearm of the character model, at the controller.
 import { Group, Matrix4, Quaternion, SkinnedMesh, Vector3 } from "three";
-import type { Object3D } from "three";
+import type { Bone, Object3D } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import data from "../data/vr.json" with { type: "json" };
 import { LEFT_HAND_BONE, RIGHT_HAND_BONE, armTriangles } from "../view/firstPersonArms.ts";
+import { hangForearm } from "../view/realArm.ts";
 import { turnInWorld } from "../view/armIk.ts";
 import { findBone } from "../view/handPose.ts";
 import type { Model } from "../view/models.ts";
@@ -13,9 +14,14 @@ export class EmptyHand {
   readonly root = new Group();
   readonly character: string;
   private readonly shapes: { dispose(): void }[] = [];
+  private readonly side: "l" | "r";
+  private readonly arm: { readonly upper: Bone; readonly lower: Bone; readonly hand: Bone };
+  /** The arm with a straight wrist. Each picture starts from it. */
+  private readonly rest: { readonly at: Vector3; readonly upper: Quaternion; readonly hand: Quaternion };
 
   constructor(model: Model, character: string, scale: number, side: "l" | "r") {
     this.character = character;
+    this.side = side;
     const body: Object3D = clone(model.scene);
     body.traverse((object) => {
       if (!(object instanceof SkinnedMesh)) return;
@@ -40,6 +46,8 @@ export class EmptyHand {
     const own = new Matrix4().makeBasis(across, up, forward.clone().negate()).setPosition(wrist.lerp(knuckle, 0.7));
     own.invert().decompose(body.position, body.quaternion, new Vector3());
     this.root.add(body);
+    this.arm = { upper: findBone(body, `upperarm_${side}`), lower: findBone(body, `lowerarm_${side}`), hand };
+    this.rest = { at: this.arm.upper.position.clone(), upper: this.arm.upper.quaternion.clone(), hand: hand.quaternion.clone() };
   }
 
   /** The fingers bend a little to the palm, the little finger most, as in a hand that hangs. */
@@ -57,9 +65,14 @@ export class EmptyHand {
     body.updateMatrixWorld(true);
   }
 
-  place(position: Vector3, turn: Quaternion): void {
+  place(position: Vector3, turn: Quaternion, head: Object3D): void {
     this.root.position.copy(position);
     this.root.quaternion.copy(turn);
+    const { upper, lower, hand } = this.arm;
+    upper.position.copy(this.rest.at);
+    upper.quaternion.copy(this.rest.upper);
+    hand.quaternion.copy(this.rest.hand);
+    hangForearm(upper, lower, hand, head, this.side === "r" ? 1 : -1);
   }
 
   dispose(): void {

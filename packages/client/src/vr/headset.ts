@@ -69,7 +69,8 @@ export class Headset {
    */
   private readonly swallowed = new Set<string>();
   private menuHeld = true;
-  private jumpSince: number | undefined;
+  /** When the button of the menu went down. */
+  private pressSince: number | undefined;
   /** `place` ran for this picture. */
   private placed = false;
   private head: Place | undefined;
@@ -119,16 +120,18 @@ export class Headset {
     this.dot.visible = false;
     this.palm.add(view.weapon.root);
     view.weapon.inHand = true;
+    view.weapon.head = view.camera;
     view.add(this.palm);
     this.loose.add(this.dot);
     view.add(this.loose);
     view.headsetHands = this.loose;
     view.add(this.panels.root);
     view.headsetOnly = this.panels.root;
-    space.addEventListener("reset", () => (this.started = this.waits = false));
+    space.addEventListener("reset", () => this.recenter());
     session.addEventListener("visibilitychange", () => (session.visibilityState === "visible" ? handlers.onResume() : handlers.onPause()));
     session.addEventListener("end", () => {
       view.weapon.inHand = false;
+      view.weapon.head = undefined;
       view.camera.add(view.weapon.root);
       this.palm.removeFromParent();
       this.loose.removeFromParent();
@@ -142,6 +145,21 @@ export class Headset {
     });
   }
 
+  /** The player asked the headset for a new middle: the room and the open screen stand before the head again. */
+  private recenter(): void {
+    this.started = this.waits = false;
+    this.menuPanel.recenter();
+  }
+
+  /** The new head. A head cannot turn or move so far between two pictures: then the headset has a new middle and did not tell it. */
+  private see(pose: XRViewerPose): void {
+    const [old, now] = [this.head, performance.now()];
+    this.head = placeOf(pose.transform);
+    if (old && now - this.seen < 50 && (old.turn.angleTo(this.head.turn) > Math.PI / 6 || old.position.distanceTo(this.head.position) > 0.5)) this.recenter();
+    this.seen = now;
+  }
+  private seen = 0;
+
   end(): void {
     // A second end of the same session is an error of the browser.
     this.session.end().catch((error: unknown) => console.info("The headset ended already.", error));
@@ -151,7 +169,7 @@ export class Headset {
   read(look: Look): HeadsetFrame {
     const frame = this.view.headsetFrame();
     const pose = frame?.getViewerPose(this.space);
-    if (pose) this.head = placeOf(pose.transform);
+    if (pose) this.see(pose);
     this.times.push(performance.now());
     if (this.times.length > 600) this.times.shift();
     const { head } = this;
@@ -183,6 +201,7 @@ export class Headset {
     for (const key of this.swallowed) if (!this.downKeys().includes(key)) this.swallowed.delete(key);
     const plays = (action: ButtonAction) => holds(left, "left", action, this.swallowed) || holds(right, "right", action, this.swallowed);
     const held = Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, plays(action)])) as Record<ButtonAction, boolean>;
+    held[MENU_HOLD] = this.askMenu(left, held[MENU_HOLD]);
     const drop = this.rig.drop(head);
     this.ducks = drop > (this.ducks ? data.standMeters : data.duckMeters);
     if (held.crouch && !this.crouchHeld) this.crouchOn = !this.crouchOn;
@@ -193,7 +212,6 @@ export class Headset {
 
     this.right = frame && this.palmOf(frame, right);
     this.left = frame && this.palmOf(frame, left);
-    this.askMenu(left, held.jump);
     const seen = anglesOf(this.rig.turned(head.turn));
     const view = { yaw: wrapAngle(seen.yaw + this.owed), pitch: seen.pitch };
     this.given = view.yaw;
@@ -205,13 +223,19 @@ export class Headset {
     };
   }
 
-  /** The menu button of the left controller, where the browser gives it, or a long press of the jump button. */
-  private askMenu(left: XRInputSource | undefined, jump: boolean): void {
+  /**
+   * The menu button of the left controller, where the browser gives it, or a long press of the button `holdButton`.
+   * Gives true for one picture after a short press: then the button does its own action.
+   */
+  private askMenu(left: XRInputSource | undefined, down: boolean): boolean {
     const now = performance.now();
-    this.jumpSince = jump ? (this.jumpSince ?? now) : undefined;
-    const held = holds(left, "left", "menu") || (this.jumpSince !== undefined && now - this.jumpSince > data.menu.holdSeconds * 1000);
+    const long = this.pressSince !== undefined && now - this.pressSince > data.menu.holdSeconds * 1000;
+    const short = !down && this.pressSince !== undefined && !long;
+    this.pressSince = down ? (this.pressSince ?? now) : undefined;
+    const held = holds(left, "left", "menu") || (down && long);
     if (held && !this.menuHeld) this.handlers.onMenu();
     this.menuHeld = held;
+    return short;
   }
 
   /**
@@ -232,7 +256,7 @@ export class Headset {
     const { head } = this;
     if (!head) return;
     const [left, right] = [this.source("left"), this.source("right")];
-    if (!wasPlaced) this.askMenu(left, holds(left, "left", "jump"));
+    if (!wasPlaced) this.askMenu(left, holds(left, "left", MENU_HOLD));
     const pressed = (source: XRInputSource | undefined, side: Side) => holds(source, side, side === "right" ? "fire" : "special") || (source?.gamepad?.buttons[4]?.value ?? 0) > data.triggerThreshold && side === "right";
     // The right hand is the first one: it points until the left one presses.
     const touched = this.menuPanel.update(screen, seconds, head, this.rig.matrix, [{ place: this.right, pressed: pressed(right, "right") }, { place: this.left, pressed: pressed(left, "left") }], overLevel, this.view.haze);
@@ -248,7 +272,7 @@ export class Headset {
   private stay(): void {
     const frame = this.view.headsetFrame();
     const pose = frame?.getViewerPose(this.space);
-    if (pose) this.head = placeOf(pose.transform);
+    if (pose) this.see(pose);
     if (!frame || !this.head) return;
     this.right = this.palmOf(frame, this.source("right"));
     this.left = this.palmOf(frame, this.source("left"));
@@ -276,6 +300,11 @@ export class Headset {
   /** How black the picture is, 0 to 1. `alone`: a view of a moment, without hands. */
   dim(dark: number, alone: boolean): void {
     [this.dark, this.alone] = [dark, alone];
+  }
+
+  /** The picture comes back from black. */
+  reveal(): void {
+    this.cover = 1;
   }
 
   /**
@@ -328,7 +357,7 @@ export class Headset {
     }
     const [hand, place] = [this.hands[side]!, this[side]];
     hand.root.visible = visible && place !== undefined;
-    if (place) hand.place(place.position.clone().applyMatrix4(this.rig.matrix), this.rig.turned(place.turn));
+    if (place) hand.place(place.position.clone().applyMatrix4(this.rig.matrix), this.rig.turned(place.turn), this.view.camera);
   }
 
   /** Puts the player at the eye of the game. `crouched`: how far the crouch of the game lowers the eye, in meters. `eye` has it already. */
@@ -388,6 +417,9 @@ export class Headset {
     return [...this.session.inputSources].find(({ handedness, gamepad }) => handedness === side && gamepad);
   }
 }
+
+/** The button of the left hand that opens the menu with a long press. */
+const MENU_HOLD = data.menu.holdButton as ButtonAction;
 
 const NOTHING: Actions = { moveRight: 0, moveForward: 0, look: { yaw: 0, pitch: 0 }, held: Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, false])) as Record<ButtonAction, boolean> };
 

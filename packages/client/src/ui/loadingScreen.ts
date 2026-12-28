@@ -155,7 +155,8 @@ export class LoadingScreen {
     this.fill.style.transform = `scaleX(${this.progress})`;
     this.bar.setAttribute("aria-valuenow", String(Math.round(this.progress * 100)));
     this.photoSeconds += seconds;
-    if (this.photos.length > 1 && this.photoSeconds >= loading.photoSeconds) {
+    // A headset shows no photos.
+    if (document.body.dataset.headset === undefined && this.photos.length > 1 && this.photoSeconds >= loading.photoSeconds) {
       this.photoSeconds = 0;
       this.photoIndex = (this.photoIndex + 1) % this.photos.length;
       this.showPhoto();

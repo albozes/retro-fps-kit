@@ -52,6 +52,11 @@ export class MenuPanel {
   private readonly live: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private liveTexture: CanvasTexture | undefined;
   private liveWait = 0;
+  /** The bright part of a bar that fills, for example the loading bar. The picture of the page has only its ground. */
+  private readonly bar: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private barWidth = 0;
+  /** The things stand before the head again for so many seconds. */
+  private again = 0;
   private hovered: HTMLElement | undefined;
   private taken: Taken | undefined;
   /** The screen, its text and the pointed thing of the last picture. */
@@ -88,8 +93,11 @@ export class MenuPanel {
     this.live.renderOrder = 2.5;
     this.live.visible = false;
     this.layers = new MenuLayers(this.texture);
+    this.bar = new Mesh(new PlaneGeometry(1, 1).translate(0.5, 0, 0), new MeshBasicMaterial({ ...flat, color: token("--accent") }));
+    this.bar.renderOrder = 2.5;
+    this.bar.visible = false;
     // The panel turns to the player. The things stand in its axes, but they show without it.
-    this.front.add(this.layers.root, this.live);
+    this.front.add(this.layers.root, this.live, this.bar);
     // Behind the panel, the stopped level gets darker.
     this.shade = new Mesh(new SphereGeometry(8, 16, 12), new MeshBasicMaterial({ ...flat, color: 0x000000, opacity: data.menu.shade, side: BackSide, depthWrite: false }));
     // Without a level, the player needs a floor: a person who floats gets dizzy. Its edge goes into the haze.
@@ -155,7 +163,7 @@ void main() {
     this.front.add(this.panel);
     this.room.add(this.ground, this.shade, this.floor, this.front);
     this.scene.add(this.room);
-    for (const mesh of [this.panel, this.live, this.shade, this.floor, this.ground]) this.parts.push(mesh.geometry, mesh.material);
+    for (const mesh of [this.panel, this.live, this.bar, this.shade, this.floor, this.ground]) this.parts.push(mesh.geometry, mesh.material);
     this.parts.push(this.texture);
   }
 
@@ -167,10 +175,15 @@ void main() {
     this.turn += 1;
     this.failures = 0;
     this.taken = undefined;
-    this.panel.visible = this.live.visible = false;
+    this.panel.visible = this.live.visible = this.bar.visible = false;
     this.layers.clear();
     this.hovered = this.dragged = undefined;
     this.down.fill(true);
+  }
+
+  /** The headset has a new middle. Its first pictures can still have the old one. */
+  recenter(): void {
+    this.again = 0.25;
   }
 
   /** One picture. `room`: the room in the world. `overLevel`: the stopped level is behind the panel. Tells the hand that moved to another button. */
@@ -188,6 +201,7 @@ void main() {
     this.lay();
     const touched = this.point(pointers);
     this.move(seconds);
+    this.fill(seconds);
     this.layers.move(seconds, this.hovered);
     return touched;
   }
@@ -200,7 +214,8 @@ void main() {
     const to = this.front.position.clone().sub(head.position).setY(0);
     const off = this.open && (ahead.angleTo(to) > (turnBackDegrees * Math.PI) / 180 || to.length() > away * 1.8 || to.length() < away * 0.4);
     this.aside = off ? this.aside + seconds : 0;
-    if (this.open && this.aside < 0.8) return;
+    this.again -= seconds;
+    if (this.open && this.aside < 0.8 && this.again <= 0) return;
     this.open = true;
     this.aside = 0;
     this.front.position.copy(head.position).addScaledVector(ahead, away);
@@ -246,6 +261,16 @@ void main() {
     this.texture.needsUpdate = true;
     this.layers.show(taken.layers);
     this.panel.visible = this.layers.empty;
+    this.bar.visible = taken.bar !== undefined;
+    if (taken.bar) {
+      const { box, inside } = taken.bar;
+      const holder = this.layers.holder(inside, box);
+      (holder?.root ?? this.front).add(this.bar);
+      const [middle, y] = holder ? [holder.x, holder.y] : [(box.x + box.width / 2 - PAGE[0]! / 2) * METERS, (PAGE[1]! / 2 - box.y - box.height / 2) * METERS];
+      this.bar.position.set(middle - (box.width * METERS) / 2, y, 0.004);
+      this.bar.scale.y = box.height * METERS;
+      this.barWidth = box.width * METERS;
+    }
     this.live.visible = taken.live !== undefined;
     if (!taken.live) return;
     const holder = this.layers.holder(taken.live.inside, taken.live.box);
@@ -290,6 +315,15 @@ void main() {
     pen.fillText(message, WIDTH / 2, HEIGHT / 2, WIDTH - 80);
     this.texture.needsUpdate = true;
     this.panel.visible = true;
+  }
+
+  /** The bar grows softly to its value. A new picture of the page for each step made the loading screen stutter. */
+  private fill(seconds: number): void {
+    const { bar, taken } = this;
+    if (!bar.visible || !taken?.bar) return;
+    const share = Number(taken.bar.element.getAttribute("aria-valuenow") ?? 0) / 100;
+    const now = bar.scale.x / this.barWidth;
+    bar.scale.x = Math.max(1e-4, now > share ? share : now + (share - now) * Math.min(1, seconds * 6)) * this.barWidth;
   }
 
   /** The next picture of the canvas that moves. */

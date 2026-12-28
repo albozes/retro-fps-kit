@@ -1,11 +1,14 @@
 import { arrivalScenes } from "@game/data/files.ts";
+import { eyeHeight } from "@kit/sim";
 import type { Level, PlayerState, RemotePlayer } from "@kit/sim";
 import data from "@game/data/view/arrivals.json" with { type: "json" };
 import look from "@game/data/view/look.json" with { type: "json" };
+import vr from "../data/vr.json" with { type: "json" };
 import { byId } from "../ui/dom.ts";
 import type { GameView } from "../view/gameView.ts";
 import { retroWorkPending } from "../view/materials.ts";
 import { CameraRig } from "./camera.ts";
+import type { CameraPose } from "./camera.ts";
 import { MovingParts, poseDriver, riderState } from "./moves.ts";
 import type { PartMove } from "./moves.ts";
 import type { SceneFile, Shot } from "./shot.ts";
@@ -18,18 +21,20 @@ export interface ArrivalPlan {
   /** Seconds of the scene. */
   readonly from: number;
   readonly to: number;
+  /** Where the player of a headset stands and watches. Degrees. Without it, beside the first place of the camera. */
+  readonly headset?: { readonly place: readonly [number, number, number]; readonly yaw: number };
 }
 
 /** The arrival of a level (arrivals.json), or undefined for a level without one. */
 export function arrivalPlan(levelId: string): ArrivalPlan | undefined {
-  const entry = (data.levels as Record<string, { scene: string; shot: string; from: number; to: number } | undefined>)[levelId];
+  const entry = (data.levels as Record<string, { scene: string; shot: string; from: number; to: number; headset?: { place: number[]; yaw: number } } | undefined>)[levelId];
   if (!entry) return undefined;
   const scene = arrivalScenes[`${entry.scene}.json`] as SceneFile | undefined;
   const shot = scene?.shots[entry.shot];
   const move = scene?.moves?.[0];
   if (!scene || !shot || !move?.rider) throw new Error(`arrivals.json: the scene "${entry.scene}" of "${levelId}" has no shot "${entry.shot}" with a car and a driver.`);
   if (scene.level !== levelId) throw new Error(`arrivals.json: the scene "${entry.scene}" plays in "${scene.level}", not in "${levelId}".`);
-  return { scene, shot, move, from: entry.from, to: entry.to };
+  return { scene, shot, move, from: entry.from, to: entry.to, ...(entry.headset ? { headset: { place: entry.headset.place as [number, number, number], yaw: entry.headset.yaw } } : {}) };
 }
 
 /** Where the actor of the scene stands after the jump, as the state of the player's own hero. */
@@ -88,6 +93,24 @@ export class Arrival {
   /** Holds the arrival at this second (tests and reviews). Undefined lets it run. */
   heldAt: number | undefined;
 
+  /**
+   * A headset: the player stands still beside the way. A camera that moves by itself makes people sick. `yaw` in radians.
+   * `dark`: how black the picture is, 0 to 1.
+   */
+  get watch(): { readonly place: [number, number, number]; readonly yaw: number; readonly dark: number } {
+    const { plan } = this;
+    const { blackSeconds, holdSeconds } = vr.arrival;
+    const left = plan.to + holdSeconds - this.second;
+    const dark = this.ready ? Math.min(1, Math.max(0, 1 - this.seconds / blackSeconds, 1 - left / blackSeconds)) : 1;
+    if (plan.headset) return { place: [...plan.headset.place], yaw: (plan.headset.yaw * Math.PI) / 180, dark };
+    const { keys } = plan.move;
+    const [start, end] = [keys[0]!.at, keys.at(-1)!.at];
+    const eye = (this.standing ??= this.newRig().pose(0, 0).eye);
+    const [x, z] = [(start[0] + 2 * end[0]) / 3 - eye.x, (start[2] + 2 * end[2]) / 3 - eye.z];
+    return { place: [eye.x, end[1] + eyeHeight(), eye.z], yaw: Math.atan2(-x, -z), dark };
+  }
+  private standing: CameraPose["eye"] | undefined;
+
   /** Back to the first picture, for the next start. */
   restart(): void {
     this.second = this.plan.from;
@@ -98,7 +121,7 @@ export class Arrival {
 
   /** Any key, click or button: the dip to black starts now. */
   skip(): void {
-    this.second = Math.max(this.second, this.plan.to - data.fadeSeconds);
+    this.second = Math.max(this.second, this.view.worn ? this.plan.to + vr.arrival.holdSeconds - vr.arrival.blackSeconds : this.plan.to - data.fadeSeconds);
   }
 
   /**
@@ -108,20 +131,22 @@ export class Arrival {
   update(own: PlayerState, others: readonly RemotePlayer[], seconds: number): boolean {
     const { view, plan } = this;
     if (this.ready) this.second = this.heldAt === undefined ? this.second + seconds : plan.from + this.heldAt;
-    if (this.second >= plan.to) {
+    const { worn } = view;
+    if (this.second >= plan.to + (worn ? vr.arrival.holdSeconds : 0)) {
       this.end();
       return true;
     }
-    this.curtain.classList.toggle("dark", this.second >= plan.to - data.fadeSeconds);
+    const second = Math.min(this.second, plan.to);
+    this.curtain.classList.toggle("dark", !worn && this.second >= plan.to - data.fadeSeconds);
     // The character starts to load with the level, so the loading screen waits for it.
-    view.updateCharacters([...others, arrivalPerson(plan, this.second, own)], seconds);
+    view.updateCharacters([...others, arrivalPerson(plan, second, own)], seconds);
     // The retro mode changes the level geometry after the load. A car that moves before the end of that work gets corners in the wrong place.
     if (!view.levelShown || retroWorkPending() > 0) return false;
     const driver = view.character(own.id);
     if (!driver) return false;
     if (!this.parts.taken) this.parts.take(view.levelRoot);
-    this.parts.update(this.second);
-    poseDriver(plan.move, this.second, driver);
+    this.parts.update(second);
+    poseDriver(plan.move, second, driver);
     // The guards stay at their posts, but the picture belongs to the hero. A friend can stand on the way of the car.
     this.hiddenPeople = others.map(({ id }) => id);
     for (const id of this.hiddenPeople) {
@@ -130,6 +155,9 @@ export class Arrival {
     }
     view.livingShown = false;
     view.weapon.root.visible = false;
+    this.warm += 1;
+    // The headset has the camera (`watch`).
+    if (worn) return false;
     // `t` counts from the whole shot of the scene file, so the camera is the one of the film.
     const { shot } = plan;
     const pose = this.rig.pose((this.second - shot.from) / (shot.to - shot.from), seconds);
@@ -137,7 +165,6 @@ export class Arrival {
     view.camera.position.copy(pose.eye);
     view.camera.quaternion.copy(pose.turn);
     view.camera.updateMatrixWorld();
-    this.warm += 1;
     return false;
   }
 

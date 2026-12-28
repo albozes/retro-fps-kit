@@ -8,20 +8,37 @@ import type { CompressedTexture, Texture } from "three";
  */
 const known = new Map<string, WeakRef<CompressedTexture>[]>();
 
+/** Reads some bytes over the whole picture: enough to tell pictures apart, and `equal` compares all of them. All bytes of a level took more than a second. */
+const SAMPLES = 2048;
 function checksum(data: Uint8Array): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < data.length; i += 1) hash = Math.imul(hash ^ data[i]!, 0x01000193);
+  let hash = 0x811c9dc5 ^ data.length;
+  // An odd step, so it does not read the same byte of each block.
+  const step = Math.floor(data.length / SAMPLES) | 1;
+  for (let i = 0; i < data.length; i += step) hash = Math.imul(hash ^ data[i]!, 0x01000193);
   return hash >>> 0;
 }
 
 const bytesOf = (view: ArrayBufferView) => new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+
+/** Compares four bytes at a time where the memory allows it. */
+function same(one: Uint8Array, two: Uint8Array): boolean {
+  let start = 0;
+  if (one.byteOffset % 4 === 0 && two.byteOffset % 4 === 0) {
+    const words = one.length >> 2;
+    const [a, b] = [new Uint32Array(one.buffer, one.byteOffset, words), new Uint32Array(two.buffer, two.byteOffset, words)];
+    for (let i = 0; i < words; i += 1) if (a[i] !== b[i]) return false;
+    start = words * 4;
+  }
+  for (let i = start; i < one.length; i += 1) if (one[i] !== two[i]) return false;
+  return true;
+}
 
 function equal(a: CompressedTexture, b: CompressedTexture): boolean {
   if (a.mipmaps.length !== b.mipmaps.length) return false;
   return a.mipmaps.every((level, index) => {
     const one = bytesOf(level.data as ArrayBufferView);
     const two = bytesOf(b.mipmaps[index]!.data as ArrayBufferView);
-    return one.length === two.length && one.every((value, i) => value === two[i]);
+    return one.length === two.length && same(one, two);
   });
 }
 

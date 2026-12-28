@@ -105,6 +105,8 @@ export class WeaponView {
   private kick = 0;
   /** The weapon hangs in the hand of a headset (vr/headset.ts), not in front of the camera. Only the hand holds it there. */
   inHand = false;
+  /** The head of the player in a headset. */
+  head: Object3D | undefined;
   /** The barrel is this far above the grip of the weapon, in meters. A tool has none. */
   barrelHeight = GRIP.y * -1;
   /** The melee strike. */
@@ -210,7 +212,7 @@ export class WeaponView {
 
   /** In the hand, the grip of the weapon is the origin, and the barrel points forward. */
   private placeInHand(): void {
-    if (this.arms) this.arms.handOnly = this.inHand;
+    if (this.arms) [this.arms.handOnly, this.arms.head] = [this.inHand, this.head];
     if (!this.inHand) {
       if (this.wasInHand) {
         this.root.position.set(0, 0, 0);

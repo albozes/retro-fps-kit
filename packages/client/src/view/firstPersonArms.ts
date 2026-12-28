@@ -10,6 +10,7 @@ import { wearCostume } from "./costume.ts";
 import { copyMaterial } from "./materials.ts";
 import type { Model } from "./models.ts";
 import { weaponToSocket } from "./weaponSocket.ts";
+import { hangForearm } from "./realArm.ts";
 import { armChain, findBone, handContact, restTurn, turnFingers, wristRest } from "./handPose.ts";
 import type { BoneContact, FingerTurn } from "./handPose.ts";
 
@@ -143,6 +144,8 @@ export class FirstPersonArms {
     this.chooseShape();
   }
   private onlyHand = false;
+  /** The head in a headset. The forearm goes to the elbow below it. */
+  head: Object3D | undefined;
 
   private chooseShape(): void {
     for (const entry of this.meshes) {
@@ -266,7 +269,7 @@ export class FirstPersonArms {
 
   /**
    * Only the hand and the forearm show, and the arm IK reaches from a shoulder that is not where the real one is. So the
-   * hand keeps its place, and the forearm goes where a straight wrist puts it.
+   * hand keeps its place, and the forearm starts where a straight wrist puts it. Then it swings to the real elbow.
    */
   private straightWrist(): void {
     const { upper, lower, hand } = this.right;
@@ -281,7 +284,8 @@ export class FirstPersonArms {
     upper.quaternion.copy(parent.getWorldQuaternion(turn).invert().multiply(upperTurn));
     lower.quaternion.copy(this.elbowRest);
     hand.quaternion.copy(this.wrist.r.rest);
-    upper.updateWorldMatrix(false, true);
+    if (this.head) hangForearm(upper, lower, hand, this.head, 1);
+    else upper.updateWorldMatrix(false, true);
   }
 
   /** The rest place of the left clavicle bone, plus `shift` in the space of the view root (camera space). */

@@ -32,7 +32,7 @@ import "./lampReach.ts";
 import "./softShadows.ts";
 import type { SkyLight, SkyStatus } from "./sky.ts";
 import { loadCount, loadModel, loadsInFlight, trackLoad, useGpuTextures } from "./models.ts";
-import { compileScene, loadProgress, loadsEnded, nextShow, uploadTextures } from "./levelWarmup.ts";
+import { compileScene, loadProgress, loadsEnded, nextShow, uploadTextures, warmSlowly } from "./levelWarmup.ts";
 import type { LevelShow } from "./levelWarmup.ts";
 import type { Model } from "./models.ts";
 import { flyingLoad, loadWeaponModel, weaponLook } from "./weaponModel.ts";
@@ -178,11 +178,12 @@ export class GameView {
   }
 
   /** The picture goes to a headset (vr/headset.ts). `frame` draws each picture: a headset has its own clock. */
-  async enterHeadset(session: XRSession, frame: (time: number) => void, options: { readonly quality: string; readonly frameRate: number; readonly renderScale: number; readonly foveation: number }): Promise<void> {
+  async enterHeadset(session: XRSession, frame: (time: number) => void, options: { readonly quality: string; readonly frameRate: number; readonly renderScale: number; readonly foveation: number; readonly warm: { readonly sliceSeconds: number } }): Promise<void> {
     // The low picture of the retro look flickers in a headset, and its vertex snap is different for each eye.
     this.setPicture({ ...this.picture, retro: false });
     this.inHeadset = true;
     this.headsetQuality = options.quality as QualityTier;
+    this.warmSlice = options.warm.sliceSeconds;
     this.setPicture(this.picture);
     setHeadset(true);
     const { xr } = this.renderer;
@@ -211,6 +212,7 @@ export class GameView {
   }
   private inHeadset = false;
   private headsetQuality: QualityTier = "low";
+  private warmSlice = 0;
   /** Things that only the headset shows, for example its HUD. A picture for the page has none of them. */
   headsetOnly: Object3D | undefined;
 
@@ -531,9 +533,13 @@ export class GameView {
     }
     this.levelShow = "compiling";
     const { level, levelGroup } = this;
-    if (levelGroup) uploadTextures(this.renderer, levelGroup);
     // The pool lights of the level lamps are in the scene now, so the shaders get the final light count.
-    void compileScene(this.renderer, this.scene, this.camera).then(() => {
+    const warm = () => {
+      if (levelGroup) uploadTextures(this.renderer, levelGroup);
+      return compileScene(this.renderer, this.scene, this.camera);
+    };
+    const slowly = this.inHeadset && levelGroup;
+    void (slowly ? warmSlowly(this.renderer, this.scene, this.camera, levelGroup, this.warmSlice, () => this.level === level) : warm()).then(() => {
       if (this.level !== level || !levelGroup) return;
       levelGroup.visible = true;
       this.levelShow = "shown";

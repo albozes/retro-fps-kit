@@ -1,5 +1,5 @@
-import { Mesh, Texture } from "three";
-import type { Camera, Material, Object3D, Scene, WebGLRenderer } from "three";
+import { InstancedMesh, Mesh, MeshBasicMaterial, Scene, SkinnedMesh, Texture, WebGLRenderTarget } from "three";
+import type { Camera, Material, Object3D, WebGLRenderer } from "three";
 
 /**
  * A new level waits hidden until all of it has loaded. Then the graphics card gets its textures and shaders in one step,
@@ -56,6 +56,12 @@ export function nextShow(show: LevelShow, ended: boolean, inGame: boolean, backg
 
 /** Sends each texture of the materials under `root` to the graphics card. Without it, the first picture does it. */
 export function uploadTextures(renderer: WebGLRenderer, root: Object3D): number {
+  const textures = texturesOf(root);
+  for (const texture of textures) renderer.initTexture(texture);
+  return textures.size;
+}
+
+function texturesOf(root: Object3D): Set<Texture> {
   const textures = new Set<Texture>();
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -64,8 +70,63 @@ export function uploadTextures(renderer: WebGLRenderer, root: Object3D): number 
       for (const value of Object.values(material)) if (value instanceof Texture) textures.add(value);
     }
   });
-  for (const texture of textures) renderer.initTexture(texture);
-  return textures.size;
+  return textures;
+}
+
+/**
+ * The same work as `uploadTextures` and `compileScene` in small steps, for a headset: a picture that stands still there
+ * makes people sick. It also sends the shapes, which else the first look at each thing does. `alive`: the level is still wanted.
+ */
+export async function warmSlowly(renderer: WebGLRenderer, scene: Scene, camera: Camera, root: Object3D, sliceSeconds: number, alive: () => boolean): Promise<void> {
+  const meshes: Mesh[] = [];
+  root.traverse((object) => object instanceof Mesh && meshes.push(object));
+  const seen = new Set<string>();
+  const target = new WebGLRenderTarget(4, 4);
+  const plain = new MeshBasicMaterial();
+  const alone = new Scene();
+  alone.overrideMaterial = plain;
+  alone.matrixWorldAutoUpdate = false;
+  const steps: Iterable<() => void>[] = [
+    [...texturesOf(root)].map((texture) => () => renderer.initTexture(texture)),
+    meshes.map((mesh) => () => {
+      const key = [[mesh.material].flat().map(({ uuid }) => uuid), Object.keys(mesh.geometry.attributes), mesh instanceof SkinnedMesh, mesh instanceof InstancedMesh, mesh.receiveShadow].join();
+      if (seen.has(key)) return;
+      seen.add(key);
+      renderer.compile(mesh, camera, scene);
+    }),
+    // A thing with its own work before a draw (water) wants the real picture.
+    meshes.filter((mesh) => mesh.visible && !Object.hasOwn(mesh, "onBeforeRender") && !(mesh instanceof SkinnedMesh)).map((mesh) => () => {
+      // One tiny picture of the mesh alone. Its place in the level does not change.
+      const { frustumCulled } = mesh;
+      const { xr, autoClear } = renderer;
+      const [enabled, before] = [xr.enabled, renderer.getRenderTarget()];
+      mesh.frustumCulled = false;
+      alone.children = [mesh];
+      xr.enabled = false;
+      renderer.setRenderTarget(target);
+      renderer.render(alone, camera);
+      renderer.setRenderTarget(before);
+      xr.enabled = enabled;
+      renderer.autoClear = autoClear;
+      alone.children = [];
+      mesh.frustumCulled = frustumCulled;
+    }),
+  ];
+  try {
+    let began = performance.now();
+    for (const step of steps.flatMap((list) => [...list])) {
+      if (performance.now() - began > sliceSeconds * 1000) {
+        await new Promise((resolve) => setTimeout(resolve, 4));
+        if (!alive()) return;
+        began = performance.now();
+      }
+      step();
+    }
+  } finally {
+    target.dispose();
+    plain.dispose();
+  }
+  await compileScene(renderer, scene, camera);
 }
 
 /**

@@ -191,7 +191,7 @@ The kit can show each game in a headset with a browser (made for the Quest 3). I
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.
 3. On a real Quest with a USB cable: `node kit/tools/quest.ts --level <id>`.
 
-Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, Y heals, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. Hold X to open or close the menu.
+Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, a short press of Y heals, a long one opens or closes the menu, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. The button with the long press (`menu.holdButton` in `vr.json`) does its own action only when the finger goes up, so never take one that must be fast, such as a jump.
 
 The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The panel shows a picture of the real page (`packages/client/src/vr/pagePicture.ts`), with your styles, fonts and art, so an own screen in `#front`, `#menu`, `#loading` or `#results` looks as in the browser. Its size is always 1280 x 800, without the window of the browser. A hand can press each visible `button`, `select` and `input` (checkbox, range). The styles for `:hover` count for the thing that the hand points at. Know these limits:
 
@@ -215,6 +215,7 @@ Marks in the HTML:
 - `data-vr="flat"` shows a button that nobody can press, for example one that opens a link.
 - `data-vr="floor"` on a canvas: it lies under the feet of the player. Without it, the floor is a plain disc.
 - `data-vr-button` on an empty element beside your Play button: "Play in VR" stands there on a device with a headset. Without it, the button is in the corner.
+- `data-vr="bar"` on a bar that fills (`role="progressbar"` with `aria-valuenow`): only the bright part moves. Each other change of the page draws the whole picture of the screen again, and that takes time. So never change a text, a class or a style on each picture.
 - `data-vr="live"` on a canvas: it moves on the panel too, for example the cast.
 
 The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`. The rooms of the multiplayer are only on the page: they end VR.
@@ -222,6 +223,10 @@ The list of the controls and the elements that never show are in `packages/clien
 The picture quality in VR is always `low` (`quality` in `packages/client/src/data/vr.json`): 6 lamps light one picture and no sun shadow. With 24 lamps, the chip of a Quest 3 needs nearly twice the time. Look at the level with this quality too. A person in VR looks into and behind each thing. The engine draws the back of each surface there, but a hole in a model stays a hole: close each tube that a person can look into.
 
 In an own shader, never use a random formula of fractions (`fract(p * 123.34)`): the chip of a Quest rounds it differently from pixel to pixel. Use whole numbers, as `hash` in `view/skyWeather.ts`.
+
+The arrival of the hero (`data/view/arrivals.json`) plays in VR too. The player stands at one place and watches it, because a camera that moves by itself makes people sick. Give that place as `"headset": { "place": [x, y, z], "yaw": degrees }`: on solid ground, at eye height (1.62 above the floor), 4 m or more from the end of the drive, and with the whole way within 35 degrees to each side.
+
+A level gets ready in small steps behind the loading screen (`warmSlowly` in `view/levelWarmup.ts`). Work of your own that takes longer than 5 ms, for example over all bytes of a picture or a sound, goes into a worker or into steps. Else the picture in the headset stops.
 
 A module of the game must not move or turn the camera in VR: that makes people sick. The engine does not call `feel` there. `view.worn` tells that a headset runs. A thing in the hands (`hands`) gets `inHand`: then it lies in the real hand, and the module must not move the weapon or hide the thing. In Three.js, the layers 1 and 2 belong to the left and the right eye. Never put an object on them.
 

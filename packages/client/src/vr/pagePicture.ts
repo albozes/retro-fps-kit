@@ -45,6 +45,8 @@ export interface Taken {
   readonly layers: readonly Layer[];
   readonly spots: readonly Spot[];
   readonly live: { readonly canvas: HTMLCanvasElement; readonly box: Box; readonly inside: HTMLElement | undefined } | undefined;
+  /** A bar that fills (`data-vr="bar"`). Its value is `aria-valuenow`. */
+  readonly bar: { readonly element: HTMLElement; readonly box: Box; readonly inside: HTMLElement | undefined } | undefined;
 }
 
 /** Asks a canvas to draw now, at the size of a box in pixels of the page. */
@@ -161,6 +163,9 @@ const bare = (family: string): string => family.replace(/["']/g, "").trim();
 
 const tidyRange = (range: string): string => range.replace(/\s/g, "").toUpperCase();
 
+/** The value of a bar and the width of its bright part. They change with each picture. */
+const BAR_VALUE = /aria-valuenow="[^"]*"|transform: scaleX\([^)]*\);?/g;
+
 export class PagePicture {
   private readonly frame = document.createElement("iframe");
   private readonly style: Promise<{ readonly text: string; readonly fonts: readonly Font[] }>;
@@ -219,7 +224,7 @@ export class PagePicture {
     const values = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")].map((field) => (field instanceof HTMLInputElement && field.type === "checkbox" ? field.checked : field.value));
     // A picture that loaded late.
     const loaded = [...root.querySelectorAll("img")].filter(({ complete, naturalWidth }) => complete && naturalWidth > 0).length;
-    return JSON.stringify([loaded, document.documentElement.outerHTML.slice(0, 200), root.outerHTML, values]);
+    return JSON.stringify([loaded, document.documentElement.outerHTML.slice(0, 200), root.outerHTML.replace(BAR_VALUE, ""), values]);
   }
 
   /** `clear`: the ground of the screen is not in the picture. */
@@ -286,6 +291,7 @@ export class PagePicture {
 
     if (clear) copy.style.background = "none";
     let live: Taken["live"];
+    let bar: Taken["bar"];
     const layers: Layer[] = [];
     const layerAround = (one: Element): Layer | undefined => {
       for (let up = one.parentElement; up; up = up.parentElement) {
@@ -327,6 +333,13 @@ export class PagePicture {
           shape: own.getPropertyValue("--vr-shape").trim() === "free",
           turn: (value("--vr-turn") * Math.PI) / 180,
         });
+      }
+      if (original.dataset.vr === "bar") {
+        const { x, y, width, height } = one.getBoundingClientRect();
+        // When the bar is a thing of its own, it lies on itself.
+        bar = { element: original, box: { x, y, width, height }, inside: depth ? original : layerAround(one)?.element };
+        one.style.color = "transparent";
+        for (const part of one.children) (part as HTMLElement).style.visibility = "hidden";
       }
       for (const part of [undefined, "::before", "::after"]) {
         const look = view.getComputedStyle(one, part);
@@ -378,7 +391,7 @@ export class PagePicture {
     // Not an address of a blob: the browser locks a canvas that shows one with HTML inside.
     picture.src = await dataUrl(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
     await picture.decode();
-    return { image: picture, layers, spots, live };
+    return { image: picture, layers, spots, live, bar };
   }
 
   dispose(): void {

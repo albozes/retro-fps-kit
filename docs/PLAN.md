@@ -41,7 +41,16 @@ Decided on 2026-12-28. The test device is a Quest 3, in its own browser (WebXR).
    - A Quest starts on low if the page takes it for a touch device. Check that.
 2. **Decide:** go on, or stop when the speed or the comfort is bad.
 3. **Complete it:** the shown hand of others, comfort settings, multiplayer, and a skill that tells an agent how to switch VR on in a game.
-4. **Intrepid** has VR since 2026-12-28. Its owner tried it on the Quest 3: the speed is good. A finger on a grip blocked all buttons, the room of the title turned with the head, and the menus did not look like the page. All three are corrected, and the owner likes the menus and the trigger. Then the owner found the hands knotted and the menus flat. Now the hands have a straight wrist (`EmptyHand`, `straightWrist`), and the parts of a menu are solid things before the sky (`vr/menuLayers.ts`), tested with the emulator only. Next: the owner looks again. The museum (1.36 million triangles for both eyes), the harbor (1.13 million) and the train (840 draw calls) are heavier than the ship, so measure them first.
+4. **Intrepid** has VR since 2026-12-28. Its owner tried it on the Quest 3: the speed is good. A finger on a grip blocked all buttons, the room of the title turned with the head, and the menus did not look like the page. All three are corrected, and the owner likes the menus and the trigger. Then the owner found the hands knotted and the menus flat. Now the hands have a straight wrist (`EmptyHand`, `straightWrist`), and the parts of a menu are solid things before the sky (`vr/menuLayers.ts`), tested with the emulator only. The owner likes both. Then five more things were wrong: the menu button also jumped, the view did not center, the arrival showed for half a second, the loading screen stopped, and the forearm swung into the face with a long weapon. All are corrected, tested with the emulator only. Next: the owner looks again. The museum (1.36 million triangles for both eyes), the harbor (1.13 million) and the train (840 draw calls) are heavier than the ship, so measure them first.
+
+What these rounds taught, for the next change in VR:
+
+- A button with a long press does its short action when the finger goes up. So take an action that can wait. A jump cannot.
+- The page clock stops in a headset. A wait with `requestAnimationFrame` or a CSS animation never ends. Count the time in the frame of the headset.
+- Write to the page only when a value changes. The same value again also counts as a change: it draws the menu picture again and starts CSS animations again.
+- Measure a loading screen with a slow processor (`Emulation.setCPUThrottlingRate` 4), and look at the longest picture, not at the total time. The Mac hides each stop. In Intrepid the longest one went from 6.3 s to 0.35 s. The cause was a comparison of all bytes of all pictures.
+- A forearm that only follows the wrist goes through the face. It needs an elbow at the side of the body, found from the place of the head.
+- A camera that moves by itself is not possible in VR, but a scene can still play: put the player at one good place.
 
 ## Gaps that the example game found
 
