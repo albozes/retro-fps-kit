@@ -207,7 +207,7 @@ A menu must not look like a flat screen. Give each part a depth in your style sh
 - `--vr-shape: free`: a drawn name or torn paper keeps its outline. Without it, the thing is a box.
 - `--vr-turn`: degrees around the up axis, for example for the two pages of a book.
 
-The engine gives a depth to the journal, the plates, the briefing and the plain screens. When a screen has one part with a depth, only its parts with a depth show. A screen without any shows on one flat panel.
+The engine gives a depth to the pages of the settings (`.journal-page`), the plates, the briefing and the plain screens. Their sides are grey: give them the material of your game with `--vr-edge`. When a screen has one part with a depth, only its parts with a depth show. A screen without any shows on one flat panel.
 
 Marks in the HTML:
 

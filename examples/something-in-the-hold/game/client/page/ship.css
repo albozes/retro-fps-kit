@@ -1364,6 +1364,14 @@ body[data-headset] {
     background: none;
   }
 
+  & :is(.journal-left, button.plate) {
+    --vr-edge: #6b6250;
+  }
+
+  & .journal-right {
+    --vr-edge: #0c1614;
+  }
+
   /* The sky of the engine takes its place. */
   & .front-picture {
     display: none;
@@ -1376,7 +1384,7 @@ body[data-headset] {
     --vr-shape: free;
   }
 
-  & :is(.ship-title, .ship-brief, .ship-status):not(:empty) {
+  & :is(.ship-screen > .ship-title, .ship-brief, .ship-status):not(:empty) {
     --vr-depth: 0.1;
   }
 
@@ -1393,6 +1401,8 @@ body[data-headset] {
   & .ship-report {
     --vr-depth: 0.15;
     --vr-thick: 0.02;
+    box-sizing: border-box;
+    padding: 1.2rem 1.4rem;
     background: var(--surface-desk);
   }
 }

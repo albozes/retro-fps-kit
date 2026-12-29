@@ -3564,22 +3564,18 @@ body[data-headset] {
 
   & .journal {
     --vr-depth: 0.1;
-    --vr-thick: 0.035;
-    --vr-edge: var(--vr-leather, #4a2a1a);
     filter: none;
   }
 
   & .journal-page {
     --vr-depth: 0.014;
     --vr-thick: 0.014;
-    --vr-edge: var(--page-edge, #d8cba6);
   }
 
   /* They come out from under the page. */
   & .bookmark {
     --vr-depth: -0.006;
     --vr-thick: 0.004;
-    --vr-edge: #6b4a2c;
   }
 
   /* Large keys in the middle of the view: a hand points less exactly than a mouse. */
@@ -3598,13 +3594,11 @@ body[data-headset] {
   & button.plate {
     --vr-depth: 0.02;
     --vr-thick: 0.02;
-    --vr-edge: var(--vr-plate, #4a2c1c);
   }
 
   & .briefing {
     --vr-depth: 0.2;
     --vr-thick: 0.008;
-    --vr-edge: var(--page-edge, #d8cba6);
     filter: none;
   }
 

@@ -157,7 +157,8 @@ async function sourceOf(): Promise<string> {
   const sheets = [...document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]')];
   const texts = await Promise.all(sheets.map((sheet) => (sheet instanceof HTMLLinkElement ? file(sheet.href) : read(sheet.textContent, document.baseURI))));
   // The root of the picture is not the root of the page.
-  return texts.join("\n").replaceAll(":hover", `.${POINT}`).replaceAll(":root", "html");
+  // A hand points, but a picture has no pointer: the browser would drop the styles for one there.
+  return texts.join("\n").replace(/\((?:any-)?hover:\s*hover\)/g, "(min-width: 0)").replace(/\((?:any-)?hover:\s*none\)/g, "(max-width: 0)").replaceAll(":hover", `.${POINT}`).replaceAll(":root", "html");
 }
 
 const bare = (family: string): string => family.replace(/["']/g, "").trim();
@@ -334,7 +335,7 @@ export class PagePicture {
           angle: (angle * Math.PI) / 180,
           depth: Number.parseFloat(depth),
           thick: value("--vr-thick"),
-          edge: own.getPropertyValue("--vr-edge").trim() || "#3a2a1c",
+          edge: own.getPropertyValue("--vr-edge").trim() || "#3a3f44",
           shape: own.getPropertyValue("--vr-shape").trim() === "free",
           turn: (value("--vr-turn") * Math.PI) / 180,
         });

@@ -29,6 +29,8 @@ New:
 - In VR, the title, the menus and the end screen show on a panel in the room. They show the real page, with the styles, fonts and art of the game. Its parts stand as solid things before the sky: give the parts of your own screens a `--vr-depth`, and put `data-vr-button` beside your Play button. Own screens: look at each one with a headset, and read the marks `data-vr` in the same place of the skill. The mark `data-vr="show"` is gone.
 - Multiplayer works in VR: the lobby, the match, the results. Nothing to do. A game that kept its button "Multiplayer" out of VR can show it now.
 - `data-vr="solid"` on a screen keeps its ground in VR.
+- In VR, the settings, the plates and the briefing have grey sides now. Before, each game got brown leather and paper edges. Give `.journal-page`, `button.plate`, `.bookmark` and `.briefing` your own `--vr-edge` under `body[data-headset]`. A game that wants a solid book adds `--vr-thick: 0.035` to `.journal`.
+- In VR, styles inside `@media (hover: hover)` count for the thing that a hand points at. Before, such a button lost its art.
 - A choice list shows its value in the VR menus. Before, it was empty.
 - In VR, the triangles over the last guards and the marks of a module show in the world. Before, only the page had them.
 - A camera moment can have quiet views for VR: `headset` in `data/view/moments.json`. Add them to the moment of the win, else VR has no end film.
