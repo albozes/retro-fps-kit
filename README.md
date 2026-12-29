@@ -65,7 +65,7 @@ VR sleeps until you want it. Tell your agent: "Switch on VR." Then open your gam
 
 Multiplayer works in VR too: friends in a headset, on a computer and on a phone play in the same room. Open a room and tell your friends the code. You type names and codes on a keyboard in front of you.
 
-This is an early version, and only tested on a Meta Quest 3. Multiplayer in VR is new: so far, it is only tested in a simulator.
+This is an early version, and only tested on a Meta Quest 3.
 
 ## Update a game
 
