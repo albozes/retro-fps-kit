@@ -49,7 +49,7 @@ export interface CharacterData {
 
 export interface Defeat {
   /**
-   * `faint`: it sits down with a turning head or falls flat, as in a comic. `stand`: it stops where it stands (for a
+   * `faint`: it sits down with a turning head or falls flat. `stand`: it stops where it stands (for a
    * fade or an effect of the game). Each other word is a clip of view/rig.json. Without it, `death`.
    */
   readonly pose?: string;

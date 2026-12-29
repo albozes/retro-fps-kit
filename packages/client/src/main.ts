@@ -223,7 +223,7 @@ function start(): void {
   /** What the modules of the game do in the match (module.ts). The list fills below, when all parts of the game exist. */
   const parts: PlayPart[] = [];
   const guardFinder = new GuardFinder(hud, showLoadError);
-  const results: EndView = (screens.end ?? ((handlers) => new PlainEnd(handlers)))({ onAgain: () => (room ? showScores() : playAgain()), onMenu: backToComic });
+  const results: EndView = (screens.end ?? ((handlers) => new PlainEnd(handlers)))({ onAgain: () => (room ? showScores() : playAgain()), onMenu: backToTitle });
   // A touch device has no mouse to lock. The game starts and resumes without the pointer lock.
   let touch: TouchControls | undefined;
   function useTouch(): void {
@@ -255,7 +255,7 @@ function start(): void {
       if (session && !room && joinedMode !== DEFAULT_MODE) join();
     },
   });
-  // The level music loads while the comic opens, so it plays at once at Start.
+  // The level music loads while the mission page opens, so it plays at once at Start.
   // The debug flags `character=` and `weapon=` set the start choice of the cast page. `level=` overrides each mission.
   if (characterParam !== undefined && !hasCharacter(characterParam)) showLoadError(`The character "${characterParam}" does not exist.`);
   if (weaponParam !== undefined && !hasWeapon(weaponParam)) showLoadError(`The weapon "${weaponParam}" does not exist.`);
@@ -268,7 +268,7 @@ function start(): void {
     mode: undefined,
   };
   let joinTimer: ReturnType<typeof setTimeout> | undefined;
-  /** One choice of character and weapon for the comic and for multiplayer (ui/castPicker.ts). */
+  /** One choice of character and weapon for the front screens and for multiplayer (ui/castPicker.ts). */
   const picker = new CastPicker(choice, {
     onChoose: (loadout) => {
       choice = { ...choice, ...loadout };
@@ -304,7 +304,7 @@ function start(): void {
       },
       onOpen: (adventure) => {
         music.preload(adventure.id);
-        // The first comic that opens joins the game rules of its mission. The level itself loads after Start.
+        // The first mission that opens joins the game rules of its mission. The level itself loads after Start.
         if (session !== undefined) return;
         clearTimeout(joinTimer);
         choice = front.choice;
@@ -315,7 +315,7 @@ function start(): void {
     },
     picker,
   );
-  // The title screen loads no mission: a player downloads only the mission of the comic that they open (`onOpen`).
+  // The title screen loads no mission: a player downloads only the mission that they open (`onOpen`).
   // `front=skip` (tests of the game itself) keeps the default level, the test room, and joins at once.
   if (!skipFront) choice = front.choice;
   const clock = createFixedClock();
@@ -338,7 +338,7 @@ function start(): void {
   let ready = false;
   /** The level that the view shows or loads. */
   let viewLevel: Level | undefined;
-  /** The adventure of the last start from the comic: its music plays again after "Play again". */
+  /** The adventure of the last start from the front screens: its music plays again after "Play again". */
   let adventureId: string | undefined;
   /** The win of the mission of this match (`won` in the sim), or undefined before it. */
   let won: Extract<GameEvent, { type: "won" }> | undefined;
@@ -671,7 +671,7 @@ function start(): void {
     others = [];
   }
 
-  /** Leaves the match and joins again with the choice of the open comic. */
+  /** Leaves the match and joins again with the choice of the open mission page. */
   function join(): void {
     closeSession();
     guardFinder.reset();
@@ -773,8 +773,8 @@ function start(): void {
     else menu.showPause();
   }
 
-  /** After the results: the title of the comic. The next start joins a fresh mission. */
-  function backToComic(): void {
+  /** After the results: the title screen. The next start joins a fresh mission. */
+  function backToTitle(): void {
     clearEnding();
     join();
     leave();
@@ -1197,7 +1197,7 @@ function start(): void {
       return;
     }
     // The level loads only after Start, behind the loading screen ("That's what the loading screen
-    // is for"). The open comic loads no part of it. A level that shows already stays behind the comic.
+    // is for"). The open mission page loads no part of it. A level that shows already stays behind it.
     const levelWanted = !front.open || viewLevel === shownLevel;
     // The level shows only when all of it has loaded and compiled. Until then, the loading screen covers the game.
     const inGame = !front.open && !results.open;
@@ -1221,7 +1221,7 @@ function start(): void {
       if (getMode(joinedMode).mission) moments.trigger("start", shownLevel.id);
     }
     document.body.classList.toggle("in-moment", moments.playing);
-    // The player left for the comic during the drive: the next start shows it from its beginning.
+    // The player left for the title during the drive: the next start shows it from its beginning.
     if (!inGame && arriving() && arrival!.seconds > 0) arrival!.end();
     loadingScreen.update(inGame, view.levelShown && drive?.ready !== false, seconds, view.loadProgress(loadingData.loadedShare));
     resumeHint.dataset.waits = String(loadingScreen.visible);
@@ -1261,7 +1261,7 @@ function start(): void {
       }
     }
     if (sharpness) view.sharpness = sharpness.share;
-    // Single player: the time of the match stops behind the pause sheet, the comic and the loading screen.
+    // Single player: the time of the match stops behind the pause sheet, the front screens and the loading screen.
     // The mission ending is part of the match. A match on the game server does not stop.
     // A new match runs for a moment first, so each figure stands on the ground behind the menu.
     const settled = (session.tick() ?? 0) >= network.localSettleSeconds * TICK_RATE;
@@ -1378,7 +1378,7 @@ function start(): void {
       view.updateCharacters(people, seconds);
       if (watch) headset?.reveal();
     }
-    // The drive ended, or the player left for the comic. The next picture is the one of the player again.
+    // The drive ended, or the player left for the title. The next picture is the one of the player again.
     if (lookBeforeDrive && !(arriving() && watch)) [look, lookBeforeDrive] = [lookBeforeDrive, undefined];
     for (const part of parts) part.update?.(scene());
     const said = view.people.update(shownLevel, current, view.camera.position.toArray(), playing && hud.quiet && speech.free, seconds);
@@ -1440,8 +1440,8 @@ function start(): void {
     touch?.showSpecial(special);
     touch?.showTools(current.tools?.length ?? 0);
     touch?.showInteract(prompt);
-    // The comic covers the HUD, so the guard finder waits until it closes. The floor plan of the mini-map of a large
-    // level takes seconds, and it must not freeze the open comic.
+    // The front screens cover the HUD, so the guard finder waits until it closes. The floor plan of the mini-map of a large
+    // level takes seconds, and it must not freeze the open page.
     guardFinder.update(
       (getMode(joinedMode).aiEnemies || getMode(joinedMode).mission) && !ending() && !front.open
         ? {
@@ -1464,7 +1464,7 @@ function start(): void {
     if (!lobby.open) hud.update(current, match, seconds, level.id);
     followVersus(versus, current, seconds);
     headset?.show(playing || ending() === "plays" || still || watch ? hud.shown(current) : undefined, current.character, seconds, worldMarks());
-    // The comic screens cover the whole view. The level behind them loads and warms up, but it is not drawn:
+    // The front screens cover the whole view. The level behind them loads and warms up, but it is not drawn:
     // the menus stay smooth, and a phone saves power.
     // In a headset, the loading screen has its own picture. The level draws only the first ones behind it, to get ready.
     if (!headset || !loadingScreen.visible) hiddenPictures = 0;
@@ -1637,13 +1637,13 @@ function start(): void {
     });
   }
   if (isTouchDevice()) useTouch();
-  // A link with `level=` starts in that level: no title, comic or pause sheet. The browser gives the
+  // A link with `level=` starts in that level: no title, mission page or pause sheet. The browser gives the
   // mouse and the sound only after an input, so the level waits behind "Click to play", with the time stopped.
   const direct = !skipFront && levelParam !== undefined && hasLevel(levelParam) && !levelWithheld(levelParam);
   if (skipFront) menu.showPause();
   else front.open = !direct;
   if (direct) {
-    // A level of a comic gets the mode, the HUD, the music and the newspaper of that comic. Another level is free play.
+    // A level of a mission gets the mode, the HUD, the music and the end screen of that mission. Another level is free play.
     for (const adventure of adventures) {
       if (adventure.mission.level !== levelParam) continue;
       choice = { ...choice, mode: adventure.mission.mode, level: levelParam };
@@ -1658,7 +1658,7 @@ function start(): void {
   if (adventureId && direct) music.play(adventureId);
   else music.scene("menu");
   if (skipFront || direct) connect();
-  // A link of a friend: `?room=<code>` opens the multiplayer journal with the code.
+  // A link of a friend: `?room=<code>` opens the multiplayer sheet with the code.
   const roomParam = params.get("room");
   if (roomParam !== null && ROOMS_AVAILABLE) openLobby(roomParam);
 }

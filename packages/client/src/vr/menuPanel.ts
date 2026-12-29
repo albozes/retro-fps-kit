@@ -108,7 +108,7 @@ export class MenuPanel {
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { map: { value: null }, plain: { value: new Color(token("--surface-desk")) } },
+        uniforms: { map: { value: null }, plain: { value: new Color(token("--surface-back")) } },
         vertexShader: "varying vec2 at;\nvoid main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
         fragmentShader: `varying vec2 at;
 uniform sampler2D map;

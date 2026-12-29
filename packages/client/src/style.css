@@ -19,13 +19,13 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: var(--surface-desk);
+  background: var(--surface-back);
   color: var(--text-on-dark);
 }
 
 ::selection {
   background: var(--accent);
-  color: var(--text-on-paper);
+  color: var(--text-on-pane);
 }
 
 :focus-visible {
@@ -50,8 +50,8 @@ button {
 }
 
 /* Film grain on the background of the screens in front of the game: a tile of clumped grain
-   (tools/textures/grain.py). It lies on the desk, the loading photos and the paused game, under the comics, the
-   journal and all UI. The order in index.html puts each grain layer in its place. */
+   (tools/textures/grain.py). It lies on the ground of the screens, the loading pictures and the paused game, under all UI. A game
+   switches it on with `--art-grain` and `--grain-strength`. The order in index.html puts each grain layer in its place. */
 
 .grain {
   display: none;
@@ -64,7 +64,7 @@ button {
   animation: grain-jump var(--duration-grain) steps(1) infinite;
 }
 
-/* The grain tile jumps to a new place 24 times a second, like the grain of each frame of a projected film. */
+/* The grain tile jumps to a new place 24 times a second, like the grain of a film. */
 @keyframes grain-jump {
   0.0% {
     background-position: 8% 59%;
@@ -104,21 +104,21 @@ button {
   }
 }
 
-/* The grain of the pause sheet lies under the journal, so it has the place of the sheet in the stack. */
+/* The grain of the pause sheet lies under the sheet, so it has the place of the sheet in the stack. */
 .grain-menu {
   z-index: 1;
 }
 
 /* A touch device (a phone) gets no grain: the blend of a full-screen layer 24 times a second costs too much there.
    The grain tile then does not load either. The grain in #front and #loading hides with its screen. The settings
-   sheet over the title screen gets no second grain: the desk has one. */
+   sheet over the title screen gets no second grain: that screen has one. */
 body:not([data-touch]) #front .grain,
 body:not([data-touch]) #loading .grain,
 body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) .grain-menu {
   display: block;
 }
 
-/* HUD. The frames, plaques and slots are generated art of the map theme (tokens.css). */
+/* HUD. The frames, plaques and slots are art of the game or of the theme of a map (tokens.css). */
 
 #hud {
   position: fixed;
@@ -194,7 +194,7 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   filter: drop-shadow(0 0 0.6vmin var(--damage));
 }
 
-/* Painted HUD lettering: cream text with a dark ink edge. */
+/* HUD lettering: light text with a dark edge. */
 .plaque,
 .ammo-count {
   margin: 0;
@@ -204,7 +204,7 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   text-shadow: 0 0.12rem 0.35rem var(--shadow);
 }
 
-/* A wooden plaque in a metal frame. Only the middle of the art stretches. */
+/* A plaque. Only the middle of its art stretches. */
 .plaque {
   box-sizing: border-box;
   border: 0 solid transparent;
@@ -375,11 +375,6 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   opacity: 0.6;
 }
 
-/* A mark of a module over a thing to fetch, for example a camera on its tripod: the same mark in the color of the goal. */
-.guard-mark[data-kind="tripod"]::after {
-  background: var(--hud-map-goal);
-}
-
 .guard-mark[data-seen="true"] {
   opacity: 1;
 }
@@ -417,6 +412,11 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   width: 0.92rem;
   height: 0.75rem;
   background: var(--hud-guard-mark);
+}
+
+/* A mark of a module over a thing to fetch: the same mark in the color of the goal. */
+.guard-mark:not([data-kind="guard"], [data-kind="friend"])::after {
+  background: var(--hud-map-goal);
 }
 
 .notice {
@@ -678,7 +678,7 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
 /* The full face needs no cut. A clip here also cuts the glow at the edge of the picture. */
 .special-call[data-ready="true"] #special-color {
   clip-path: none;
-  filter: drop-shadow(0 0 0.1rem var(--gold-100)) drop-shadow(0 0 0.55rem var(--accent));
+  filter: drop-shadow(0 0 0.1rem var(--accent-100)) drop-shadow(0 0 0.55rem var(--accent));
 }
 
 .special-call[data-ready="true"] #special-dark {
@@ -701,11 +701,7 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   }
 }
 
-/*
- * The words of a person: a bubble like in European comics of the 1940s to 1960s. White paper, one ink line with the
- * tail in it (ui/speechBubbleRules.ts draws it), capitals of a hand letterer. No shadow and no name: the tail tells
- * who speaks.
- */
+/* The words of a person: a bubble with one line and the tail in it (ui/speechBubbleRules.ts draws it). The tail tells who speaks. */
 .speech {
   position: absolute;
   top: 0;
@@ -714,7 +710,7 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   max-width: min(18.5rem, 70vw);
   box-sizing: border-box;
   padding: 0.7rem 1rem 0.65rem;
-  color: var(--ink-950);
+  color: var(--dark-950);
   pointer-events: none;
 }
 
@@ -736,8 +732,8 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
 }
 
 .speech path {
-  fill: var(--paper-50);
-  stroke: var(--ink-950);
+  fill: var(--light-50);
+  stroke: var(--dark-950);
   stroke-width: 0.15rem;
   stroke-linejoin: round;
 }
@@ -751,7 +747,6 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   line-height: 1.13;
   letter-spacing: 0.01em;
   text-align: center;
-  text-transform: uppercase;
   text-wrap: balance;
 }
 
@@ -804,30 +799,30 @@ body[data-touch] .special-call {
   align-items: center;
   padding: max(1.5rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom))
     max(2rem, env(safe-area-inset-left));
-  background: rgb(20 14 8 / 0.82);
+  background: var(--shade-strong);
 }
 
 #results[hidden] {
   display: none;
 }
 
-/* The invitation to share: a slip of paper between the wood plates, so it stands out. The room of the multiplayer
-   journal has the same slip in red, because it lies on paper there (.invite-slip). */
-.share-slip {
+/* The invitation to share: a light card, so it stands out between the plates. In the room of the multiplayer it has the
+   color of the chosen thing, because it lies on a light pane there (.invite-card). */
+.share-card {
   display: grid;
   align-content: center;
   gap: 0.15rem;
   min-height: var(--tap, 2.5rem);
   padding: calc(0.75rem - var(--cap-lift)) 1.2rem calc(0.75rem + var(--cap-lift));
   border: 0.14rem solid var(--accent);
-  background: var(--paper-page) var(--art-paper) center / cover;
-  color: var(--text-on-paper);
+  background: var(--surface-pane) var(--art-card) center / cover;
+  color: var(--text-on-pane);
   font-family: var(--font-text);
   text-align: center;
   cursor: pointer;
 }
 
-.share-slip-label {
+.share-card-label {
   font-size: 1.4rem;
   font-weight: 700;
   line-height: 1.1;
@@ -835,19 +830,19 @@ body[data-touch] .special-call {
   text-transform: uppercase;
 }
 
-.share-slip-note {
+.share-card-note {
   font-size: 1rem;
   line-height: 1.3;
 }
 
-.share-slip:hover,
-.share-slip:focus-visible {
+.share-card:hover,
+.share-card:focus-visible {
   outline: 0.14rem solid var(--accent-bright);
   outline-offset: 0.14rem;
 }
 
 /* An x in a circle on the corner of the card, outside the text. The press area is larger than the circle. */
-.maker-close {
+.corner-close {
   position: absolute;
   top: calc(var(--tap, 2.5rem) / -2);
   right: -0.75rem;
@@ -862,25 +857,25 @@ body[data-touch] .special-call {
   cursor: pointer;
 }
 
-.maker-close svg {
+.corner-close svg {
   width: 1.5rem;
   height: 1.5rem;
   box-sizing: border-box;
   border: 0.1rem solid currentcolor;
   border-radius: 50%;
-  background: var(--walnut-900);
+  background: var(--dark-900);
   fill: none;
   stroke: currentcolor;
   stroke-width: 2.4;
   stroke-linecap: round;
 }
 
-.maker-close:focus-visible svg {
+.corner-close:focus-visible svg {
   outline: 0.12rem solid var(--accent-bright);
   outline-offset: 0.1rem;
 }
 
-.maker-close:focus-visible {
+.corner-close:focus-visible {
   outline: none;
 }
 
@@ -955,7 +950,7 @@ body[data-touch] .special-call {
   opacity: 1;
 }
 
-/* One painted cartridge marks the rounds count. It is the same for each weapon. */
+/* One picture marks the rounds count. It is the same for each weapon. */
 .ammo-icon {
   height: 3.4rem;
   aspect-ratio: 96 / 316;
@@ -963,27 +958,18 @@ body[data-touch] .special-call {
   filter: drop-shadow(0 0.2rem 0.35rem var(--shadow));
 }
 
-/* Screens in front of the game: title, adventure select, open comic */
+/* Screens in front of the game: the title and the missions */
 
 #front {
   position: fixed;
   inset: 0;
   z-index: 1;
   overflow: hidden;
-  background: var(--surface-desk) var(--art-desk) center / cover no-repeat;
+  background: var(--surface-back) var(--art-back) center / cover no-repeat;
   font-family: var(--font-text);
 }
 
-/* The bottom right corner of the cover curls up a little, as if the comic is about to open. --curl is the length
-   of the curled corner along each edge. The cover art loses the corner, the page under it shows, and the back of
-   the corner lies rolled over the art. */
-@property --curl {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-/* The gold deco frame around all screens (generated art). */
+/* The frame around all screens, for a game with `--art-frame`. */
 #front::after {
   content: "";
   position: absolute;
@@ -1018,7 +1004,7 @@ body[data-touch] .special-call {
   min-width: 0;
 }
 
-/* A dark wood plate with a gold edge (generated art). */
+/* The main buttons. */
 .plate {
   box-sizing: border-box;
   border: 0 solid transparent;
@@ -1050,7 +1036,6 @@ button.plate:is(:disabled, [aria-disabled="true"]) {
   cursor: default;
 }
 
-/* A cover that does not open does not curl. */
 .hints {
   box-sizing: border-box;
   max-width: 100%;
@@ -1092,7 +1077,6 @@ button.hint:hover,
   color: var(--accent-bright);
 }
 
-/* "Click to play" after Esc on the pause sheet: low in the middle of the game view. */
 /* The labels of the controller buttons (ui/padHints.ts): one bar at the same place in each menu. */
 #pad-hints {
   position: fixed;
@@ -1113,7 +1097,7 @@ body[data-pad] #pad-hints:not([hidden]) {
   display: flex;
 }
 
-/* The books and the panels end above the bar. */
+/* The sheets end above the bar. */
 body[data-pad] :is(#menu, #lobby, #results) {
   padding-bottom: 4.2rem;
 }
@@ -1122,7 +1106,7 @@ body[data-pad] #legal {
   height: min(40rem, calc(100% - 9rem));
 }
 
-/* The keyboard on the screen for a controller. It stands over the multiplayer journal, above the bar of the buttons. */
+/* The keyboard on the screen for a controller. It stands over the multiplayer sheet, above the bar of the buttons. */
 #pad-keyboard {
   position: fixed;
   bottom: 4.2rem;
@@ -1174,7 +1158,7 @@ body[data-pad] #legal {
   min-width: 0;
   padding: calc(0.4rem - var(--cap-lift)) 0 calc(0.4rem + var(--cap-lift));
   border: 0.08rem solid var(--accent-strong);
-  background: var(--surface-desk);
+  background: var(--surface-back);
   font-size: 1.1rem;
   line-height: 1.2;
   cursor: pointer;
@@ -1183,10 +1167,10 @@ body[data-pad] #legal {
 #pad-keyboard .pad-letter:is(:hover, :focus-visible) {
   outline: none;
   background: var(--accent);
-  color: var(--text-on-paper);
+  color: var(--text-on-pane);
 }
 
-/* A phone has less room: its own padding of the books comes later in this file, so these rules are stronger. */
+/* A phone has less room: its own padding of the sheets comes later in this file, so these rules are stronger. */
 body[data-touch][data-pad] :is(#menu, #lobby, #results) {
   padding-bottom: calc(env(safe-area-inset-bottom) + 3.4rem);
 }
@@ -1274,7 +1258,7 @@ body[data-touch][data-pad] .age-label {
   cursor: default;
 }
 
-/* A keycap: the generated gold key frame around the key name. */
+/* A keycap: a frame around the key name. */
 .key {
   min-width: 1.1rem;
   padding: calc(0.175rem - var(--cap-lift)) 0.45rem calc(0.175rem + var(--cap-lift));
@@ -1286,7 +1270,7 @@ body[data-touch][data-pad] .age-label {
   text-align: center;
 }
 
-/* The panel of the cast and the pickers below it. The multiplayer journal shows the same part (ui/castPicker.ts). */
+/* The panel of the cast and the pickers below it. The multiplayer sheet shows the same part (ui/castPicker.ts). */
 .cast-picker {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -1301,13 +1285,12 @@ body[data-touch][data-pad] .age-label {
   place-items: center;
   min-height: clamp(4.2rem, 9vh, 5.4rem);
   margin: 0;
-  color: var(--ink-on-paper-faded);
+  color: var(--text-on-pane-faded);
   font-weight: 600;
   text-align: center;
   text-wrap: balance;
 }
 
-/* The cast stands in one inked comic panel. */
 /* The frame takes the free row of the page. The canvas fills the frame. A percent height on the canvas itself
    let Safari size it against the whole page, so it grew over the pickers. */
 .cast-frame {
@@ -1322,8 +1305,8 @@ body[data-touch][data-pad] .age-label {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  border: 0.16rem solid var(--rule-on-paper);
-  background: radial-gradient(ellipse 70% 55% at 50% 62%, transparent, var(--panel-on-paper));
+  border: 0.16rem solid var(--rule-on-pane);
+  background: radial-gradient(ellipse 70% 55% at 50% 62%, transparent, var(--panel-on-pane));
   cursor: pointer;
 }
 
@@ -1342,7 +1325,7 @@ body[data-touch][data-pad] .age-label {
 }
 
 .cast-picker .picker:focus-visible {
-  box-shadow: 0 0 0 0.16rem var(--focus-on-paper);
+  box-shadow: 0 0 0 0.16rem var(--focus-on-pane);
 }
 
 .picker-text {
@@ -1352,7 +1335,7 @@ body[data-touch][data-pad] .age-label {
 }
 
 .picker-label {
-  color: var(--ink-on-paper-faded);
+  color: var(--text-on-pane-faded);
   font-size: clamp(0.65rem, 1.3vh, 0.85rem);
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -1371,13 +1354,13 @@ body[data-touch][data-pad] .age-label {
   max-width: 100%;
 }
 
-/* An inked arrow head. */
+/* An arrow head. */
 .picker-step {
   width: 2.2rem;
   height: 2.2rem;
   padding: 0;
   border: 0;
-  background: var(--text-on-paper);
+  background: var(--text-on-pane);
   clip-path: polygon(30% 50%, 70% 22%, 70% 78%);
   cursor: pointer;
 }
@@ -1388,10 +1371,10 @@ body[data-touch][data-pad] .age-label {
 
 .picker-step:hover,
 .cast-picker .picker:focus-visible .picker-step {
-  background: var(--focus-on-paper);
+  background: var(--focus-on-pane);
 }
 
-/* The weapon picker: a row of inked weapon icons (ui/weaponIcon.ts), the chosen one framed, its name below. */
+/* The weapon picker: a row of weapon icons (ui/weaponIcon.ts), the chosen one framed, its name below. */
 .picker.weapon-picker {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -1418,7 +1401,7 @@ body[data-touch][data-pad] .age-label {
   border: 0.14rem solid transparent;
   border-radius: 0.15rem;
   background: none;
-  color: var(--text-on-paper);
+  color: var(--text-on-pane);
   font: inherit;
   cursor: pointer;
 }
@@ -1450,15 +1433,15 @@ body[data-touch] .weapon-icon-mask {
 }
 
 .weapon-icon[aria-pressed="true"] {
-  border-color: var(--text-on-paper);
-  background: var(--panel-on-paper);
+  border-color: var(--text-on-pane);
+  background: var(--panel-on-pane);
 }
 
 .weapon-icon-mask {
   display: block;
   width: 100%;
   aspect-ratio: 320 / 128;
-  background: var(--text-on-paper);
+  background: var(--text-on-pane);
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
@@ -1467,14 +1450,14 @@ body[data-touch] .weapon-icon-mask {
   -webkit-mask-position: center;
 }
 
-/* The chosen weapon takes the red of the chosen thing. */
+/* The chosen weapon takes the color of the chosen thing. */
 .weapon-icon[aria-pressed="true"] .weapon-icon-mask {
-  background: var(--chosen-on-paper);
+  background: var(--chosen-on-pane);
 }
 
 .weapon-icon:hover .weapon-icon-mask,
 .cast-picker .weapon-picker:focus-visible .weapon-icon[aria-pressed="true"] .weapon-icon-mask {
-  background: var(--focus-on-paper);
+  background: var(--focus-on-pane);
 }
 
 /* Without the 3D cast there are no icons: the buttons show the names. */
@@ -1487,92 +1470,68 @@ body[data-touch] .weapon-icon-mask {
 }
 
 /*
- * Pause and settings sheet: an open travel journal (generated art). The left page holds the title, the buttons
- * and the status. The right page holds one page of settings. The bookmarks stick out at the right edge of the book.
+ * Pause and settings sheet. The left pane holds the title, the buttons and the status. The right pane holds the tabs and
+ * one page of settings.
  */
 
 #menu,
 #lobby {
-  /* How far the bookmarks reach out of the book. The sheet keeps this room free at its right side. */
-  --bookmark-reach: 6.4rem;
-  /* The part of a bookmark that lies under the right page. */
-  --bookmark-tuck: 1.4rem;
   position: fixed;
   inset: 0;
   z-index: 1;
   display: grid;
   overflow: auto;
-  padding: 1rem calc(1rem + var(--bookmark-reach)) 1rem 1rem;
+  padding: 1rem;
   background: var(--shadow);
   font-family: var(--font-text);
-  /* The journal changes to one column in a narrow window (see "The journal in a narrow window"). */
+  /* A sheet changes to one column in a narrow window (see "A sheet in a narrow window"). */
   container: menu / inline-size;
 }
 
-.journal {
+.sheet {
   position: relative;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0.6rem;
   width: min(60rem, 100%);
   min-width: 0;
   margin: auto;
   padding: 1.1rem 1.2rem;
   border: 0 solid transparent;
-  border-image: var(--art-journal-cover) var(--slice-journal-cover) fill / 2rem;
-  /* The cover art has rounded corners, so the shadow follows the alpha, not the box. */
+  border-image: var(--art-sheet) var(--slice-sheet) fill / 2rem;
+  /* The art of a game can have round corners, so the shadow follows the alpha, not the box. */
   filter: drop-shadow(0 1.2rem 1.4rem var(--shadow));
-  color: var(--text-on-paper);
-  accent-color: var(--chosen-on-paper);
-  /* The native controls (checkbox, select list, slider track) are on paper. */
+  color: var(--text-on-pane);
+  accent-color: var(--chosen-on-pane);
+  /* The native controls (checkbox, select list, slider track) are on a light pane. */
   color-scheme: light;
 }
 
-.journal-page {
+.pane {
   position: relative;
   box-sizing: border-box;
   min-width: 0;
   padding: 1.6rem 1.8rem 1.5rem;
   border: 0 solid transparent;
-  border-image: var(--art-journal-page) var(--slice-journal-page) fill / 1.2rem;
+  border-image: var(--art-pane) var(--slice-pane) fill / 1.2rem;
 }
 
-/* The fold of the pages at the spine. */
-.journal-page::after {
-  content: "";
-  position: absolute;
-  top: 0.3rem;
-  bottom: 0.3rem;
-  width: 1.8rem;
-  pointer-events: none;
-}
-
-.journal-left::after {
-  right: 0;
-  background: linear-gradient(to left, var(--journal-fold), transparent);
-}
-
-.journal-right::after {
-  left: 0;
-  background: linear-gradient(to right, var(--journal-fold), transparent);
-}
-
-.journal-left {
+.pane-left {
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  padding-right: 2.2rem;
 }
 
-.journal-right {
+.pane-right {
   display: grid;
-  padding-left: 2.2rem;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
-.journal h1,
-.journal h2 {
+.sheet h1,
+.sheet h2 {
   margin: 0;
-  color: var(--text-on-paper);
+  color: var(--text-on-pane);
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1;
@@ -1580,11 +1539,11 @@ body[data-touch] .weapon-icon-mask {
   text-transform: uppercase;
 }
 
-.journal h1 {
+.sheet h1 {
   font-size: 2.4rem;
 }
 
-.journal h2 {
+.sheet h2 {
   margin-bottom: 0.9rem;
   font-size: 1.6rem;
 }
@@ -1599,12 +1558,12 @@ body[data-touch] .weapon-icon-mask {
   font-size: 1.15rem;
 }
 
-/* A page of the journal has one wooden plate: the thing that the player came for. The other actions are ink on paper. */
+/* A pane has one plate: the thing that the player came for. The other actions are only lines. */
 .action.quiet {
   box-sizing: border-box;
-  border: 0.1rem solid var(--text-on-paper-muted);
+  border: 0.1rem solid var(--text-on-pane-muted);
   background: transparent;
-  color: var(--text-on-paper-muted);
+  color: var(--text-on-pane-muted);
   font-family: var(--font-text);
   font-size: 1rem;
   font-weight: 600;
@@ -1614,189 +1573,156 @@ body[data-touch] .weapon-icon-mask {
 }
 
 .action.quiet:is(:hover, :focus-visible) {
-  border-color: var(--chosen-on-paper);
-  color: var(--chosen-on-paper);
+  border-color: var(--chosen-on-pane);
+  color: var(--chosen-on-pane);
 }
 
-.journal :focus-visible {
-  outline-color: var(--focus-on-paper);
+.sheet :focus-visible {
+  outline-color: var(--focus-on-pane);
 }
 
 #status {
   min-height: 1.45em;
   margin: 0;
-  color: var(--text-on-paper-muted);
+  color: var(--text-on-pane-muted);
   line-height: 1.45;
   letter-spacing: 0.02em;
 }
 
-/* All pages lie in one place. The book keeps the height of the longest page, so it does not jump. */
-.journal-entry {
-  grid-area: 1 / 1;
+/* All pages lie in one place. The sheet keeps the height of the longest page, so it does not jump. */
+.settings-page {
+  grid-area: 2 / 1;
   min-width: 0;
 }
 
-.journal-entry[inert] {
+.settings-page[inert] {
   visibility: hidden;
 }
 
-/* The bookmarks lie under the right page and over the cover. */
-.bookmarks {
-  position: absolute;
-  top: 1.4rem;
-  left: calc(100% - var(--bookmark-tuck));
-  z-index: -1;
+.settings-tabs {
   display: grid;
+  grid-template-columns: repeat(4, auto);
+  align-items: center;
   gap: 0.35rem;
+  margin-bottom: 1rem;
 }
 
-.bookmark {
-  --art-bookmark: var(--art-bookmark-red);
+.settings-tab {
   box-sizing: border-box;
-  width: calc(var(--bookmark-reach) + var(--bookmark-tuck) + 1.2rem);
   min-height: 2.5rem;
-  /* The label starts past the leather edge of the cover. */
-  padding: calc(0.425rem - var(--cap-lift)) 0.8rem calc(0.425rem + var(--cap-lift)) calc(var(--bookmark-tuck) + 1.6rem);
+  padding: calc(0.425rem - var(--cap-lift)) 0.7rem calc(0.425rem + var(--cap-lift));
   border: 0 solid transparent;
-  border-image: var(--art-bookmark) var(--slice-bookmark) fill / 0.5rem 0.9rem 0.5rem 0.4rem;
+  border-image: var(--art-settings-tab) var(--slice-settings-tab) fill / 0.5rem;
   background: none;
-  color: var(--text-on-dark);
+  color: var(--text-on-pane);
   font: 600 0.95rem / 1.1 var(--font-text);
   letter-spacing: 0.08em;
-  text-align: left;
+  text-align: center;
   text-transform: uppercase;
-  text-shadow: 0 0.08rem 0.2rem var(--shadow);
   cursor: pointer;
-  /* A closed page: the bookmark sits a little deeper in the book and is darker. */
+  /* A closed page. */
   filter: brightness(0.8) saturate(0.85);
-  transform: translateX(-0.5rem);
-  transition:
-    transform var(--duration-lift) var(--ease-out),
-    filter var(--duration-lift) var(--ease-out);
+  transition: filter var(--duration-lift) var(--ease-out);
 }
 
-.bookmark[data-color="blue"] {
-  --art-bookmark: var(--art-bookmark-blue);
-}
-
-.bookmark[data-color="ochre"] {
-  --art-bookmark: var(--art-bookmark-ochre);
-  color: var(--text-on-paper);
-  text-shadow: none;
-}
-
-.bookmark[data-color="green"] {
-  --art-bookmark: var(--art-bookmark-green);
-}
-
-.bookmark[aria-selected="true"] {
+.settings-tab:where([aria-selected="true"]) {
+  border-image-source: var(--art-settings-tab-chosen);
+  color: var(--text-on-dark);
   filter: none;
-  transform: none;
 }
 
-.bookmark:hover,
-.journal .bookmark:focus-visible {
+.settings-tab:hover,
+.sheet .settings-tab:focus-visible {
   outline: none;
   filter: brightness(1.12) drop-shadow(0 0 0.5rem var(--glow));
-  transform: none;
 }
 
-/* The controller buttons that change the page. They hang under the last bookmark, so the bookmarks do not move. */
-.bookmark-keys {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: calc(var(--bookmark-tuck) + 1.6rem);
+/* The controller buttons that change the page stand at both ends of the row. */
+.tab-keys {
   display: none;
-  gap: 0.35rem;
 }
 
-body[data-pad] .bookmark-keys {
-  display: flex;
+:where(body[data-pad]) .settings-tabs {
+  grid-template-columns: auto repeat(4, auto) auto;
 }
 
-.journal table {
+:where(body[data-pad]) .tab-keys {
+  display: contents;
+}
+
+.tab-keys .key:first-child {
+  order: -1;
+}
+
+/* A phone has less room. The bar of the button hints names the two buttons too. `:where` keeps these rules
+   weak, so a game changes them with one class. */
+:where(body[data-touch]) .settings-tab {
+  padding-inline: 0.3rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+:where(body[data-touch][data-pad]) .settings-tabs {
+  grid-template-columns: repeat(4, auto);
+}
+
+:where(body[data-touch]) .tab-keys {
+  display: none;
+}
+
+.sheet table {
   width: 100%;
   margin-bottom: 1rem;
   border-collapse: collapse;
 }
 
-.journal th,
-.journal td {
+.sheet th,
+.sheet td {
   padding: 0.3rem 0.5rem 0.3rem 0;
-  border-bottom: 0.06rem solid var(--rule-on-paper-soft);
+  border-bottom: 0.06rem solid var(--rule-on-pane-soft);
   text-align: left;
   font-weight: 400;
 }
 
-.journal thead th {
-  color: var(--chosen-on-paper);
+.sheet thead th {
+  color: var(--chosen-on-pane);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 0.85rem;
 }
 
-.journal tbody th {
+.sheet tbody th {
   font-weight: 600;
 }
 
 /*
- * The journal in a narrow window. The query measures the content of the menu (the window minus 8.4rem). Below 35rem
- * (about 43rem of window) the right page is narrower than the control table (measured: the table needs about 42rem
- * of window). The pages then lie one above the other, the bookmarks lie in a row at the top of the settings page,
- * and the book uses the room that the bookmarks kept free. The width is in rem, so the limit follows the root font,
+ * A sheet in a narrow window. The query measures the content of the menu. Below 35rem, the right pane is narrower than
+ * the control table, so the panes lie one above the other. The width is in rem, so the limit follows the root font,
  * which grows with the window height.
  */
 @container menu (width < 35rem) {
-  .journal {
+  .sheet {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
-    /* Take back the room of the bookmarks at the right side of the menu. */
-    width: calc(100% + var(--bookmark-reach));
-    margin-inline: 0 calc(-1 * var(--bookmark-reach));
-    /* The book scrolls. Its end stops above the "i" button in the bottom left (#legal-button). */
+    /* The sheet scrolls. Its end stops above the "i" button in the bottom left (#legal-button). */
     margin-bottom: 3.2rem;
     padding: 0.8rem;
   }
 
-  .journal-page,
-  .journal-left,
-  .journal-right {
+  .pane {
     padding: 1.1rem 1.1rem 1rem;
   }
 
-  .journal-page::after {
-    display: none;
-  }
-
-  .bookmarks {
-    position: static;
-    z-index: auto;
-    grid-area: 1 / 1;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
-    margin-bottom: 1rem;
-  }
-
-  body[data-pad] .bookmark-keys {
-    display: none;
-  }
-
-  .bookmark {
-    width: auto;
-    padding: calc(0.425rem - var(--cap-lift)) 0.7rem calc(0.425rem + var(--cap-lift));
+  .settings-tab {
     font-size: 0.8rem;
-    transform: none;
   }
 
-  .journal-entry {
-    grid-area: 2 / 1;
-  }
-
-  .journal table {
+  .sheet table {
     font-size: 0.9rem;
   }
 
-  .journal thead th {
+  .sheet thead th {
     font-size: 0.75rem;
   }
 }
@@ -1823,15 +1749,15 @@ body[data-pad] .bookmark-keys {
 .settings select,
 .lobby-setup select {
   padding: 0.35rem;
-  border: 0.08rem solid var(--rule-on-paper-soft);
+  border: 0.08rem solid var(--rule-on-pane-soft);
   background: transparent;
-  color: var(--text-on-paper);
+  color: var(--text-on-pane);
 }
 
 .settings option,
 .lobby-setup option {
-  background: var(--paper-page);
-  color: var(--text-on-paper);
+  background: var(--surface-pane);
+  color: var(--text-on-pane);
 }
 
 #retro,
@@ -1845,11 +1771,7 @@ output {
   font-variant-numeric: tabular-nums;
 }
 
-/* The multiplayer journal (ui/lobby.ts). It is the pause journal without bookmarks. */
-
-#lobby {
-  --bookmark-reach: 0rem;
-}
+/* The multiplayer sheet (ui/lobby.ts). It is the pause sheet without tabs. */
 
 #lobby[hidden],
 #lobby [hidden] {
@@ -1876,11 +1798,11 @@ output {
   grid-column: 2 / -1;
   box-sizing: border-box;
   padding: 0.35rem 0.5rem;
-  border: 0.08rem solid var(--rule-on-paper-soft);
+  border: 0.08rem solid var(--rule-on-pane-soft);
   border-radius: 0;
   background: transparent;
-  color: var(--text-on-paper);
-  caret-color: var(--chosen-on-paper);
+  color: var(--text-on-pane);
+  caret-color: var(--chosen-on-pane);
 }
 
 .settings .lobby-code-field {
@@ -1905,7 +1827,7 @@ output {
 }
 
 .invite-code strong {
-  color: var(--chosen-on-paper);
+  color: var(--chosen-on-pane);
   font-size: 2.2rem;
   font-weight: 700;
   line-height: 1;
@@ -1915,29 +1837,29 @@ output {
   user-select: all;
 }
 
-.invite-slip {
+.invite-card {
   min-width: 0;
-  /* The slip itself answers a tap. The blue of the browser would lie over the red. */
+  /* The card itself answers a tap, without the color of the browser. */
   -webkit-tap-highlight-color: transparent;
   padding: calc(0.5rem - var(--cap-lift)) 0.8rem calc(0.5rem + var(--cap-lift));
   border-color: var(--accent-strong);
-  background: var(--chosen-on-paper);
+  background: var(--chosen-on-pane);
   color: var(--text-on-dark);
 }
 
-.invite-slip:is(:hover, :focus-visible) {
-  outline-color: var(--focus-on-paper);
+.invite-card:is(:hover, :focus-visible) {
+  outline-color: var(--focus-on-pane);
 }
 
-.invite-slip:is(:hover, :focus-visible, :active) {
+.invite-card:is(:hover, :focus-visible, :active) {
   filter: brightness(1.15);
 }
 
 /* With friends in the room, the start is the next step, so the invitation steps back. The results are about the match. */
-#lobby:is([data-company="friends"], [data-page="results"]) .invite-slip {
-  border-color: var(--chosen-on-paper);
+#lobby:is([data-company="friends"], [data-page="results"]) .invite-card {
+  border-color: var(--chosen-on-pane);
   background: transparent;
-  color: var(--chosen-on-paper);
+  color: var(--chosen-on-pane);
 }
 
 .invite-link {
@@ -1954,8 +1876,8 @@ output {
   list-style: none;
 }
 
-/* The invitation and the seats follow the width of the page of the book, not of the window. */
-#lobby .journal-right {
+/* The invitation and the seats follow the width of the pane, not of the window. */
+#lobby .pane-right {
   container: lobby-page / inline-size;
 }
 
@@ -1980,7 +1902,7 @@ output {
   min-width: 0;
   min-height: 3.6rem;
   padding-right: 0.5rem;
-  border: 0.1rem solid var(--rule-on-paper);
+  border: 0.1rem solid var(--rule-on-pane);
   line-height: 1.2;
 }
 
@@ -1996,7 +1918,7 @@ output {
   height: 100%;
   object-fit: cover;
   object-position: top;
-  background: var(--panel-on-paper);
+  background: var(--panel-on-pane);
 }
 
 /* Without points, the name stands in the middle of the seat. */
@@ -2021,7 +1943,7 @@ output {
 .seat-host {
   position: absolute;
   inset: auto 0 0;
-  background: var(--rule-on-paper);
+  background: var(--rule-on-pane);
   color: var(--text-on-dark);
   font-size: 0.75rem;
   font-weight: 600;
@@ -2032,12 +1954,12 @@ output {
 }
 
 .seat[data-own="true"] {
-  border-color: var(--chosen-on-paper);
+  border-color: var(--chosen-on-pane);
 }
 
 .seat[data-own="true"] .seat-name,
 #lobby-scores [data-own="true"] th {
-  color: var(--chosen-on-paper);
+  color: var(--chosen-on-pane);
   font-weight: 700;
 }
 
@@ -2053,8 +1975,8 @@ output {
 .seat-open {
   grid-template-columns: minmax(0, 1fr);
   padding: 0.3rem;
-  border: 0.1rem dashed var(--ink-on-paper-faded);
-  color: var(--text-on-paper-muted);
+  border: 0.1rem dashed var(--text-on-pane-faded);
+  color: var(--text-on-pane-muted);
   text-align: center;
 }
 
@@ -2067,16 +1989,16 @@ output {
     font-size: 1.7rem;
   }
 
-  .invite-slip {
+  .invite-card {
     padding: 0.4rem;
   }
 
-  .invite-slip .share-slip-label {
+  .invite-card .share-card-label {
     font-size: 1.15rem;
     letter-spacing: 0.04em;
   }
 
-  .invite-slip .share-slip-note {
+  .invite-card .share-card-note {
     display: none;
   }
 
@@ -2108,8 +2030,8 @@ output {
 }
 
 [data-invites] .seat-open:hover {
-  border-color: var(--chosen-on-paper);
-  color: var(--chosen-on-paper);
+  border-color: var(--chosen-on-pane);
+  color: var(--chosen-on-pane);
 }
 
 #lobby-scores th {
@@ -2129,7 +2051,7 @@ output {
   text-wrap: pretty;
 }
 
-/* The age rating and the AI notice on the invitation of a friend, in ink. */
+/* The age rating and the AI notice on the invitation of a friend. */
 .lobby-marks {
   display: none;
   grid-column: 1 / -1;
@@ -2218,20 +2140,20 @@ output {
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* The book has one size for all its pages. The cast stands on the left page, as in the comic. */
-#lobby .journal {
+/* The sheet has one size for all its pages. The cast stands on the left pane. */
+#lobby .sheet {
   height: min(42rem, 100%);
-  /* The cast moves all the time, and a filter would draw the whole book again for each picture. */
+  /* The cast moves all the time, and a filter would draw the whole sheet again for each picture. */
   filter: none;
   border-radius: 1.4rem;
   box-shadow: 0 1.2rem 1.6rem var(--shadow);
 }
 
-#lobby .journal-left {
+#lobby .pane-left {
   min-height: 0;
 }
 
-#lobby .journal-right {
+#lobby .pane-right {
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 0.6rem;
   min-height: 0;
@@ -2299,21 +2221,21 @@ output {
 #lobby #lobby-start:disabled {
   border-image-source: none;
   background: none;
-  color: var(--text-on-paper);
+  color: var(--text-on-pane);
   text-shadow: none;
   text-transform: none;
   letter-spacing: 0.02em;
   opacity: 1;
 }
 
-/* One column: first the room, then the cast. The book is as long as it needs and the page scrolls. */
+/* One column: first the room, then the cast. The sheet is as long as it needs and the page scrolls. */
 @container menu (width < 35rem) {
-  #lobby .journal {
+  #lobby .sheet {
     height: auto;
     align-self: start;
   }
 
-  #lobby .journal-right {
+  #lobby .pane-right {
     order: -1;
     grid-template-rows: none;
   }
@@ -2329,7 +2251,7 @@ output {
 
 .lobby-winner {
   margin: 0;
-  color: var(--chosen-on-paper);
+  color: var(--chosen-on-pane);
   font-size: 1.6rem;
   font-weight: 700;
   line-height: 1.1;
@@ -2338,7 +2260,7 @@ output {
 
 .lobby-awards li {
   padding-bottom: 0.5rem;
-  border-bottom: 0.06rem solid var(--rule-on-paper-soft);
+  border-bottom: 0.06rem solid var(--rule-on-pane-soft);
   line-height: 1.45;
 }
 
@@ -2402,7 +2324,7 @@ output {
   text-align: center;
 }
 
-/* Loading screen: black-and-white photos of the map fade one into the next, and a loading bar (ui/loadingScreen.ts). */
+/* Loading screen: pictures of the map fade one into the next, and a loading bar (ui/loadingScreen.ts). */
 
 /* The arrival of the hero (cinema/arrival.ts): no HUD, and a dip to black at the end. */
 body.arriving #hud {
@@ -2447,10 +2369,10 @@ body.in-moment #objective:not([data-done="true"]) {
   inset: 0;
   z-index: 1;
   overflow: hidden;
-  background: var(--surface-desk);
+  background: var(--surface-back);
 }
 
-/* The desk covers the game at once, and only the things on it fade in. When the whole screen faded in, the player saw
+/* The ground covers the game at once, and only the things on it fade in. When the whole screen faded in, the player saw
    the unfinished level through it: grey boxes in place of the train and the weapon. */
 #loading:not(.leaving) > * {
   animation: screen-in var(--duration-fade) var(--ease-out);
@@ -2488,7 +2410,6 @@ body.in-moment #objective:not([data-done="true"]) {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  filter: grayscale(1) contrast(1.15) brightness(0.8);
   transition: opacity var(--duration-photo) var(--ease-in-out);
 }
 
@@ -2502,7 +2423,7 @@ body.in-moment #objective:not([data-done="true"]) {
   animation: loading-drift var(--duration-drift) linear forwards;
 }
 
-/* A slow push in, so a still photo does not look frozen. */
+/* A slow push in, so a still picture does not look frozen. */
 @keyframes loading-drift {
   from {
     transform: scale(1);
@@ -2512,7 +2433,7 @@ body.in-moment #objective:not([data-done="true"]) {
   }
 }
 
-/* The briefing: a page of the journal with a printed photo, a note below it. It lies a little crooked. */
+/* The briefing: a pane with a picture, the text and a note below it. */
 .briefing {
   position: absolute;
   /* The room above the loading bar. */
@@ -2523,25 +2444,20 @@ body.in-moment #objective:not([data-done="true"]) {
   margin: auto;
   padding: 1.5rem 1.6rem 1.4rem;
   border: 0 solid transparent;
-  border-image: var(--art-journal-page) var(--slice-journal-page) fill / 1.2rem;
+  border-image: var(--art-pane) var(--slice-pane) fill / 1.2rem;
   filter: drop-shadow(0 1rem 1.4rem var(--shadow));
-  color: var(--text-on-paper);
-  rotate: -1deg;
+  color: var(--text-on-pane);
 }
 
 .briefing[hidden] {
   display: none;
 }
 
-/* A photo print: a white border, stuck on the page. */
 .briefing-picture {
   display: block;
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  border: 0.45rem solid var(--photo-paper);
-  box-shadow: 0 0.15rem 0.5rem var(--shadow-soft);
-  rotate: 1.8deg;
 }
 
 .briefing-text {
@@ -2574,7 +2490,7 @@ body.in-moment #objective:not([data-done="true"]) {
 
 .briefing-note {
   margin-top: 0.8rem;
-  color: var(--chosen-on-paper);
+  color: var(--chosen-on-pane);
   font-family: var(--font-speech);
   font-size: 1.1rem;
   line-height: 1.3;
@@ -2607,15 +2523,15 @@ body.in-moment #objective:not([data-done="true"]) {
   overflow: hidden;
   border-radius: 999px;
   background: var(--shade-soft);
-  box-shadow: 0 0 0 1px var(--gold-rule);
+  box-shadow: 0 0 0 1px var(--accent-rule);
 }
 
 .loading-fill {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(to right, var(--gold-500), var(--gold-100));
-  box-shadow: 0 0 0.75rem var(--gold-glow);
+  background: linear-gradient(to right, var(--accent-500), var(--accent-100));
+  box-shadow: 0 0 0.75rem var(--accent-glow);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 400ms var(--ease-out);
@@ -3021,11 +2937,10 @@ body[data-touch] .picker-value {
 }
 
 body[data-touch] :is(#menu, #lobby) {
-  padding: max(1rem, var(--edge-top)) calc(max(1rem, env(safe-area-inset-right)) + var(--bookmark-reach))
-    max(1rem, var(--edge-bottom)) max(1rem, env(safe-area-inset-left));
+  padding: max(1rem, var(--edge-top)) max(1rem, env(safe-area-inset-right)) max(1rem, var(--edge-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
-body[data-touch] .bookmark {
+body[data-touch] .settings-tab {
   min-height: var(--tap);
 }
 
@@ -3083,16 +2998,16 @@ body[data-touch] label[for="rumble"] {
   min-height: var(--tap);
 }
 
-/* The multiplayer journal uses the whole height of a phone. The code stands beside its button. */
+/* The multiplayer sheet uses the whole height of a phone. The code stands beside its button. */
 body[data-touch] #lobby {
   padding-block: calc(env(safe-area-inset-top) + 0.5rem) calc(env(safe-area-inset-bottom) + 0.3rem);
 }
 
-body[data-touch] #lobby .journal {
+body[data-touch] #lobby .sheet {
   padding: 0.8rem 0.9rem;
 }
 
-body[data-touch] #lobby .journal-page {
+body[data-touch] #lobby .pane {
   padding-block: 0.8rem 0.6rem;
 }
 
@@ -3146,7 +3061,7 @@ body[data-touch] .lobby-part[data-pages="door"] label,
 body[data-touch] .lobby-setup label:not(.lobby-check) {
   position: relative;
   z-index: 1;
-  color: var(--ink-on-paper-faded);
+  color: var(--text-on-pane-faded);
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1;
@@ -3201,9 +3116,9 @@ body[data-touch] #lobby .lobby-tabs:not([hidden]) {
   min-height: var(--tap, 2.5rem);
   padding: 0;
   border: 0;
-  border-bottom: 0.18rem solid var(--rule-on-paper-soft);
+  border-bottom: 0.18rem solid var(--rule-on-pane-soft);
   background: none;
-  color: var(--text-on-paper-muted);
+  color: var(--text-on-pane-muted);
   font: 700 1.15rem / 1 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3223,8 +3138,8 @@ body[data-touch] #lobby .lobby-tabs:not([hidden]) {
 }
 
 .lobby-tabs button[aria-selected="true"] {
-  border-color: var(--chosen-on-paper);
-  color: var(--chosen-on-paper);
+  border-color: var(--chosen-on-pane);
+  color: var(--chosen-on-pane);
 }
 
 body[data-touch] .lobby-setup {
@@ -3236,7 +3151,7 @@ body[data-touch] #lobby :is(.lobby-body, .lobby-part) {
   gap: 0.5rem;
 }
 
-body[data-touch] #lobby .journal-right {
+body[data-touch] #lobby .pane-right {
   gap: 0.4rem;
 }
 
@@ -3264,7 +3179,7 @@ body[data-touch] .lobby-part[data-pages="door"] .action {
   font-size: 0.95rem;
 }
 
-/* The "i" button of the title screen would lie over the book. */
+/* The "i" button of the title screen would lie over the sheet. */
 body[data-touch]:has(#lobby:not([hidden])) #legal-button {
   display: none;
 }
@@ -3284,7 +3199,7 @@ body[data-app] #reload {
   display: block;
 }
 
-/* The comic spread and the game need a wide screen. A phone held upright gets a note. */
+/* The screens and the game need a wide screen. A phone held upright gets a note. */
 @media (orientation: portrait) {
   body[data-touch]::after {
     content: "Turn your phone sideways to play.";
@@ -3294,7 +3209,7 @@ body[data-app] #reload {
     display: grid;
     place-items: center;
     padding: 2rem;
-    background: var(--surface-desk);
+    background: var(--surface-back);
     color: var(--text-on-dark);
     font: 600 1.4rem / 1.3 var(--font-display);
     letter-spacing: 0.06em;
@@ -3307,7 +3222,7 @@ body[data-app] #reload {
 /* The age rating in the bottom right of the title screen (ui/ageLabel.ts): the age in a frame, and the reasons. */
 .age-label {
   position: absolute;
-  /* Inside the corner of the deco frame. */
+  /* Inside the corner of the frame. */
   right: max(2.6rem, env(safe-area-inset-right));
   bottom: max(1.9rem, env(safe-area-inset-bottom));
   display: flex;
@@ -3456,7 +3371,7 @@ body[data-pad] .legal-pad {
   height: min(40rem, calc(100% - 2rem));
   padding: 1.2rem 1.4rem;
   border: 0.14rem solid var(--accent-strong);
-  background: var(--walnut-900);
+  background: var(--dark-900);
   color: var(--text-on-dark);
   font-family: var(--font-text);
 }
@@ -3492,8 +3407,8 @@ body[data-pad] .legal-pad {
 }
 
 .legal-tabs button[aria-pressed="true"] {
-  background: var(--paper-100);
-  color: var(--text-on-paper);
+  background: var(--light-100);
+  color: var(--text-on-pane);
 }
 
 #legal-close {
@@ -3562,20 +3477,14 @@ body[data-headset] {
     display: none;
   }
 
-  & .journal {
+  & .sheet {
     --vr-depth: 0.1;
     filter: none;
   }
 
-  & .journal-page {
+  & .pane {
     --vr-depth: 0.014;
     --vr-thick: 0.014;
-  }
-
-  /* They come out from under the page. */
-  & .bookmark {
-    --vr-depth: -0.006;
-    --vr-thick: 0.004;
   }
 
   /* Large keys in the middle of the view: a hand points less exactly than a mouse. */
@@ -3616,6 +3525,6 @@ body[data-headset] {
     box-sizing: border-box;
     padding: 0.5rem 0.8rem;
     border-radius: 0.4rem;
-    background: var(--surface-desk);
+    background: var(--surface-back);
   }
 }

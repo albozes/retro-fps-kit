@@ -15,7 +15,7 @@ export type LocalRequest =
       readonly flags: MatchFlags;
     }
   | { readonly kind: "message"; readonly data: unknown }
-  /** `true` stops the time of the match (pause sheet, comic, loading screen). */
+  /** `true` stops the time of the match (pause sheet, front screens, loading screen). */
   | { readonly kind: "hold"; readonly held: boolean };
 
 /** The messages from this worker to the page. */

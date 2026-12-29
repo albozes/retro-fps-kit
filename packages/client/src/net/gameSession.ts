@@ -182,7 +182,7 @@ export function createGameSession(
   });
   transport.onClose(() => end("lost"));
   const join: ClientMessage = { type: "join", version: PROTOCOL_VERSION };
-  // The open comic (or the debug launch flags `?weapon=` and `?character=`) asks for a weapon and a character.
+  // The open mission page (or the debug launch flags `?weapon=` and `?character=`) asks for a weapon and a character.
   // Without them the server gives the defaults.
   transport.send({
     ...join,

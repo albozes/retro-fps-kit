@@ -8,9 +8,9 @@ import type { Settings } from "../settings.ts";
 import type { QualityTier } from "../view/gameView.ts";
 import { byId } from "./dom.ts";
 import type { PadHint } from "./padHints.ts";
-import { navigateSheet, sheetHints, stepTab } from "./sheetNav.ts";
+import { isColumn, navigateSheet, sheetHints, stepTab } from "./sheetNav.ts";
 
-/** "pause" during an adventure. "settings" when the title screen opens the sheet. */
+/** "pause" during a mission. "settings" when the title screen opens the sheet. */
 export type MenuMode = "pause" | "settings";
 
 export interface MenuHandlers {
@@ -28,43 +28,29 @@ export interface MenuHandlers {
   onDifficulty(): void;
 }
 
-/** The art tokens of the journal (ui/tokens.css). The menu loads them early, so the book never opens without its art. */
-const JOURNAL_ART = [
-  "--art-journal-cover",
-  "--art-journal-page",
-  "--art-bookmark-red",
-  "--art-bookmark-blue",
-  "--art-bookmark-ochre",
-  "--art-bookmark-green",
-] as const;
-
 /**
- * Loads and decodes the journal art. A border image loads only when its element shows first, so the first open
- * of the sheet showed the book without its cover for a moment. Sets `data-art` on the sheet when all art is ready.
+ * Loads and decodes the pictures of the sheet, its panes and its tabs. A border image loads only when its element shows
+ * first, so the first open of the sheet would show it without its art for a moment. Sets `data-art` when all art is ready.
  */
-function preloadJournalArt(root: HTMLElement): void {
-  const style = getComputedStyle(document.documentElement);
-  // The built game has relative addresses: an address in the style sheet counts from the file of the style sheet.
-  // `npm run dev` puts the styles into the page, with addresses from the root.
-  const base = [...document.styleSheets].find((sheet) => sheet.href)?.href ?? document.baseURI;
-  const loads = JOURNAL_ART.map(async (token) => {
-    const url = /url\(["']?([^"')]+)["']?\)/.exec(style.getPropertyValue(token))?.[1];
-    // A game without art has a flat shape here (tokens.css).
-    if (!url) return;
+function preloadArt(root: HTMLElement): void {
+  const parts = [...root.querySelectorAll(".sheet, .pane, .settings-tab")];
+  // The computed style gives full addresses. A game without art has a flat shape here (tokens.css).
+  const addresses = new Set(parts.flatMap((part) => [...getComputedStyle(part).borderImageSource.matchAll(/url\("([^"]+)"\)/g)].map((found) => found[1]!)));
+  const loads = [...addresses].map(async (address) => {
     const image = new Image();
-    image.src = new URL(url, base).href;
+    image.src = address;
     await image.decode();
   });
   Promise.all(loads).then(
     () => root.setAttribute("data-art", ""),
-    (error: unknown) => console.error("The art of the settings journal did not load.", error),
+    (error: unknown) => console.error("The art of the settings sheet did not load.", error),
   );
 }
 
-/** Arrow keys on a chosen bookmark: each arrow goes to the next or the previous bookmark (ARIA tabs). */
+/** Arrow keys on a chosen tab: each arrow goes to the next or the previous tab (ARIA tabs). */
 const TAB_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
-/** The pause and settings sheet: an open travel journal. Each bookmark (tab) opens one page of settings. */
+/** The pause and settings sheet. Each tab opens one page of settings. */
 export class Menu {
   private readonly root = byId("menu");
   private readonly title = byId("menu-title");
@@ -72,7 +58,7 @@ export class Menu {
   private readonly play = byId<HTMLButtonElement>("play");
   private readonly leave = byId<HTMLButtonElement>("leave");
   private readonly back = byId<HTMLButtonElement>("settings-back");
-  private readonly bookmarks = [...this.root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  private readonly tabs = [...this.root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   private current: MenuMode = "pause";
   private changedSettings = false;
   private readonly handlers: MenuHandlers;
@@ -99,18 +85,18 @@ export class Menu {
     this.leave.addEventListener("blur", () => ask());
     document.addEventListener("pointerdown", (event) => event.target !== this.leave && ask());
     this.back.addEventListener("click", () => handlers.onBack());
-    for (const bookmark of this.bookmarks) {
-      bookmark.addEventListener("click", () => this.openPage(bookmark));
-      bookmark.addEventListener("keydown", (event) => {
+    for (const tab of this.tabs) {
+      tab.addEventListener("click", () => this.openPage(tab));
+      tab.addEventListener("keydown", (event) => {
         const direction = TAB_KEYS[event.key];
         if (!direction) return;
         event.preventDefault();
-        stepTab(bookmark, direction);
+        stepTab(tab, direction);
       });
     }
-    // The journal opens on the first page. Later it opens on the page that the player read last.
-    this.openPage(this.bookmarks[0]!);
-    preloadJournalArt(this.root);
+    // The sheet opens on the first page. Later it opens on the page that the player read last.
+    this.openPage(this.tabs[0]!);
+    preloadArt(this.root);
     window.addEventListener("keydown", (event) => {
       if (this.open && this.current === "settings" && event.key === "Escape") {
         event.preventDefault();
@@ -198,6 +184,8 @@ export class Menu {
 
   set open(open: boolean) {
     this.root.hidden = !open;
+    // The style of a game decides if the tabs stand in a row or in a column.
+    if (open) this.tabs[0]!.parentElement!.setAttribute("aria-orientation", isColumn(this.tabs) ? "vertical" : "horizontal");
     if (!open && this.changedSettings) {
       this.changedSettings = false;
       this.handlers.onSaved();
@@ -239,7 +227,7 @@ export class Menu {
     return this.current;
   }
 
-  /** Opens the sheet with Resume and Leave adventure. */
+  /** Opens the sheet with Resume and Leave. */
   showPause(): void {
     this.setMode("pause");
     this.open = true;
@@ -257,10 +245,10 @@ export class Menu {
     this.play.disabled = !ready;
   }
 
-  /** Shows the page of `bookmark`. The other pages stay in their place (no jump of the book), but are hidden and inert. */
-  private openPage(bookmark: HTMLButtonElement): void {
-    for (const each of this.bookmarks) {
-      const chosen = each === bookmark;
+  /** Shows the page of `tab`. The other pages stay in their place (no jump of the sheet), but are hidden and inert. */
+  private openPage(tab: HTMLButtonElement): void {
+    for (const each of this.tabs) {
+      const chosen = each === tab;
       each.setAttribute("aria-selected", String(chosen));
       each.tabIndex = chosen ? 0 : -1;
       byId(each.getAttribute("aria-controls")!).inert = !chosen;

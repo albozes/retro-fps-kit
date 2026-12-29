@@ -51,7 +51,7 @@ function wobble(index: number): number {
 }
 
 /**
- * The outline of the bubble as one pen line, tail included, like the bubbles of European comics of the 1940s to 1960s:
+ * The outline of the bubble as one pen line, tail included:
  * almost a rectangle, soft corners, a line that is not quite straight, a short bent tail. The text box is 0, 0 to
  * `size`. It gives an SVG path.
  */

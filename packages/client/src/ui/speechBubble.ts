@@ -14,8 +14,8 @@ export interface Speech {
 }
 
 /**
- * The comic speech bubble of a person in the level (quotes need line breaks, and the notice plaque
- * has none). It looks like the bubbles of European comics of the 1940s to 1960s. It hangs over the head of the speaker. When the speaker is out of the picture, it waits at the edge and
+ * The speech bubble of a person in the level (quotes need line breaks, and the notice plaque
+ * has none). It hangs over the head of the speaker. When the speaker is out of the picture, it waits at the edge and
  * its tail points there. The elements are in index.html, the values are in game/data/view/people.json (`bubble`).
  */
 export class SpeechBubble {
@@ -39,7 +39,7 @@ export class SpeechBubble {
     this.name.textContent = speech.name;
     this.text.textContent = speech.text;
     this.box.hidden = false;
-    // Balanced lines are shorter than the box. The paper then closes around the lines.
+    // Balanced lines are shorter than the box. The box then closes around the lines.
     this.box.style.width = "";
     const words = document.createRange();
     words.selectNodeContents(this.text);

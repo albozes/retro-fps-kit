@@ -97,7 +97,7 @@ An object with `needs=<id>` waits for another object, for example a door for a g
 | `defeat` | Result |
 |---|---|
 | `{ "pose": "death" }` | The clip `death` of the rig, or the name of another clip in `view/rig.json` |
-| `{ "pose": "faint" }` | As in a comic: some sit down with a turning head, some fall flat. Nobody dies |
+| `{ "pose": "faint" }` | Some sit down with a turning head, some fall flat. Nobody dies |
 | `{ "pose": "stand" }` | It stops where it stands. Only with a fade or an own effect |
 
 Each one can fade: `"fade": { "afterSeconds": 2, "seconds": 0.8 }`. The body then leaves the match. Look at it: `npm run look -- --level <id> --flag beaten=1`.
@@ -207,7 +207,7 @@ A menu must not look like a flat screen. Give each part a depth in your style sh
 - `--vr-shape: free`: a drawn name or torn paper keeps its outline. Without it, the thing is a box.
 - `--vr-turn`: degrees around the up axis, for example for the two pages of a book.
 
-The engine gives a depth to the pages of the settings (`.journal-page`), the plates, the briefing and the plain screens. Their sides are grey: give them the material of your game with `--vr-edge`. When a screen has one part with a depth, only its parts with a depth show. A screen without any shows on one flat panel.
+The engine gives a depth to the pages of the settings (`.pane`), the plates, the briefing and the plain screens. Their sides are grey: give them the material of your game with `--vr-edge`. When a screen has one part with a depth, only its parts with a depth show. A screen without any shows on one flat panel.
 
 Marks in the HTML:
 

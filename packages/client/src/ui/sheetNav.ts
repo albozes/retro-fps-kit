@@ -50,8 +50,8 @@ function chosenTab(root: HTMLElement): HTMLElement | undefined {
   return [...root.querySelectorAll<HTMLElement>('[role="tab"][aria-selected="true"]')].find((tab) => tab.getClientRects().length > 0);
 }
 
-/** The tabs of the row stand one below the other. A narrow window puts the same bookmarks side by side. */
-function isColumn(tabs: readonly HTMLElement[]): boolean {
+/** The tabs of the row stand one below the other. A narrow window puts the same tabs side by side. */
+export function isColumn(tabs: readonly HTMLElement[]): boolean {
   const [first, second] = tabs;
   return first !== undefined && second !== undefined && second.getBoundingClientRect().top >= first.getBoundingClientRect().bottom;
 }

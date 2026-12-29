@@ -21,7 +21,7 @@ export function adventurePhotos(adventure: string): string[] {
 const photoLoads = new Map<string, { image: HTMLImageElement; loaded: Promise<void> }>();
 
 /**
- * Loads the photos of one adventure at high priority. The game calls this when a comic opens, before the level files
+ * Loads the pictures of one adventure at high priority. The game calls this when its page opens, before the level files
  * load: when the photos loaded only at Start, the level files took the line, and the loading screen stayed without a
  * photo for 9 seconds. Resolves when all photos have loaded.
  * Rejects when a photo does not load.
@@ -49,7 +49,7 @@ export function preloadPhotos(adventure: string): Promise<void> {
 }
 
 /**
- * The loading screen: black-and-white photos of the map fade one into the next over the dark desk, with a loading bar.
+ * The loading screen: pictures of the map fade one into the next over the dark ground, with a loading bar.
  * A card in front of them tells the player what to do (ui/briefing.ts). A new card also shows when the level is ready.
  * It covers the game screen while the level loads and compiles (GameView.prepare).
  * The menu music fades out when it shows (`onShow`). The loading music (music scene "loading") starts only when the

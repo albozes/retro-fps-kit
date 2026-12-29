@@ -29,9 +29,9 @@ export type ClientMessage =
   | {
       readonly type: "join";
       readonly version: number;
-      /** The weapon id that the player asks for: the weapon picker of the open comic, or the debug launch flag `?weapon=`. */
+      /** The weapon id that the player asks for: the weapon picker of the open mission page, or the debug launch flag `?weapon=`. */
       readonly weapon?: string;
-      /** The character id that the player asks for: the cast picker of the open comic, or the debug launch flag `?character=`. */
+      /** The character id that the player asks for: the cast picker of the open mission page, or the debug launch flag `?character=`. */
       readonly character?: string;
       /** The costume color, only from the room to its match. */
       readonly costume?: number;

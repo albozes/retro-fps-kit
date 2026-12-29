@@ -56,7 +56,7 @@ interface LiveLoop {
 const CONTROLS = "button, select, input[type=checkbox], input[type=range]";
 
 /**
- * Plays the sound effects: menus, the comic, the start sound, the weapons, the footsteps and the mission photo.
+ * Plays the sound effects: menus, the front screens, the start sound, the weapons, the footsteps and the mission photo.
  * The sounds of the game world go through the world bus. It sends them to the reverbs of the room.
  */
 export class Sfx implements StepSink {
@@ -134,7 +134,7 @@ export class Sfx implements StepSink {
     this.play(sfxData.hover, sfxData.volumes.hover);
   }
 
-  /** The comic cover turns. */
+  /** A page of the front screens turns. */
   page(): void {
     this.play(sfxData.page, sfxData.volumes.page);
   }
@@ -258,7 +258,7 @@ export class Sfx implements StepSink {
     source.stop(this.context.currentTime + sfxData.loops.fadeSeconds * 2);
   }
 
-  /** The newspaper prints the photo: the results panel opens. */
+  /** The end screen opens with its picture. */
   print(): void {
     this.play(sfxData.print, sfxData.volumes.print);
   }

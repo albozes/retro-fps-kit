@@ -22,6 +22,15 @@ What an agent must do in a game after an update of the kit. The newest version i
 14. A player takes ammo only for a weapon that they carry. Add `"noWeapon": "You do not have the weapon for this ammo"` to `refused` in `data/view/weaponItems.json`. Does your level have ammo before its weapon? Put the weapon first.
 15. Add `"release": "node kit/tools/release/release.ts"` to `scripts` in `package.json`. `npm run release` makes the folder for the web host. Before, a game with own sounds could not do it.
 16. Only for a check in VR: `npm install --save-dev --save-exact iwer@2.10.0`. A new project has it.
+17. The menus of the engine have no look of a game any more. Before, they were an open travel journal of one game: paper, a fold, bookmarks at the side, a crooked photo. Now they are plain grey sheets with a row of tabs. Do this in your game, only for the names that it uses in `data/theme.css` and its own styles:
+    - Classes: `.journal` is `.sheet`, `.journal-page` is `.pane`, `.journal-left` and `.journal-right` are `.pane-left` and `.pane-right`, `.journal-entry` is `.settings-page`, `.bookmarks` is `.settings-tabs`, `.bookmark` is `.settings-tab`, `.bookmark-keys` is `.tab-keys`, `.share-slip` is `.share-card`, `.invite-slip` is `.invite-card`. The tabs have no `data-color`: use `#tab-controls`, `#tab-game`, `#tab-sound`, `#tab-picture`.
+    - Art: `--art-journal-cover` is `--art-sheet`, `--art-journal-page` is `--art-pane`, `--art-paper` is `--art-card`, `--art-desk` is `--art-back`. The four `--art-bookmark-...` are one `--art-settings-tab`, and `--art-settings-tab-chosen` is the open one. `--slice-journal-cover`, `--slice-journal-page` and `--slice-bookmark` are `--slice-sheet`, `--slice-pane` and `--slice-settings-tab`.
+    - Colors: `...-on-paper...` is `...-on-pane...`, `--ink-on-paper-faded` is `--text-on-pane-faded`, `--paper-page` is `--surface-pane`, `--surface-desk` is `--surface-back`. `--ink-950` is `--dark-950`, `--walnut-900/800/700` are `--dark-900/800/700`, `--walnut-lacquer` is `--dark-glass`, `--ink-rule` is `--dark-rule`, `--paper-50/100/300/600` are `--light-50/100/300/600`, `--gold-100/300/500/glow/rule` are `--accent-100/300/500/glow/rule`, `--pulp-red-400/500/700` are `--red-400/500/700`, `--steel-400` is `--blue-400`, `--ochre-400` is `--amber-400`.
+    - All `--slice-...` are 1 now, for flat shapes. A game with own frames gives the slice of each frame beside its picture.
+    - A game that wants the film grain sets `--grain-strength: 0.24` beside `--art-grain`.
+    - Gone, because only one game used them: `--journal-fold`, `--photo-paper`, `--ink-fold`, `--stamp`, `--page-edge`, `--page-gap`, `--page-thickness`, `--cover-crease`, `--band-back`, `--lamp-shade`, `--lettering-top`, `--lettering-bottom`, `--duration-move`, `--duration-turn`, `--duration-curl`. Loading pictures keep their colors, and speech keeps its small letters.
+    - Look at each menu: title, pause, all four tabs, multiplayer, loading, end. A color that you never set is grey now, not brown.
+18. The menus say "Leave mission", "Character" and "Awards" now. A game with other words sets `"words": { "leave": "...", "cast": "...", "awards": "..." }` in `data/game.json`.
 
 New:
 
@@ -29,7 +38,7 @@ New:
 - In VR, the title, the menus and the end screen show on a panel in the room. They show the real page, with the styles, fonts and art of the game. Its parts stand as solid things before the sky: give the parts of your own screens a `--vr-depth`, and put `data-vr-button` beside your Play button. Own screens: look at each one with a headset, and read the marks `data-vr` in the same place of the skill. The mark `data-vr="show"` is gone.
 - Multiplayer works in VR: the lobby, the match, the results. Nothing to do. A game that kept its button "Multiplayer" out of VR can show it now.
 - `data-vr="solid"` on a screen keeps its ground in VR.
-- In VR, the settings, the plates and the briefing have grey sides now. Before, each game got brown leather and paper edges. Give `.journal-page`, `button.plate`, `.bookmark` and `.briefing` your own `--vr-edge` under `body[data-headset]`. A game that wants a solid book adds `--vr-thick: 0.035` to `.journal`.
+- In VR, the settings, the plates and the briefing have grey sides now. Before, each game got brown leather and paper edges. Give `.pane`, `button.plate`, `.settings-tab` and `.briefing` your own `--vr-edge` under `body[data-headset]`. A game that wants a solid sheet adds `--vr-thick: 0.035` to `.sheet`.
 - In VR, styles inside `@media (hover: hover)` count for the thing that a hand points at. Before, such a button lost its art.
 - A choice list shows its value in the VR menus. Before, it was empty.
 - In VR, the triangles over the last guards and the marks of a module show in the world. Before, only the page had them.

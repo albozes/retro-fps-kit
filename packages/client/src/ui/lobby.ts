@@ -1,4 +1,4 @@
-// The multiplayer journal: host or join a room, the lobby of the room, and the results of a match.
+// The multiplayer sheet: host or join a room, the lobby of the room, and the results of a match.
 import { NAME_LENGTH, difficultyIds, getWeapon, isTeamMode, versusDefaults, versusLevels, versusMinutes, versusModes, versusSwitches } from "@kit/sim";
 import type { RoomState, VersusSetup, VersusState } from "@kit/sim";
 import { readCode } from "../../../signal/src/door.ts";

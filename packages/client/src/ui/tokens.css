@@ -1,31 +1,30 @@
-/* All design tokens. Component styles use only the semantic names. `:where` keeps them weak: a `:root` in `game/data/theme.css` wins, no matter which file loads first. */
+/* All design tokens. The values are the neutral grey look of the engine: a game gives its own ones in `game/data/theme.css`. No look of a game belongs here. Component styles use only the semantic names. `:where` keeps them weak: a `:root` in `game/data/theme.css` wins, no matter which file loads first. */
 
 :where(:root) {
   /* Primitive values */
-  --ink-950: #120d09;
-  --walnut-900: #1d150f;
-  --walnut-800: #2a1e15;
-  --walnut-700: #3b2b1e;
-  --paper-50: #fdf9ec;
-  --paper-100: #f1e6cb;
-  --paper-300: #d9c9a3;
-  --paper-600: #8f7f5f;
-  --gold-100: #f6e7bf;
-  --gold-300: #dcb571;
-  --gold-500: #a8823e;
-  --pulp-red-400: #e0654f;
-  --pulp-red-500: #c2412f;
-  --pulp-red-700: #8e2a1f;
-  --steel-400: #5b9cc6;
-  --ochre-400: #dfa93a;
-  --shade-strong: rgb(18 13 9 / 82%);
-  --shade-soft: rgb(18 13 9 / 45%);
-  --shade-band: rgb(18 13 9 / 62%);
-  --gold-glow: rgb(246 231 191 / 35%);
-  --gold-rule: rgb(168 130 62 / 45%);
-  --walnut-lacquer: rgb(29 21 15 / 94%);
-  --ink-rule: rgb(18 13 9 / 28%);
-  --ink-fold: rgb(59 43 30 / 32%);
+  --dark-950: #0c0e11;
+  --dark-900: #15181d;
+  --dark-800: #22272f;
+  --dark-700: #363d48;
+  --light-50: #ffffff;
+  --light-100: #dfe3e8;
+  --light-300: #b4bbc5;
+  --light-600: #717a87;
+  --accent-100: #f3f5f8;
+  --accent-300: #9cc3f5;
+  --accent-500: #5a7fae;
+  --red-400: #e0654f;
+  --red-500: #c2412f;
+  --red-700: #8e2a1f;
+  --blue-400: #5b9cc6;
+  --amber-400: #dfa93a;
+  --shade-strong: rgb(12 14 17 / 82%);
+  --shade-soft: rgb(12 14 17 / 45%);
+  --shade-band: rgb(12 14 17 / 62%);
+  --accent-glow: rgb(156 195 245 / 35%);
+  --accent-rule: rgb(156 195 245 / 40%);
+  --dark-glass: rgb(21 24 29 / 94%);
+  --dark-rule: rgb(12 14 17 / 28%);
 
   /* A game loads its own fonts and names them in `game/data/theme.css`. The plain screens do it in plain.css. */
   --font-display: system-ui, sans-serif;
@@ -40,121 +39,99 @@
 
   --duration-fade: 180ms;
   --duration-lift: 160ms;
-  --duration-move: 420ms;
-  --duration-turn: 760ms;
-  --duration-curl: 280ms;
   /* 12 grain frames at 24 frames per second. */
   --duration-grain: 500ms;
-  /* The three ink dots of the loading screen appear one after the other, then all go. */
+  /* The pictures of the loading screen. */
   --duration-photo: 1400ms;
   --duration-drift: 9s;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* Slice sizes of the art, in source pixels. The corners keep their shape. */
-  --slice-frame: 60;
-  --slice-plate: 40;
-  --slice-key: 32;
-  --slice-tab: 0 85;
-  --slice-hud-panel: 55 125;
-  --slice-hud-plaque: 30;
-  --slice-journal-cover: 60;
-  --slice-journal-page: 40;
-  --slice-bookmark: 24 48 24 24;
+  --slice-frame: 1;
+  --slice-plate: 1;
+  --slice-key: 1;
+  --slice-tab: 1;
+  --slice-hud-panel: 1;
+  --slice-hud-plaque: 1;
+  --slice-sheet: 1;
+  --slice-pane: 1;
+  --slice-settings-tab: 1;
 
   /* Semantic names: the screens in front of the game */
-  --surface-desk: var(--walnut-900);
-  --surface-panel: var(--walnut-800);
-  --text-on-dark: var(--gold-100);
-  --text-on-dark-muted: var(--gold-300);
-  --text-on-paper: var(--ink-950);
-  --lettering-top: var(--gold-100);
-  --lettering-bottom: var(--gold-300);
-  --accent: var(--gold-300);
-  --accent-strong: var(--gold-500);
-  --accent-bright: var(--gold-100);
-  --glow: var(--gold-glow);
-  --band-back: linear-gradient(transparent 8%, var(--shade-band) 30%, var(--shade-band) 70%, transparent 92%);
-  --outline: var(--ink-950);
+  --surface-back: var(--dark-900);
+  --surface-panel: var(--dark-800);
+  --text-on-dark: var(--accent-100);
+  --text-on-dark-muted: var(--accent-300);
+  --text-on-pane: var(--dark-950);
+  --accent: var(--accent-300);
+  --accent-strong: var(--accent-500);
+  --accent-bright: var(--accent-100);
+  --glow: var(--accent-glow);
+  --outline: var(--dark-950);
   --shadow: var(--shade-strong);
   --shadow-soft: var(--shade-soft);
-  --lamp-shade: var(--shade-band);
-  --grain-strength: 0.24;
+  --grain-strength: 0;
   /* One grain texel is one device pixel on a 2x screen. */
   --grain-tile: 256px;
-  --danger: var(--pulp-red-500);
-  --damage: var(--pulp-red-700);
-  --photo-paper: var(--paper-50);
-  --paper-page: var(--paper-100);
-  /* The page block of a comic: light and dark page edges, one page thick each. */
-  --page-edge: var(--paper-300);
-  --page-gap: var(--paper-600);
-  --page-thickness: 0.07rem;
-  /* The fold of the cover beside the cloth tape: a narrow shine, so it stays clear of the cover lettering. */
-  --cover-crease: linear-gradient(to right, var(--shade-soft), transparent 0.5%, var(--gold-glow) 0.9%, transparent 1.6%);
-  /* Print on the comic pages: ink, faded ink, the red of a rubber stamp and the focus mark. */
-  --ink-on-paper-faded: var(--paper-600);
-  --rule-on-paper: var(--ink-950);
-  --focus-on-paper: var(--pulp-red-500);
-  --chosen-on-paper: var(--pulp-red-700);
-  --stamp: var(--pulp-red-500);
-  --panel-on-paper: var(--paper-300);
-  --sheet-back: var(--walnut-lacquer);
-  --rule: var(--gold-rule);
-  /* Text and lines on the journal pages. */
-  --text-on-paper-muted: var(--walnut-700);
-  --rule-on-paper-soft: var(--ink-rule);
-  --journal-fold: var(--ink-fold);
+  --danger: var(--red-500);
+  --damage: var(--red-700);
+  --surface-pane: var(--light-100);
+  /* On the light panes of the sheets. */
+  --text-on-pane-faded: var(--light-600);
+  --rule-on-pane: var(--dark-950);
+  --focus-on-pane: #2f62a0;
+  --chosen-on-pane: #2f62a0;
+  --panel-on-pane: var(--light-300);
+  --sheet-back: var(--dark-glass);
+  --rule: var(--accent-rule);
+  --text-on-pane-muted: var(--dark-700);
+  --rule-on-pane-soft: var(--dark-rule);
 
   /* Flat shapes for a game without art (plain.css). A game with art names its pictures in `game/data/theme.css`. */
-  --flat-panel: linear-gradient(var(--walnut-800), var(--walnut-800));
-  --flat-page: linear-gradient(var(--paper-100), var(--paper-100));
-  --flat-mark: linear-gradient(var(--paper-300), var(--paper-300));
+  --flat-panel: linear-gradient(var(--dark-800), var(--dark-800));
+  --flat-page: linear-gradient(var(--light-100), var(--light-100));
+  --flat-mark: linear-gradient(var(--light-300), var(--light-300));
   --art-frame: none;
   --art-hint-tab: none;
-  --art-plate: linear-gradient(var(--walnut-700), var(--walnut-700));
-  --art-key: linear-gradient(var(--walnut-700), var(--walnut-700));
+  --art-plate: linear-gradient(var(--dark-700), var(--dark-700));
+  --art-key: linear-gradient(var(--dark-700), var(--dark-700));
   --art-bullet: none;
   --art-grain: none;
   --art-cross: none;
-  --art-journal-cover: var(--flat-panel);
-  --art-journal-page: var(--flat-page);
-  --art-bookmark-red: var(--flat-mark);
-  --art-bookmark-blue: var(--flat-mark);
-  --art-bookmark-ochre: var(--flat-mark);
-  --art-bookmark-green: var(--flat-mark);
-  --art-paper: none;
-  --art-desk: none;
+  --art-sheet: var(--flat-panel);
+  --art-pane: var(--flat-page);
+  --art-settings-tab: var(--flat-mark);
+  --art-settings-tab-chosen: linear-gradient(var(--chosen-on-pane), var(--chosen-on-pane));
+  --art-card: none;
+  --art-back: none;
   --hud-panel: var(--flat-panel);
   --hud-plaque: var(--flat-panel);
   --hud-slot: var(--flat-panel);
   --hud-panel-inset: 2.5rem;
 
   /* Semantic names: the HUD. Each theme block below gives the art of its map. */
-  --hud-text: var(--gold-100);
-  --hud-text-edge: var(--ink-950);
-  --hud-warn: var(--pulp-red-400);
-  --hud-line: var(--paper-100);
+  --hud-text: var(--accent-100);
+  --hud-text-edge: var(--dark-950);
+  --hud-warn: var(--red-400);
+  --hud-line: var(--light-100);
   /* The mini-map and the marks over the leftover guards. */
-  --hud-map-floor: var(--paper-300);
-  --hud-map-line: var(--ink-950);
-  --hud-map-own: var(--steel-400);
-  --hud-map-goal: var(--ochre-400);
-  --hud-map-guard: var(--pulp-red-500);
-  --hud-guard-mark: var(--pulp-red-500);
+  --hud-map-floor: var(--light-300);
+  --hud-map-line: var(--dark-950);
+  --hud-map-own: var(--blue-400);
+  --hud-map-goal: var(--amber-400);
+  --hud-map-guard: var(--red-500);
+  --hud-guard-mark: var(--red-500);
   /* Team colors stay the same in all themes. */
-  --team-a: var(--steel-400);
-  --team-b: var(--pulp-red-500);
-  --team-none: var(--ochre-400);
+  --team-a: var(--blue-400);
+  --team-b: var(--red-500);
+  --team-none: var(--amber-400);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :where(:root) {
     --duration-fade: 0ms;
     --duration-lift: 0ms;
-    --duration-move: 0ms;
-    --duration-turn: 0ms;
-    --duration-curl: 0ms;
     --duration-grain: 0ms;
     --duration-photo: 0ms;
     --duration-drift: 0ms;

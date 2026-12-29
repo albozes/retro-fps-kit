@@ -44,9 +44,9 @@ export function loadProgress(show: LevelShow, { parts, sky }: Omit<LevelLoads, "
 
 /**
  * The next state of the warm-up.
- * - `inGame`: the game screen shows (the comic is closed). The loading screen covers a long step there.
+ * - `inGame`: the game screen shows (the front screens are closed). The loading screen covers a long step there.
  * - `background`: the browser compiles shaders without a freeze (`KHR_parallel_shader_compile`), so the step can run
- *   while the comic is open.
+ *   while the front screens are open.
  */
 export function nextShow(show: LevelShow, ended: boolean, inGame: boolean, background: boolean): LevelShow {
   if (show === "loading" && ended) return inGame || background ? "compiling" : "waiting";

@@ -49,7 +49,7 @@ const point = new Vector3();
 /** Milliseconds of work in one background slice when the browser has no idle callback (Safari). */
 const SLICE_MS = 8;
 /**
- * Milliseconds of clearance work in one frame of the open comic. Each clearance step runs a pose check of about 6 ms.
+ * Milliseconds of clearance work in one frame of the open mission page. Each clearance step runs a pose check of about 6 ms.
  * The chosen figure always gets its step. The others get steps in the order of their distance to it.
  */
 const CLEAR_BUDGET_MS = 10;
@@ -99,8 +99,8 @@ interface Figure {
 }
 
 /**
- * The cast on the left page of the open comic: each character as a 3D model in its idle clip.
- * The chosen character stands in front with the chosen weapon. The others stand behind and fade into the paper.
+ * The cast on the open mission page: each character as a 3D model in its idle clip.
+ * The chosen character stands in front with the chosen weapon. The others stand behind and fade into the ground.
  */
 export class CastView {
   private costume = 0;
@@ -151,7 +151,7 @@ export class CastView {
 
   /**
    * The menu speed: the cast loads in the background as soon as the front
-   * screens show, so the comic opens with the cast in place. The front screens stay hidden in a test of the game
+   * screens show, so the page opens with the cast in place. The front screens stay hidden in a test of the game
    * itself (`front=skip`), so these tests do not load the cast.
    */
   private preloadWhenShown(canvas: HTMLCanvasElement): void {
@@ -188,7 +188,7 @@ export class CastView {
   /**
    * The figures that can show: the chosen one and its neighbors (cast.json `reach`). The fog and the edges of the page
    * hide the others, so their models do not load. They load when the choice comes near them. On the title screen only the
-   * direct neighbors load (`titleReach`): they are in the picture when the comic opens.
+   * direct neighbors load (`titleReach`): they are in the picture when the page opens.
    */
   private near(): number[] {
     return forcedAll ? this.figures.map((_, index) => index) : inReach(this.chosen, this.figures.length, this.active ? cast.lineup.reach : cast.lineup.titleReach);
@@ -196,7 +196,7 @@ export class CastView {
 
   /** Builds and poses the near figures from place `next` on, in slices of idle time. At the end, it compiles the shaders. */
   private warm(next: number, tries = 0): void {
-    // An open comic builds the figures in its own frames.
+    // An open page builds the figures in its own frames.
     if (this.active) return;
     whenIdle((budget) => {
       if (this.active) return;
@@ -206,7 +206,7 @@ export class CastView {
       while (place < near.length && budget() > 1) {
         const index = near[place]!;
         steps += 1;
-        // A figure without a weapon model (a load error) gets no more steps than an open comic gives it.
+        // A figure without a weapon model (a load error) gets no more steps than an open page gives it.
         if (this.step(this.figures[index]!, index, 0) || steps > cast.clearance.frames + 1) {
           place += 1;
           steps = 0;
@@ -244,7 +244,7 @@ export class CastView {
     }
   }
 
-  /** The cast moves and draws only while the comic is open. */
+  /** The cast moves and draws only while the front screens are open. */
   setActive(active: boolean): void {
     if (active === this.active) return;
     this.active = active;

@@ -1,50 +1,10 @@
-/* The look of the plain screens: grey and one accent. A game without own screens gets it (parts/head.html). It changes
-   the tokens of ui/tokens.css, so a game can start its own look from this file. The tokens of `game/data/theme.css` win over these. */
+/* The font and the layout of the plain screens. A game without own screens gets it (parts/head.html). The colors are in ui/tokens.css. */
 @import "@fontsource/barlow/400.css";
 @import "@fontsource/barlow/600.css";
 @import "@fontsource/barlow/700.css";
 
 :where(:root) {
   --font-display: "Barlow", system-ui, sans-serif;
-  --ink-950: #0c0e11;
-  --walnut-900: #15181d;
-  --walnut-800: #22272f;
-  --walnut-700: #363d48;
-  --paper-50: #ffffff;
-  --paper-100: #dfe3e8;
-  --paper-300: #b4bbc5;
-  --paper-600: #717a87;
-  --gold-100: #f3f5f8;
-  --gold-300: #9cc3f5;
-  --gold-500: #5a7fae;
-  --gold-glow: rgb(156 195 245 / 35%);
-  --gold-rule: rgb(156 195 245 / 40%);
-  --walnut-lacquer: rgb(21 24 29 / 94%);
-  --grain-strength: 0;
-  --shade-strong: rgb(12 14 17 / 82%);
-  --shade-soft: rgb(12 14 17 / 45%);
-  --shade-band: rgb(12 14 17 / 62%);
-  --focus-on-paper: #2f62a0;
-  --chosen-on-paper: #2f62a0;
-  --stamp: #2f62a0;
-  /* A flat sheet has no fold. */
-  --journal-fold: transparent;
-  /* A flat shape has no corners to keep. */
-  --slice-frame: 1;
-  --slice-plate: 1;
-  --slice-key: 1;
-  --slice-tab: 1;
-  --slice-hud-panel: 1;
-  --slice-hud-plaque: 1;
-  --slice-journal-cover: 1;
-  --slice-journal-page: 1;
-  --slice-bookmark: 1;
-}
-
-/* The flat tabs of the settings are light, so their text is dark. */
-.bookmark {
-  color: var(--text-on-paper);
-  text-shadow: none;
 }
 
 .plain-screen {
@@ -90,12 +50,12 @@
   display: none;
 }
 
-/* The picker stands on the light paper of the settings, as in the multiplayer sheet. */
+/* The picker stands on a light pane, as in the multiplayer sheet. */
 .plain-cast {
   width: min(34rem, 100%);
   padding: 1rem;
-  background: var(--paper-page);
-  color: var(--text-on-paper);
+  background: var(--surface-pane);
+  color: var(--text-on-pane);
 }
 
 .plain-cast .cast-frame {

@@ -118,16 +118,16 @@
     <button class="action plate" id="resume-hint" type="button" hidden>Click to play</button>
     <!-- Only in a game with `"vr": true` in game.json, on a device with a headset (vr/headset.ts). -->
     <button class="action plate" id="enter-vr" type="button" hidden></button>
-    <!-- The film grain of the pause sheet: over the game, under the journal. -->
+    <!-- The film grain of the pause sheet: over the game, under the sheet. -->
     <div class="grain grain-menu" aria-hidden="true"></div>
     <main id="menu" hidden>
-      <!-- The pause and settings sheet is an open travel journal. Each bookmark opens one page of settings. -->
-      <div class="sheet journal">
-        <section class="journal-page journal-left">
+      <!-- The pause and settings sheet. Each tab opens one page of settings. -->
+      <div class="sheet">
+        <section class="pane pane-left">
           <h1 id="menu-title">Paused</h1>
           <div class="sheet-actions">
             <button class="action plate" id="play" type="button" disabled>Resume</button>
-            <button class="action quiet" id="leave" type="button">Leave adventure</button>
+            <button class="action quiet" id="leave" type="button">{word: leave}</button>
             <button class="action plate" id="settings-back" type="button" hidden>Back</button>
             <!-- A Home Screen app has no browser reload button (ui/homeScreen.ts). -->
             <button class="action quiet" id="reload" type="button">Reload game</button>
@@ -135,16 +135,16 @@
           <p id="status" role="status"></p>
         </section>
 
-        <section class="journal-page journal-right">
-          <div class="bookmarks" role="tablist" aria-label="Settings" aria-orientation="vertical">
-            <button class="bookmark" id="tab-controls" type="button" role="tab" aria-controls="page-controls" data-color="red">Controls</button>
-            <button class="bookmark" id="tab-game" type="button" role="tab" aria-controls="page-game" data-color="blue">Game</button>
-            <button class="bookmark" id="tab-sound" type="button" role="tab" aria-controls="page-sound" data-color="ochre">Sound</button>
-            <button class="bookmark" id="tab-picture" type="button" role="tab" aria-controls="page-picture" data-color="green">Picture</button>
-            <span class="bookmark-keys" aria-hidden="true"><span class="key" data-pad-key="previousPage">LB</span><span class="key" data-pad-key="nextPage">RB</span></span>
+        <section class="pane pane-right">
+          <div class="settings-tabs" role="tablist" aria-label="Settings">
+            <button class="settings-tab" id="tab-controls" type="button" role="tab" aria-controls="page-controls">Controls</button>
+            <button class="settings-tab" id="tab-game" type="button" role="tab" aria-controls="page-game">Game</button>
+            <button class="settings-tab" id="tab-sound" type="button" role="tab" aria-controls="page-sound">Sound</button>
+            <button class="settings-tab" id="tab-picture" type="button" role="tab" aria-controls="page-picture">Picture</button>
+            <span class="tab-keys" aria-hidden="true"><span class="key" data-pad-key="previousPage">LB</span><span class="key" data-pad-key="nextPage">RB</span></span>
           </div>
 
-          <div class="journal-entry" id="page-controls" role="tabpanel" aria-labelledby="tab-controls">
+          <div class="settings-page" id="page-controls" role="tabpanel" aria-labelledby="tab-controls">
             <h2>Controls</h2>
             <table>
               <thead>
@@ -179,7 +179,7 @@
             </div>
           </div>
 
-          <div class="journal-entry" id="page-game" role="tabpanel" aria-labelledby="tab-game">
+          <div class="settings-page" id="page-game" role="tabpanel" aria-labelledby="tab-game">
             <h2>Game</h2>
             <div class="settings">
               <label for="difficulty">Difficulty</label>
@@ -189,7 +189,7 @@
             </div>
           </div>
 
-          <div class="journal-entry" id="page-sound" role="tabpanel" aria-labelledby="tab-sound">
+          <div class="settings-page" id="page-sound" role="tabpanel" aria-labelledby="tab-sound">
             <h2>Sound</h2>
             <div class="settings">
               <label for="music-volume">Music volume</label>
@@ -201,7 +201,7 @@
             </div>
           </div>
 
-          <div class="journal-entry" id="page-picture" role="tabpanel" aria-labelledby="tab-picture">
+          <div class="settings-page" id="page-picture" role="tabpanel" aria-labelledby="tab-picture">
             <h2>Picture</h2>
             <div class="settings">
               <label for="quality">Picture quality</label>
@@ -220,13 +220,13 @@
       </div>
     </main>
 
-    <!-- Multiplayer: the door, the lobby of a room and the results (ui/lobby.ts). It uses the travel journal. -->
+    <!-- Multiplayer: the door, the lobby of a room and the results (ui/lobby.ts). It uses the same sheet as the settings. -->
     <section id="lobby" aria-labelledby="lobby-title" hidden>
-      <div class="sheet journal">
-        <section class="journal-page journal-left">
-          <!-- The cast of the comic, with the character and weapon pickers (ui/castPicker.ts), moves in here. -->
+      <div class="sheet">
+        <section class="pane pane-left">
+          <!-- The figures, with the character and weapon pickers (ui/castPicker.ts), moves in here. -->
           <div class="lobby-you" data-pages="door room">
-            <h2>The cast</h2>
+            <h2>{word: cast}</h2>
             <div class="lobby-cast" id="lobby-cast"></div>
           </div>
           <div class="lobby-part" data-pages="results" hidden>
@@ -241,7 +241,7 @@
           </div>
         </section>
 
-        <section class="journal-page journal-right">
+        <section class="pane pane-right">
           <h1 id="lobby-title">Multiplayer</h1>
           <!-- A phone shows the room and the rules of the match on two tabs, so nothing scrolls. -->
           <div class="lobby-tabs" role="tablist" aria-label="Room" data-pages="room" hidden>
@@ -273,9 +273,9 @@
             <!-- The invitation: the code, and beside it the button that sends the link. -->
             <div class="invite" id="lobby-code-box" hidden>
               <p class="invite-code"><span>Room code</span> <strong id="lobby-code"></strong></p>
-              <button class="share-slip invite-slip" id="lobby-invite" type="button" aria-live="polite">
-                <span class="share-slip-label" id="lobby-invite-label"></span>
-                <span class="share-slip-note" id="lobby-invite-note"></span>
+              <button class="share-card invite-card" id="lobby-invite" type="button" aria-live="polite">
+                <span class="share-card-label" id="lobby-invite-label"></span>
+                <span class="share-card-note" id="lobby-invite-note"></span>
               </button>
             </div>
 
@@ -301,7 +301,7 @@
             </div>
 
             <div class="lobby-part" data-pages="results" hidden>
-              <h2>In the evening edition</h2>
+              <h2>{word: awards}</h2>
               <ul class="lobby-awards" id="lobby-awards"></ul>
             </div>
           </div>
@@ -321,7 +321,7 @@
       <svg class="swipe-arrow" viewBox="0 0 48 72" width="48" height="72" aria-hidden="true"><path d="M24 68V8M6 26 24 8l18 18" /></svg>
       <h2 id="swipe-title">Swipe up to fill the screen</h2>
       <button class="swipe-skip" id="swipe-skip" type="button">Close warning</button>
-      <button class="maker-close swipe-close" id="swipe-close" type="button" aria-label="Close warning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8" /></svg></button>
+      <button class="corner-close swipe-close" id="swipe-close" type="button" aria-label="Close warning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8" /></svg></button>
     </section>
 
     <!-- The keyboard on the screen for a controller (ui/padKeyboard.ts). -->

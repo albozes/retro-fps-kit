@@ -1,5 +1,5 @@
 // The icons of the weapon picker: the side view of each weapon model as a mask (white on clear), drawn once with
-// the renderer of the cast page. CSS fills the mask with ink, so the icon matches the print of the comic and the
+// the renderer of the cast page. CSS fills the mask with one color, so the icon matches the text and the
 // selected icon can take another color. A new weapon gets its icon from its model, without new art.
 import { Box3, MeshBasicMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderTarget } from "three";
 import type { Object3D, WebGLRenderer } from "three";

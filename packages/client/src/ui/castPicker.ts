@@ -22,7 +22,7 @@ function withCharacter(character: string): Loadout {
 
 /**
  * The choice of the character and the weapon: the 3D cast in its panel, the character arrows and the row of weapon
- * icons. The open comic and the multiplayer journal show the same one. It moves into the page that is open
+ * icons. The open mission page and the multiplayer sheet show the same one. It moves into the page that is open
  * (`showIn`), so there is one 3D canvas and one choice for both.
  */
 export class CastPicker {
@@ -40,7 +40,7 @@ export class CastPicker {
 
   constructor(loadout: Loadout, events: CastPickerEvents) {
     this.events = events;
-    // Only these two fields: the caller can hand in a `Choice`, and its empty level then replaced the level of the comic
+    // Only these two fields: the caller can hand in a `Choice`, and its empty level then replaced the level of the mission
     // at the next weapon change.
     this.current = { character: loadout.character, weapon: loadout.weapon };
     if (!this.offered) {

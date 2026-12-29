@@ -16,7 +16,7 @@ export interface Mission {
   readonly brief: string;
 }
 
-/** One issue of the comic series: a map with its own story. */
+/** One mission of the front screens: a map with its own story. */
 export interface Adventure {
   readonly id: string;
   readonly label: string;

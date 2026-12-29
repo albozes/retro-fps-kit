@@ -3,7 +3,19 @@ import { relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { gameFolder as game } from "./gameFolder.ts";
 
-const { title, carry } = JSON.parse(readFileSync(resolve(game, "data/game.json"), "utf8")) as { title: string; carry: number };
+const { title, carry, words } = JSON.parse(readFileSync(resolve(game, "data/game.json"), "utf8")) as { title: string; carry: number; words?: Readonly<Record<string, string>> };
+/** Words of the menus that a game can change (`words` in game.json). The page names them as `{word: leave}`. */
+const WORDS: Readonly<Record<string, string>> = { leave: "Leave mission", cast: "Character", awards: "Awards" };
+for (const name of Object.keys(words ?? {})) {
+  if (!(name in WORDS)) throw new Error(`game.json: "words" has "${name}". The menus know only these words: ${Object.keys(WORDS).join(", ")}.`);
+}
+
+/** The word of the game, or else the one of the engine. */
+function wordOf(name: string): string {
+  const word = words?.[name] ?? WORDS[name];
+  if (word === undefined) throw new Error(`The page names the word "${name}". Add it to WORDS in tools/build/gamePage.ts.`);
+  return word;
+}
 /** The keys for another tool: only in a game where the player carries more than one. */
 const toolRow = carry > 1 ? `<tr><th scope="row">Change tool</th><td>1 to ${carry}, mouse wheel</td><td>D-pad left, right</td></tr>` : "";
 const client = resolve(import.meta.dirname, "../../packages/client");
@@ -53,6 +65,7 @@ export function gamePage(): Plugin {
           .replace(PART, (_, name: string) => partOf(name).replace(PART, (_, inner: string) => partOf(inner)))
           .replace("<!-- tools: change tool -->", toolRow)
           .replaceAll("{title}", title)
+          .replace(/\{word: (\w+)\}/g, (_, name: string) => wordOf(name))
           .replace(/(src|href)="game:([^"]+)/g, (_, name: string, path: string) => {
             // The build leaves an address of a missing file as it is, and the page then shows a hole.
             if (!existsSync(resolve(game, path))) throw new Error(`A page part of the game names "game:${path}". This file does not exist.`);

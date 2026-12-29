@@ -436,7 +436,7 @@ export class GameView {
   showLevel(level: Level): void {
     if (this.level === level) return;
     this.level = level;
-    // A session can join another level (a chapter of the comic). The old level goes first.
+    // A session can join another level (the next chapter). The old level goes first.
     if (this.levelGroup) this.scene.remove(this.levelGroup);
     // Loads that are in flight now count as loads of this level.
     this.loadsBefore = loadCount().ended;
@@ -517,7 +517,7 @@ export class GameView {
   /**
    * Shows the level when all of it has loaded, after one compile of all shaders. Call it in each frame before `render`.
    * `inGame`: the game screen shows. A browser without background compiles waits for it, so the freeze is behind the
-   * loading screen and not in the comic.
+   * loading screen and not in the front screens.
    */
   prepare(inGame: boolean): void {
     const ended = loadsEnded({
@@ -696,7 +696,7 @@ export class GameView {
     const hidden = new Set<CharacterView>();
     for (const player of players) {
       let known = this.characters.get(player.id);
-      // Each match counts its ids from the same numbers. The guard of another comic must not keep the old figure
+      // Each match counts its ids from the same numbers. The guard of another mission must not keep the old figure
       //.
       if (known && (known.character !== player.character || known.costume !== (player.costume ?? 0))) {
         known.dispose();

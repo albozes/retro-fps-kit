@@ -66,20 +66,20 @@
   --ship-key-slice: 32;
 
   /* The names of the engine */
-  --surface-desk: var(--ship-black);
+  --surface-back: var(--ship-black);
   --surface-panel: var(--ship-glass);
   --sheet-back: var(--ship-glass);
   --text-on-dark: var(--ship-text);
   --text-on-dark-muted: var(--ship-text-soft);
-  --text-on-paper: var(--ship-text);
-  --text-on-paper-muted: var(--ship-text-soft);
-  --rule-on-paper-soft: color-mix(in srgb, var(--ship-line) 55%, transparent);
-  --paper-page: var(--ship-glass);
+  --text-on-pane: var(--ship-text);
+  --text-on-pane-muted: var(--ship-text-soft);
+  --rule-on-pane-soft: color-mix(in srgb, var(--ship-line) 55%, transparent);
+  --surface-pane: var(--ship-glass);
   --accent: var(--ship-yellow);
   --accent-strong: var(--ship-line);
   --accent-bright: var(--ship-cream-bright);
-  --focus-on-paper: var(--ship-yellow);
-  --chosen-on-paper: var(--ship-amber);
+  --focus-on-pane: var(--ship-yellow);
+  --chosen-on-pane: var(--ship-amber);
   --rule: var(--ship-line);
   --outline: var(--ship-black);
   --shadow: rgb(2 8 7 / 80%);
@@ -87,12 +87,11 @@
   --shade-strong: rgb(4 12 11 / 86%);
   --danger: var(--ship-red);
   --damage: var(--ship-red-deep);
-  --journal-fold: transparent;
   --art-plate: var(--ship-plate);
   --slice-plate: var(--ship-plate-slice);
   --art-key: var(--ship-key);
   --slice-key: var(--ship-key-slice);
-  --art-journal-cover: none;
+  --art-sheet: none;
 
   --hud-plaque: var(--ship-strip);
   --slice-hud-plaque: var(--ship-strip-slice);

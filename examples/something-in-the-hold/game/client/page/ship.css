@@ -6,7 +6,7 @@
 
 .plate,
 .action.quiet,
-.bookmark,
+.settings-tab,
 .legal-tabs button,
 .pad-letter {
   box-sizing: border-box;
@@ -36,14 +36,14 @@
 #play,
 #settings-back,
 #resume-hint,
-.bookmark[aria-selected="true"],
+.settings-tab[aria-selected="true"],
 .legal-tabs button[aria-pressed="true"] {
   border-image-source: var(--ship-plate-main);
   color: var(--ship-cream-bright);
 }
 
 #front:not([data-pointer]) button.plate:focus-visible,
-:is(#menu, #lobby, #results) :is(button.plate, .action.quiet, .bookmark):focus-visible,
+:is(#menu, #lobby, #results) :is(button.plate, .action.quiet, .settings-tab):focus-visible,
 .legal-tabs button:focus-visible,
 #pad-keyboard .pad-letter:is(:hover, :focus-visible) {
   outline: none;
@@ -59,7 +59,7 @@ button.plate:hover:not(:disabled, [aria-disabled="true"]) {
 
 /* A finger leaves no hover behind. The open page stays orange. */
 @media (hover: hover) {
-  :is(button.plate, .action.quiet, .bookmark, .legal-tabs button):not(:disabled, [aria-disabled="true"], [aria-selected="true"], [aria-pressed="true"]):hover {
+  :is(button.plate, .action.quiet, .settings-tab, .legal-tabs button):not(:disabled, [aria-disabled="true"], [aria-selected="true"], [aria-pressed="true"]):hover {
     border-image-source: var(--ship-plate-focus);
     color: var(--ship-ink);
     filter: none;
@@ -100,7 +100,7 @@ button.plate:is(:disabled, [aria-disabled="true"]) {
 }
 
 .ship-title,
-.journal h1 {
+.sheet h1 {
   margin: 0;
   color: var(--ship-cream);
   font-family: var(--font-stencil);
@@ -351,7 +351,6 @@ button.plate:is(:disabled, [aria-disabled="true"]) {
 /* --- Pause and settings --------------------------------------------------------------------------------------- */
 
 :is(#menu, #lobby) {
-  --bookmark-reach: 0rem;
   background: color-mix(in srgb, var(--ship-black) 74%, transparent);
 }
 
@@ -360,7 +359,7 @@ body:has(#front:not([hidden])) #menu {
   background: color-mix(in srgb, var(--ship-black) 88%, transparent);
 }
 
-.journal {
+.sheet {
   grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
   gap: 1rem;
   width: min(62rem, 100%);
@@ -369,18 +368,18 @@ body:has(#front:not([hidden])) #menu {
   accent-color: var(--ship-amber);
 }
 
-.journal-page::after {
+.pane::after {
   content: none;
 }
 
-.journal-left {
+.pane-left {
   align-self: start;
   gap: 1.3rem;
   padding: 2.4rem 1.9rem 2.2rem;
   border-image: var(--ship-panel) var(--ship-panel-slice) fill / 3.6rem;
 }
 
-.journal-left h1 {
+.pane-left h1 {
   padding-inline: 0.5rem;
   color: var(--ship-ink);
   font-size: 2.5rem;
@@ -391,7 +390,7 @@ body:has(#front:not([hidden])) #menu {
 }
 
 /* A cream plate on the cream panel needs a dark bed. The plate has its own dark edge. */
-.journal-left .action {
+.pane-left .action {
   width: 100%;
   padding-inline: 0.8rem;
 }
@@ -406,13 +405,13 @@ body:has(#front:not([hidden])) #menu {
   display: none;
 }
 
-.journal-right {
+.pane-right {
   grid-template-rows: auto minmax(0, 1fr);
   padding: 2.1rem 2.3rem 2.2rem;
   border-image: var(--ship-screen) var(--ship-screen-slice) fill / 2.6rem;
 }
 
-.bookmarks {
+.settings-tabs {
   position: static;
   z-index: auto;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -420,8 +419,7 @@ body:has(#front:not([hidden])) #menu {
   margin-bottom: 1.5rem;
 }
 
-.bookmark,
-.bookmark[data-color] {
+.settings-tab {
   width: auto;
   min-height: 2.6rem;
   padding: 0.3rem 0.6rem;
@@ -435,37 +433,37 @@ body:has(#front:not([hidden])) #menu {
   transition: none;
 }
 
-.bookmark[aria-selected="true"]:not(:focus-visible) {
+.settings-tab[aria-selected="true"]:not(:focus-visible) {
   color: var(--ship-cream-bright);
 }
 
-.journal .bookmark:is(:hover, :focus-visible) {
+.sheet .settings-tab:is(:hover, :focus-visible) {
   filter: none;
 }
 
 /* The controller buttons that change the page stand at both ends of the row. */
-body[data-pad] .bookmarks {
+body[data-pad] .settings-tabs {
   grid-template-columns: auto repeat(4, minmax(0, 1fr)) auto;
   align-items: center;
 }
 
-body[data-pad] .bookmark-keys {
+body[data-pad] .tab-keys {
   display: contents;
 }
 
-.bookmark-keys .key {
+.tab-keys .key {
   font-size: 0.95rem;
 }
 
-.bookmark-keys .key:first-child {
+.tab-keys .key:first-child {
   order: -1;
 }
 
-.journal-entry {
+.settings-page {
   grid-area: 2 / 1;
 }
 
-.journal h2 {
+.sheet h2 {
   margin-bottom: 0.8rem;
   color: var(--ship-amber);
   font-size: 1.35rem;
@@ -474,7 +472,7 @@ body[data-pad] .bookmark-keys {
 }
 
 /* The tab above names the page already. The heading stays for screen readers. */
-.journal-entry > h2 {
+.settings-page > h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -482,19 +480,19 @@ body[data-pad] .bookmark-keys {
   clip-path: inset(50%);
 }
 
-.journal :is(th, td) {
+.sheet :is(th, td) {
   padding-block: 0.2rem;
   line-height: 1.3;
 }
 
-.journal thead th {
+.sheet thead th {
   color: var(--ship-amber);
   font-size: 0.95rem;
   letter-spacing: 0;
   text-transform: none;
 }
 
-.journal tbody td {
+.sheet tbody td {
   color: var(--ship-text-soft);
 }
 
@@ -1160,7 +1158,7 @@ body:not([data-touch]) #hud:has(#tools[hidden]) .ammo {
 .ship-facts :is(dt, dd) {
   margin: 0;
   padding: 0.4rem 0;
-  border-bottom: 0.06rem solid var(--rule-on-paper-soft);
+  border-bottom: 0.06rem solid var(--rule-on-pane-soft);
 }
 
 .ship-facts dt {
@@ -1281,28 +1279,28 @@ body:has(#hud[data-down]) .touch-button:not(.touch-pause) {
     font-size: 1.15rem;
   }
 
-  .journal {
+  .sheet {
     grid-template-columns: 13rem minmax(0, 1fr);
     gap: 0.6rem;
   }
 
-  .journal-left {
+  .pane-left {
     gap: 0.8rem;
     padding: 1.5rem 1.2rem;
     border-image-width: 2.8rem;
   }
 
-  .journal-left h1 {
+  .pane-left h1 {
     font-size: 1.9rem;
   }
 
 
-  .journal-right {
+  .pane-right {
     padding: 1.3rem 1.5rem;
     border-image-width: 1.8rem;
   }
 
-  .bookmarks {
+  .settings-tabs {
     margin-bottom: 0.9rem;
   }
 
@@ -1332,7 +1330,7 @@ body:has(#hud[data-down]) .touch-button:not(.touch-pause) {
 /* A narrow window: one column. */
 @media (width < 46rem) {
   #results.ship-end,
-  .journal {
+  .sheet {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1340,7 +1338,7 @@ body:has(#hud[data-down]) .touch-button:not(.touch-pause) {
     overflow: auto;
   }
 
-  .bookmarks {
+  .settings-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1364,11 +1362,11 @@ body[data-headset] {
     background: none;
   }
 
-  & :is(.journal-left, button.plate) {
+  & :is(.pane-left, button.plate) {
     --vr-edge: #6b6250;
   }
 
-  & .journal-right {
+  & .pane-right {
     --vr-edge: #0c1614;
   }
 
@@ -1390,7 +1388,7 @@ body[data-headset] {
 
   & :is(.ship-screen > .ship-title, .ship-status):not(:empty) {
     padding: 0.5rem 0.8rem;
-    background: var(--surface-desk);
+    background: var(--surface-back);
   }
 
   & .ship-photo {
@@ -1403,6 +1401,6 @@ body[data-headset] {
     --vr-thick: 0.02;
     box-sizing: border-box;
     padding: 1.2rem 1.4rem;
-    background: var(--surface-desk);
+    background: var(--surface-back);
   }
 }

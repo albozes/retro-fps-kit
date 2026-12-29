@@ -139,7 +139,7 @@ export class Hud {
   private action: "interact" | "melee" | undefined;
   private part: number | undefined;
 
-  /** The HUD theme of the adventure: paper, ink and accent of the map. */
+  /** The HUD theme of the adventure: the colors and the art of the map. */
   set theme(theme: string) {
     this.root.dataset.theme = theme;
   }
