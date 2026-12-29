@@ -1,6 +1,7 @@
 import tuning from "@game/data/world.json" with { type: "json" };
 import { TICK_RATE, createFixedClock } from "./fixedClock.ts";
 import type { Level } from "./level.ts";
+import { shownAngles } from "./player.ts";
 import type { PlayerState } from "./player.ts";
 import { modules } from "./module.ts";
 import type { BodyAct, ModuleState } from "./module.ts";
@@ -24,7 +25,8 @@ export interface MatchHost {
 }
 
 function toRemote(player: PlayerState, bot: boolean, calm: boolean, act: BodyAct | undefined): RemotePlayer {
-  const { id, character, weapon, x, y, z, vx, vz, onGround, yaw, pitch, crouch, alive, health, reloadTicks } = player;
+  const { id, character, weapon, x, y, z, vx, vz, onGround, crouch, alive, health, reloadTicks } = player;
+  const { yaw, pitch } = shownAngles(player);
   // The client plays the animations from the speed, the ground contact, the crouch and the reload time.
   const remote = { id, character, weapon, x, y, z, vx, vz, onGround, yaw, pitch, crouch, alive, health, reloadTicks };
   if (!bot) return player.costume ? { ...remote, costume: player.costume } : remote;

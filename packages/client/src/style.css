@@ -3582,6 +3582,19 @@ body[data-headset] {
     --vr-edge: #6b4a2c;
   }
 
+  /* Large keys in the middle of the view: a hand points less exactly than a mouse. */
+  & #pad-keyboard {
+    top: 50%;
+    bottom: auto;
+    width: 56rem;
+    transform: translate(-50%, -50%);
+  }
+
+  & .pad-letter {
+    padding-block: 0.9rem;
+    font-size: 1.4rem;
+  }
+
   & button.plate {
     --vr-depth: 0.02;
     --vr-thick: 0.02;

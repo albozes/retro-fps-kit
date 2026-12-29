@@ -3,6 +3,7 @@
 // fonts and art. The spots tell where the buttons and the settings are.
 //
 // Marks in the HTML: `data-vr="skip"` leaves an element out. `data-vr="flat"` shows it, but no hand can press it.
+// `data-vr="solid"` on a screen keeps its ground.
 // The style `--vr-depth` makes an element a solid thing of its own (menuLayers.ts).
 // On a canvas: `data-vr="floor"` lies under the feet of the player, `data-vr="live"` moves. Both get the event "picture"
 // before each copy, with the size in `detail` (PictureSize), and draw at once then.
@@ -62,7 +63,7 @@ export interface PictureSize {
 
 const [WIDTH, HEIGHT] = data.menu.page as [number, number];
 const SCALE = data.menu.pixels[0]! / WIDTH;
-const PRESSABLE = "button, select, input[type=range], input[type=checkbox]";
+const PRESSABLE = "button, select, input[type=range], input[type=checkbox], input[type=text]";
 /** The class of the thing that a hand points at. The styles for `:hover` count for it. */
 const POINT = "vr-point";
 const EMPTY = "data:,";
@@ -289,7 +290,7 @@ export class PagePicture {
     const chosen = copies.find((one) => pointed && twin.get(one) === pointed);
     for (let one: Element | null = chosen ?? null; one; one = one.parentElement) one.classList.add(POINT);
 
-    if (clear) copy.style.background = "none";
+    if (clear && root.dataset.vr !== "solid") copy.style.background = "none";
     let live: Taken["live"];
     let bar: Taken["bar"];
     const layers: Layer[] = [];
@@ -306,6 +307,10 @@ export class PagePicture {
     const view = this.frame.contentWindow!;
     for (const one of copies) {
       const original = twin.get(one)!;
+      // A closed list shows the text of its option, but the option itself counts as invisible.
+      if (one.localName === "option" || one.localName === "optgroup") continue;
+      // An element without an own box counts as invisible too, but its children show.
+      if (view.getComputedStyle(one).display === "contents") continue;
       if (!one.checkVisibility()) {
         // It takes no room, and its art need not load.
         if (one !== copy) one.replaceChildren();

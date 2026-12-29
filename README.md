@@ -63,7 +63,9 @@ Each game can also run in VR, in the browser of the headset. No store and no app
 
 VR sleeps until you want it. Tell your agent: "Switch on VR." Then open your game in the browser of the headset and press "Play in VR". The page needs `https`, as each normal web host has it.
 
-This is an early version. It is for one player, and only tested on a Meta Quest 3.
+Multiplayer works too: friends in a headset, on a computer and on a phone play in the same room.
+
+This is an early version, and only tested on a Meta Quest 3.
 
 ## Update a game
 

@@ -139,6 +139,20 @@ export function aimAngles(player: Pick<PlayerState, "yaw" | "pitch" | "hand">): 
   return player.hand ?? player;
 }
 
+/** How far the body follows the hand of a player in VR, away from the head, in radians. */
+const BODY_TURN = 1;
+const BODY_TIP = 0.9;
+
+/**
+ * The angles that the others see. A person in VR looks and aims in two directions, but a figure has one: it aims where the
+ * hand aims. A hand that hangs or points behind must not break the figure, so it goes only so far.
+ */
+export function shownAngles(player: Pick<PlayerState, "yaw" | "pitch" | "hand">): { readonly yaw: number; readonly pitch: number } {
+  const { hand, yaw, pitch } = player;
+  if (!hand) return { yaw, pitch };
+  return { yaw: yaw + clamp(wrapAngle(hand.yaw - yaw), -BODY_TURN, BODY_TURN), pitch: clamp(hand.pitch, -BODY_TIP, BODY_TIP) };
+}
+
 /** The start of a shot: the hand (VR), or the eye. A hand that is in or behind a wall shoots from the near side of the wall. */
 export function aimOrigin(player: PlayerState, level: Level): Vec3 {
   const eye = eyePosition(player);

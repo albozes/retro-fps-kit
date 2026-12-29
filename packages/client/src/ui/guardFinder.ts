@@ -32,7 +32,7 @@ const NOTHING = { shown: false, left: 0, hunting: undefined, onMap: [], marks: [
 const newGuides = (): Guide[] => clientModules().flatMap(({ guide }) => guide?.() ?? []);
 
 /** A place with a triangle over it. */
-interface Mark {
+export interface Mark {
   readonly id: number;
   readonly x: number;
   readonly y: number;
@@ -56,6 +56,8 @@ export class GuardFinder {
   private readonly compass = new Compass(byId("objective"));
   /** What the modules add: signs, marks and the compass. */
   private guides = newGuides();
+  /** The marks of this picture in the world, for a headset (vr/worldMarks.ts). */
+  places: readonly Mark[] = [];
   /** What shows now (tests). */
   state: { shown: boolean; left: number; hunting: number | undefined; onMap: number[]; marks: number[]; discovered: number; cross: boolean; compass: boolean } = NOTHING;
 
@@ -128,6 +130,7 @@ export class GuardFinder {
   /** Puts a triangle over each guard and over the places of the modules, and the name over each teammate. It shows through walls. Gives the ids with a mark on the screen. */
   private placeMarks(places: readonly Mark[], view: FinderView | undefined): number[] {
     const onScreen: number[] = [];
+    this.places = places;
     if (view) view.camera.updateMatrixWorld();
     const { clientWidth: width, clientHeight: height } = document.documentElement;
     for (const guard of places) {

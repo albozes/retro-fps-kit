@@ -72,7 +72,8 @@ function close(focus: HTMLElement | undefined = job?.field): void {
   if (!job) return;
   job = undefined;
   root.hidden = true;
-  focus?.focus();
+  // In a headset, a text field with the focus opens the keyboard of the system over the game.
+  if (document.body.dataset.headset === undefined || !(focus instanceof HTMLInputElement)) focus?.focus();
 }
 
 function open(next: TypingJob): void {

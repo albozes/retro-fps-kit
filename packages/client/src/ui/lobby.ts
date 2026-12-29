@@ -318,12 +318,21 @@ export class Lobby {
     return this.page === "door" ? [...sheetHints(this.root), { keys: ["back"], label: "Back" }] : sheetHints(this.root);
   }
 
+  /** Opens the keyboard on the screen for a text field: for a controller and for a headset. */
+  type(field: HTMLInputElement): void {
+    if (field === this.name) padKeyboard.open({ field, title: "Your name", kind: "name" });
+    else padKeyboard.open({ field, title: "Room code", kind: "code", next: byId("lobby-join-button") });
+  }
+
+  /** The screen for a headset: the keyboard covers the page. */
+  get screen(): "pad-keyboard" | "lobby" {
+    return padKeyboard.isOpen ? "pad-keyboard" : "lobby";
+  }
+
   nav(action: MenuAction): void {
     if (padKeyboard.isOpen) return padKeyboard.nav(action);
-    if (action === "confirm" && document.activeElement === this.name) return padKeyboard.open({ field: this.name, title: "Your name", kind: "name" });
-    if (action === "confirm" && document.activeElement === this.codeInput) {
-      return padKeyboard.open({ field: this.codeInput, title: "Room code", kind: "code", next: byId("lobby-join-button") });
-    }
+    const field = document.activeElement;
+    if (action === "confirm" && (field === this.name || field === this.codeInput)) return this.type(field as HTMLInputElement);
     if (action === "back") {
       if (this.page === "door") this.back();
       return;

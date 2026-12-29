@@ -19,6 +19,7 @@ import { createJumpWatch, createVoiceLines } from "./audio/voiceLines.ts";
 import type { HeroLine, Speaker, Voice } from "./audio/voiceLines.ts";
 import game from "@game/data/game.json" with { type: "json" };
 import type { Headset } from "./vr/headset.ts";
+import type { WorldMark } from "./vr/worldMarks.ts";
 import { headsetReady } from "./vr/headsetReady.ts";
 import vrData from "./data/vr.json" with { type: "json" };
 import acoustics from "./data/acoustics.json" with { type: "json" };
@@ -563,7 +564,7 @@ function start(): void {
     front.open = false;
     menu.open = false;
     // The browser gives the mouse only after a click. A touch screen and a controller need no mouse.
-    if (touch || devices.inputType === "controller") enter();
+    if (touch || headset || devices.inputType === "controller") enter();
     else if (!document.pointerLockElement) {
       resumeHint.hidden = false;
       // The click of the host on "Start match" is fresh: the browser gives the mouse for it. Guests did not click.
@@ -1355,7 +1356,7 @@ function start(): void {
       const place = watch?.place ?? (still?.ended ? undefined : still?.still?.place);
       if (place) view.weapon.root.visible = false;
       headset.dim(watch?.dark ?? (still?.ended ? 0 : (still?.dark ?? 0)), place !== undefined);
-      headset.fall(!current.alive && !place && !reviewCamera, seconds);
+      headset.fall(!current.alive && !place && !reviewCamera && !lobby.open, seconds);
       headset.place(place ?? (reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye), place ? 0 : eyeHeight() - eyeHeight(current.crouch));
       headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
     } else if (moment) {
@@ -1462,7 +1463,7 @@ function start(): void {
     );
     if (!lobby.open) hud.update(current, match, seconds, level.id);
     followVersus(versus, current, seconds);
-    headset?.show(playing || ending() === "plays" || still || watch ? hud.shown(current) : undefined, current.character, seconds);
+    headset?.show(playing || ending() === "plays" || still || watch ? hud.shown(current) : undefined, current.character, seconds, worldMarks());
     // The comic screens cover the whole view. The level behind them loads and warms up, but it is not drawn:
     // the menus stay smooth, and a phone saves power.
     // In a headset, the loading screen has its own picture. The level draws only the first ones behind it, to get ready.
@@ -1470,6 +1471,16 @@ function start(): void {
     else if (view.levelShown) hiddenPictures += 1;
     if (inGame && (!headset || !loadingScreen.visible || (view.levelShown && hiddenPictures <= vrData.warm.pictures))) view.render();
     for (const part of parts) part.afterRender?.(scene());
+  }
+
+  /** The marks over people and things, for a headset. The page draws its own. */
+  function worldMarks(): WorldMark[] {
+    if (!headset) return [];
+    const film = filmMark.place;
+    return [
+      ...guardFinder.places.map(({ id, kind, name, x, y, z }): WorldMark => (name === undefined ? { id: String(id), x, y, z, color: kind === "guard" ? "--hud-guard-mark" : "--hud-map-goal" } : { id: String(id), x, y, z, text: name, bare: true, color: "--hud-text" })),
+      ...(film ? [{ id: "film", x: film.x, y: film.y, z: film.z, text: film.text, color: film.held ? "--hud-guard-mark" : "--hud-map-goal", follows: true }] : []),
+    ];
   }
 
   let lastTime: number | undefined;
@@ -1486,9 +1497,9 @@ function start(): void {
     showVrButton();
   });
   function showVrButton(): void {
-    const beside = front.open && vrPlace !== null;
+    const beside = front.open && !lobby.open && vrPlace !== null;
     if (vrPlace && vrButton.parentElement === vrPlace !== beside) beside ? vrPlace.append(vrButton) : vrCorner.after(vrButton);
-    const noVr = !vrReady || inHeadset || lobby.open || loadingScreen.visible || document.pointerLockElement !== null || !(front.open || results.open || (view.levelShown && session?.player()));
+    const noVr = !vrReady || inHeadset || loadingScreen.visible || document.pointerLockElement !== null || !(front.open || results.open || (view.levelShown && session?.player()));
     // Only a change: a front page can watch its parts, and each write counts for it, also one with the same value.
     if (vrButton.hidden !== noVr) vrButton.hidden = noVr;
   }
@@ -1520,19 +1531,17 @@ function start(): void {
               document.body.dataset.headset = "";
               // Here too: the clock of the page can stop. Play gets the whole row, because it needs no second button now.
               showVrButton();
-              // The rooms of the multiplayer are only on the page.
-              if (lobby.open) return headset?.end();
               // "Click to play" waits for a mouse.
               if (resumeHint.hidden !== true) enter();
               const before = lastTime ?? time;
               draw(time);
-              const screen = results.open ? "results" : menu.open ? "menu" : front.open ? "front" : loadingScreen.visible ? "loading" : undefined;
-              headset?.menu(screen && byId(screen), Math.min(0.25, Math.max(0, (time - before) / 1000)), screen === "menu" && !front.open && view.levelShown);
+              const screen = results.open ? "results" : lobby.open ? lobby.screen : menu.open ? "menu" : front.open ? "front" : loadingScreen.visible ? "loading" : undefined;
+              headset?.menu(screen && byId(screen), Math.min(0.25, Math.max(0, (time - before) / 1000)), (screen === "menu" || lobby.open) && !front.open && view.levelShown && session !== undefined);
               // The player has read the card of the mission.
               if (screen === "loading" && headset?.pressing) loadingScreen.skip();
             },
             onPause: () => {
-              systemPause = !menu.open && !front.open;
+              systemPause = !menu.open && !front.open && !lobby.open;
               pause();
             },
             onResume: () => {
@@ -1540,9 +1549,10 @@ function start(): void {
             },
             onMenu: () => {
               if (menu.open && menu.mode === "pause") enter();
-              else if (!menu.open && !front.open && !results.open && !loadingScreen.visible) pause();
+              else if (!menu.open && !front.open && !lobby.open && !results.open && !loadingScreen.visible) pause();
             },
             onHover: () => sfx.hover(),
+            onField: (field) => lobby.open && lobby.type(field),
             onEnd: () => {
               headset = undefined;
               inHeadset = false;
@@ -1552,7 +1562,7 @@ function start(): void {
             },
           });
           // The title and the end screen stay open, in the headset.
-          if (!front.open && !results.open) enter();
+          if (!front.open && !results.open && !lobby.open) enter();
         } catch (error) {
           inHeadset = false;
           delete document.body.dataset.headset;

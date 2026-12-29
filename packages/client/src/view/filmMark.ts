@@ -23,6 +23,9 @@ export class FilmMark {
   private readonly mark = byId("film-mark");
   private readonly point = new Vector3();
 
+  /** The mark in the world, for a headset (vr/worldMarks.ts). Undefined: no mark. */
+  place: (Pick<Vector3, "x" | "y" | "z"> & { readonly text: string; readonly held: boolean }) | undefined;
+
   constructor(scene: { add(object: Object3D): void }) {
     this.can.visible = false;
     scene.add(this.can);
@@ -32,6 +35,7 @@ export class FilmMark {
   update(film: VersusState["film"], holder: { readonly x: number; readonly y: number; readonly z: number } | undefined, own: boolean, camera: Camera, seconds: number): void {
     this.can.visible = film !== undefined && film.holder === undefined;
     this.mark.hidden = film === undefined || own;
+    this.place = undefined;
     if (!film) return;
     const [x, y, z] = film.position;
     this.can.position.set(x, y + CAN_METERS_OVER_FLOOR, z);
@@ -39,6 +43,8 @@ export class FilmMark {
     if (own) return;
     if (holder) this.point.set(holder.x, holder.y + HOLDER_MARK_METERS, holder.z);
     else this.point.set(x, y + FLOOR_MARK_METERS, z);
+    const { x: mx, y: my, z: mz } = this.point;
+    this.place = { x: mx, y: my, z: mz, text: this.mark.textContent, held: film.holder !== undefined };
     this.mark.dataset.held = String(film.holder !== undefined);
     this.point.project(camera);
     // Behind the camera, the picture is turned around. The mark then goes to the edge of the correct side.

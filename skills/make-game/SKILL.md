@@ -185,7 +185,7 @@ Each player is `defaultCharacter` of `game.json`. No screen asks for a character
 
 ## VR
 
-The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health, a cross for each medkit) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: single player only, own HUD elements of a module do not show, and a camera moment shows only with its own quiet views (`headset`, see "Camera moments").
+The kit can show each game in a headset with a browser (made for the Quest 3). It sleeps until the game wakes it up. The hands come from the character model, and the HUD of the engine shows on a panel over the left hand (map, goal, tool, ammo, health, a cross for each medkit) and as messages in front of the player. It takes the colors and the fonts of `data/theme.css`. This is an early version: own HUD elements of a module do not show, and a camera moment shows only with its own quiet views (`headset`, see "Camera moments").
 
 1. Add `"vr": true` to `data/game.json`. A device with a headset shows the button "Play in VR" on the title, on the end screen and in the pause menu.
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.
@@ -218,7 +218,9 @@ Marks in the HTML:
 - `data-vr="bar"` on a bar that fills (`role="progressbar"` with `aria-valuenow`): only the bright part moves. Each other change of the page draws the whole picture of the screen again, and that takes time. So never change a text, a class or a style on each picture.
 - `data-vr="live"` on a canvas: it moves on the panel too, for example the cast.
 
-The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`. The rooms of the multiplayer are only on the page: they end VR.
+The list of the controls and the elements that never show are in `packages/client/src/data/vr.json`, `menu`.
+
+Multiplayer works in VR too. A player in a headset opens or joins a room, picks the character and the rules, types the name and the room code on a keyboard before them, and plays with people on computers and phones. The lobby shows no "Invite" there: tell the friend the code. The figure of a player in VR aims where the hand aims. The names of teammates, the marks of a module (`marks` in a guide) and the film stand in the world (`vr/worldMarks.ts`), the scores are on the panel at the left hand.
 
 The picture quality in VR is always `low` (`quality` in `packages/client/src/data/vr.json`): 6 lamps light one picture and no sun shadow. With 24 lamps, the chip of a Quest 3 needs nearly twice the time. Look at the level with this quality too. A person in VR looks into and behind each thing. The engine draws the back of each surface there, but a hole in a model stays a hole: close each tube that a person can look into.
 

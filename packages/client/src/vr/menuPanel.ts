@@ -74,9 +74,11 @@ export class MenuPanel {
   private readonly down = [true, true];
   private dragged: Spot | undefined;
   private readonly onHover: () => void;
+  private readonly onField: (field: HTMLInputElement) => void;
 
-  constructor(onHover: () => void) {
+  constructor(onHover: () => void, onField: (field: HTMLInputElement) => void) {
     this.onHover = onHover;
+    this.onField = onField;
     [this.canvas.width, this.canvas.height] = [WIDTH, HEIGHT];
     this.pen = this.canvas.getContext("2d")!;
     this.texture = new CanvasTexture(this.canvas);
@@ -407,7 +409,9 @@ void main() {
       const used = fresh ? spot : this.dragged;
       if (!at || !used) return;
       if (fresh) this.dragged = used;
-      press(used.element, Math.min(1, Math.max(0, (at.x - used.x) / used.width)), !fresh);
+      if (used.element instanceof HTMLInputElement && used.element.type === "text") {
+        if (fresh) this.onField(used.element);
+      } else press(used.element, Math.min(1, Math.max(0, (at.x - used.x) / used.width)), !fresh);
       // The page changed. Read it at once.
       this.wait = 0;
     });

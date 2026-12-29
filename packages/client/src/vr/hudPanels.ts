@@ -4,6 +4,8 @@
 import { BackSide, CanvasTexture, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
 import type { PerspectiveCamera } from "three";
 import data from "../data/vr.json" with { type: "json" };
+import { WorldMarks } from "./worldMarks.ts";
+import type { WorldMark } from "./worldMarks.ts";
 import type { HudShown } from "../ui/hud.ts";
 
 const { hand: handSize, view: viewSize } = data.panels;
@@ -76,6 +78,7 @@ export class HudPanels {
   readonly root = new Group();
   private readonly hand = new Panel(handSize.meters as [number, number], handSize.pixels as [number, number]);
   private readonly view = new Panel(viewSize.meters as [number, number], viewSize.pixels as [number, number]);
+  readonly marks = new WorldMarks(token);
   private readonly shell: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly color = { text: token("--hud-text"), warn: token("--hud-warn"), accent: token("--accent"), back: token("--hud-text-edge") };
   private readonly fonts = { text: token("--font-text"), display: token("--font-display"), ammo: token("--font-ammo") };
@@ -85,6 +88,9 @@ export class HudPanels {
   /** A new goal shows in the view for some seconds. Later, only the hand has it. */
   private goal = "";
   private goalSeconds = 0;
+  /** The line of a match of a room shows in the view after each change, for example "2 lives left". */
+  private versus = "";
+  private versusSeconds = 0;
   /** The first other tool shows its button in the view, once. */
   private toolSeconds = 0;
   private toolTold = false;
@@ -122,11 +128,12 @@ void main() {
     );
     this.shell.renderOrder = 999;
     this.shell.frustumCulled = false;
-    this.root.add(this.shell, this.hand.mesh, this.view.mesh);
+    this.root.add(this.shell, this.hand.mesh, this.view.mesh, this.marks.root);
   }
 
   /** `tip`: how the room lies while the player is down. The messages lie with it, so the player can read them. `palm`: the left hand in the world. Undefined: the panel waits at the lower left of the view. */
-  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, black: number, alone: boolean, tip?: Quaternion): void {
+  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, black: number, alone: boolean, marks: readonly WorldMark[], tip?: Quaternion): void {
+    this.marks.update(alone ? [] : marks, camera);
     this.drawHand(shown, seconds);
     this.hand.mesh.visible = !alone && !tip;
     this.drawView(shown, seconds, alone);
@@ -181,6 +188,8 @@ void main() {
       this.goal = shown.goal;
     }
     this.goalSeconds = Math.max(0, this.goalSeconds - seconds);
+    if (shown.versus !== this.versus) [this.versus, this.versusSeconds] = [shown.versus, data.goalSeconds];
+    this.versusSeconds = Math.max(0, this.versusSeconds - seconds);
     if (shown.nextTool && !this.toolTold) [this.toolTold, this.toolSeconds] = [true, data.goalSeconds];
     this.toolSeconds = Math.max(0, this.toolSeconds - seconds);
     const special = shown.special && shown.special.charge >= 1 ? shown.special.text : undefined;
@@ -190,6 +199,7 @@ void main() {
     const names = data.names as Readonly<Record<string, string>>;
     const rows: { text: string; key?: string; color: string; part?: number }[] = [];
     if ((this.goalSeconds > 0 || shown.won) && this.goal) rows.push({ text: this.goal, color: this.color.accent });
+    if (this.versusSeconds > 0 && this.versus) rows.push({ text: this.versus, color: this.color.accent });
     if (this.toolSeconds > 0 && shown.nextTool) rows.push({ text: data.takeTool.replace("{tool}", shown.nextTool), key: names.tool!, color: this.color.text });
     if (this.specialSeconds > 0 && special) rows.push({ text: special, key: names.special!, color: this.color.text });
     if (shown.speech) rows.push({ text: shown.speech, color: this.color.text });
@@ -240,7 +250,7 @@ void main() {
       this.mapCount += 1;
     }
     const map = shown.map;
-    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.kits, shown.timer, shown.special?.text, Math.round((shown.special?.charge ?? 0) * 50)]), () => {
+    this.hand.show(JSON.stringify([map ? this.mapCount : 0, shown.goal, shown.health, shown.tool, shown.nextTool, shown.ammo, shown.supplies, shown.kits, shown.timer, shown.versus, shown.roster.map(({ face, ...one }) => [face.src, face.complete, one]), shown.special?.text, Math.round((shown.special?.charge ?? 0) * 50)]), () => {
       const { pen, width, height } = this.hand;
       const pad = 20;
       this.plate(pen, 0, 0, width, height);
@@ -264,7 +274,15 @@ void main() {
       line(shown.tool, 34, this.fonts.display, this.color.text);
       if (shown.nextTool) line(`[${data.names.tool}] ${shown.nextTool}`, 24, this.fonts.text, this.color.accent);
       if (shown.ammo) line(shown.ammo.text, 64, this.fonts.ammo, shown.ammo.low ? this.color.warn : this.color.text);
-      if (shown.timer) line(shown.timer, 34, this.fonts.ammo, this.color.text);
+      const people = shown.roster.length > 0;
+      // In a match of a room, the clock stands beside the ammo: the faces need its row.
+      if (shown.timer && people) {
+        pen.font = `600 34px ${this.fonts.ammo}`;
+        pen.fillStyle = this.color.text;
+        pen.textAlign = "right";
+        pen.fillText(shown.timer, left + room, y - 50);
+        pen.textAlign = "left";
+      } else if (shown.timer) line(shown.timer, 34, this.fonts.ammo, this.color.text);
       if (shown.special) {
         const { text, charge } = shown.special;
         const ready = charge >= 1;
@@ -279,13 +297,37 @@ void main() {
         }
       }
       y += 6;
-      if (shown.goal) line(shown.goal, 25, this.fonts.text, this.color.accent, Math.max(1, Math.floor((height - y - pad * 2.2 - (shown.kits ? 46 : 0)) / 29)));
+      if (shown.versus) line(shown.versus, 25, this.fonts.text, this.color.accent);
+      if (shown.goal) line(shown.goal, 25, this.fonts.text, this.color.accent, Math.max(1, Math.floor((height - y - pad * 2.2 - (shown.kits ? 46 : 0) - (people ? 46 : 0)) / 29)));
       const [barTop, bar] = [height - pad - 16, 16];
+      if (people) this.drawRoster(pen, left, barTop - (shown.kits ? 92 : 46), room, shown.roster);
       if (shown.kits) this.drawKits(pen, left, barTop - 46, shown.kits);
       pen.fillStyle = "rgb(255 255 255 / 18%)";
       pen.fillRect(left, barTop, room, bar);
       pen.fillStyle = shown.health <= 0.4 ? this.color.warn : this.color.accent;
       pen.fillRect(left, barTop, room * shown.health, bar);
+    });
+  }
+
+  /** The face of each player with the score. A player who is down is pale. The own one has a frame. */
+  private drawRoster(pen: CanvasRenderingContext2D, x: number, y: number, room: number, roster: HudShown["roster"]): void {
+    const size = 38;
+    const step = Math.min(118, room / roster.length);
+    roster.forEach(({ face, color, score, alive, own }, index) => {
+      const left = x + index * step;
+      pen.globalAlpha = alive ? 1 : 0.35;
+      pen.fillStyle = color || "rgb(255 255 255 / 18%)";
+      pen.fillRect(left, y, size, size);
+      if (face.complete && face.naturalWidth > 0) pen.drawImage(face, left, y, size, size);
+      pen.globalAlpha = 1;
+      if (own) {
+        pen.lineWidth = 4;
+        pen.strokeStyle = this.color.accent;
+        pen.strokeRect(left, y, size, size);
+      }
+      pen.font = `600 28px ${this.fonts.ammo}`;
+      pen.fillStyle = own ? this.color.accent : this.color.text;
+      pen.fillText(score, left + size + 5, y + 6, step - size - 9);
     });
   }
 
@@ -320,6 +362,7 @@ void main() {
 
   dispose(): void {
     this.root.removeFromParent();
+    this.marks.dispose();
     this.hand.dispose();
     this.view.dispose();
     this.shell.geometry.dispose();

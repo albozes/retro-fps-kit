@@ -65,6 +65,10 @@ export interface HudShown {
   /** The name of the item that the heal button uses now. Empty: nothing to use, or no wound. */
   readonly remedy: string;
   readonly timer: string;
+  /** Multiplayer: the line under the clock. */
+  readonly versus: string;
+  /** Multiplayer: the players with their scores, as in the corner of the page. */
+  readonly roster: readonly { readonly face: HTMLImageElement; readonly color: string; readonly score: string; readonly alive: boolean; readonly own: boolean }[];
   readonly goal: string;
   /** The goal line tells the win. */
   readonly won: boolean;
@@ -238,6 +242,13 @@ export class Hud {
       kits: carried.length === 0 ? undefined : { count: carried.reduce((sum, [id]) => sum + (player.supplies?.[id] ?? 0), 0), most: carried.reduce((sum, [, { carry }]) => sum + carry!, 0) },
       remedy: remedy === undefined ? "" : (restoreLook(remedy).name ?? remedy),
       timer: this.timer.hidden ? "" : text("timer"),
+      versus: this.versusLine.hidden ? "" : (this.versusLine.textContent ?? ""),
+      roster: this.rosterPanel.hidden
+        ? []
+        : [...this.rosterPanel.querySelectorAll<HTMLElement>(".token")].map((token) => {
+            const face = token.querySelector("img")!;
+            return { face, color: face.style.backgroundColor, score: token.querySelector(".token-score")?.textContent ?? "", alive: token.dataset.alive === "true", own: token.dataset.own === "true" };
+          }),
       goal: this.objective.hidden ? "" : text("objective"),
       won: this.goal?.won === true,
       notice: text("notice"),

@@ -14,6 +14,7 @@ import type { GameView } from "../view/gameView.ts";
 import type { HudShown } from "../ui/hud.ts";
 import look from "@game/data/view/look.json" with { type: "json" };
 import { HudPanels } from "./hudPanels.ts";
+import type { WorldMark } from "./worldMarks.ts";
 import { EmptyHand } from "./emptyHand.ts";
 import { MenuPanel } from "./menuPanel.ts";
 import { Rig, anglesOf } from "./rig.ts";
@@ -38,6 +39,8 @@ export interface HeadsetHandlers {
   readonly onMenu: () => void;
   /** The hand points at another button. */
   readonly onHover: () => void;
+  /** The hand presses a text field. */
+  readonly onField: (field: HTMLInputElement) => void;
 }
 
 type Side = "left" | "right";
@@ -110,7 +113,7 @@ export class Headset {
     this.session = session;
     this.space = space;
     this.handlers = handlers;
-    this.menuPanel = new MenuPanel(handlers.onHover);
+    this.menuPanel = new MenuPanel(handlers.onHover, handlers.onField);
     this.room.matrixAutoUpdate = false;
     this.room.add(this.eyes);
     this.dot.visible = false;
@@ -333,14 +336,14 @@ export class Headset {
   private shaken = 0;
 
   /** The HUD and the left hand. `shown` is undefined while the game does not play. */
-  show(shown: HudShown | undefined, character: string, seconds: number): void {
+  show(shown: HudShown | undefined, character: string, seconds: number, marks: readonly WorldMark[]): void {
     this.panels.root.visible = shown !== undefined;
     this.hit = shown?.hit === true;
     const palm = this.left?.position.clone().applyMatrix4(this.rig.matrix);
     this.showHand("left", character, shown !== undefined && !this.alone && !this.lies);
     // The weapon brings its own right hand.
     this.showHand("right", character, shown !== undefined && !this.alone && shown.health > 0 && !this.view.weapon.root.visible);
-    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, Math.max(this.dark, this.cover), this.alone, this.rig.tip);
+    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, Math.max(this.dark, this.cover), this.alone, marks, this.rig.tip);
   }
 
   private showHand(side: Side, character: string, visible: boolean): void {
@@ -401,7 +404,7 @@ export class Headset {
   /** The state for the tests. */
   probe(): object {
     const at = new Vector3();
-    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), menu: this.menuPanel.probe, leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, marks: this.panels.marks.names, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), menu: this.menuPanel.probe, leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
   }
 
   /** The buttons that are down now, as "left 1". */
