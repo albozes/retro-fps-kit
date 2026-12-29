@@ -51,7 +51,7 @@ npm run dev
 
 - **Rules:** movement, weapons, tools, doors, machines, goals, enemies, checkpoints, difficulty, co-op and versus. All values are data.
 - **View:** rendering, light, sky, water, sound, menus, touch and controller.
-- **VR (early version):** a game can run in a VR headset, in its browser. See [VR](#vr).
+- **VR (early version):** a game can run in a VR headset, in its browser, alone or with friends. See [VR](#vr).
 - **Tools:** your agent designs the levels, checks the game for faults, and builds characters, weapons and rooms in Blender.
 - **Skills:** the instructions that your agent reads. They start in [skills/README.md](skills/README.md).
 - **A plain grey person** with a skeleton and moves (CC0).
@@ -63,9 +63,9 @@ Each game can also run in VR, in the browser of the headset. No store and no app
 
 VR sleeps until you want it. Tell your agent: "Switch on VR." Then open your game in the browser of the headset and press "Play in VR". The page needs `https`, as each normal web host has it.
 
-Multiplayer works too: friends in a headset, on a computer and on a phone play in the same room.
+Multiplayer works in VR too: friends in a headset, on a computer and on a phone play in the same room. Open a room and tell your friends the code. You type names and codes on a keyboard in front of you.
 
-This is an early version, and only tested on a Meta Quest 3.
+This is an early version, and only tested on a Meta Quest 3. Multiplayer in VR is new: so far, it is only tested in a simulator.
 
 ## Update a game
 
