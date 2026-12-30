@@ -121,6 +121,8 @@ export interface PlayerState {
   blockedBy?: string;
   /** The weapon points at the floor. It does not shoot, reload or swing. A rule module decides it. */
   lowered?: boolean;
+  /** The player moves this many times faster (a bonus or a burden of a rule module). Undefined: 1. */
+  speed?: number;
   /** Players against players: the people of the level (`npcs.ts`) are not there. */
   versus?: boolean;
 }
@@ -189,7 +191,7 @@ export function splashing(player: PlayerState, level: Level): boolean {
  * walk. A walk and a crouch are silent.
  */
 export function stamping(player: PlayerState, level: Level): boolean {
-  const walk = getCharacter(player.character).moveSpeed;
+  const walk = getCharacter(player.character).moveSpeed * (player.speed ?? 1);
   return (
     player.alive &&
     player.onGround &&
@@ -262,7 +264,7 @@ export function stepPlayer(player: PlayerState, input: PlayerInput, level: Level
   stepCrouch(player, input, level);
   // A diagonal move is not faster than a straight move.
   const length = Math.max(1, Math.hypot(input.moveRight, input.moveForward));
-  const speed = (getCharacter(player.character).moveSpeed * speedFactor(player, input, level)) / length;
+  const speed = (getCharacter(player.character).moveSpeed * (player.speed ?? 1) * speedFactor(player, input, level)) / length;
   const sin = Math.sin(player.yaw);
   const cos = Math.cos(player.yaw);
   const targetX = (input.moveRight * cos - input.moveForward * sin) * speed;
