@@ -260,6 +260,8 @@ export interface GuideNote {
   /** The player goes to another place first, so the cross of the goal hides. */
   readonly hideGoal?: boolean;
   readonly compass?: CompassPlace;
+  /** This text stands under the mini-map, in place of the number of guards. */
+  readonly count?: string;
   /** More fields for `GuardFinder.state`, for the tests. */
   readonly state?: object;
 }

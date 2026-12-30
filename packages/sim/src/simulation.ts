@@ -1166,11 +1166,17 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     return goalDistances;
   }
 
+  const cleanupWaits = () => runs.some((run) => run.pausesCleanup?.() === true);
+
   /** Starts the clean-up phase, and sends the missed guards to the players (`CleanupRules`). */
   function cleanUp(rules: CleanupRules): void {
     const guards = [...seats.values()].filter((seat) => seat.bot);
     const humans = [...seats.values()].filter((seat) => !seat.bot && seat.state.alive).map((seat) => seat.state);
     if (guards.length === 0) return;
+    if (cleanupWaits()) {
+      actionTick = tick;
+      return;
+    }
     const goal = distancesToTarget();
     for (const human of humans) {
       const node = nearNode(world.nav, human);
@@ -1419,7 +1425,7 @@ export function createSimulation(base: Level, options: SimulationOptions = {}): 
     botMode: (id) => seats.get(id)?.bot?.mode,
     act: (id) => firstOf(runs, (run) => run.act?.(id)),
     won: () => won,
-    cleanup: () => (cleanup ? { hunting: sent.length } : undefined),
+    cleanup: () => (cleanup && !cleanupWaits() ? { hunting: sent.length } : undefined),
     resetMission() {
       won = false;
       cleanup = false;

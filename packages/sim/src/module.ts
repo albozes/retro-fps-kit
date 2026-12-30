@@ -148,6 +148,8 @@ export interface ModuleRun {
   items?(): readonly Omit<WorldItem, "id">[];
   /** The moving thing under a body. */
   carrier?(body: { readonly x: number; readonly y: number; readonly z: number }): Carrier | undefined;
+  /** True: the clean-up phase waits (`CleanupRules`): no guard starts to hunt, and no guard has a mark. */
+  pausesCleanup?(): boolean;
   /** False: this calm place is no checkpoint. */
   safe?(state: PlayerState): boolean;
   /** Where a player without a checkpoint comes back. Undefined: at a spawn point. */

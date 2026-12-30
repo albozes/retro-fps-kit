@@ -101,8 +101,6 @@ export class GuardFinder {
     const { level, own, yaw, cleanup } = view;
     const message = this.cleanupMessage(cleanup, living.length);
     if (message) this.hud.message(message, mission.guards.seconds);
-    const text = guardCount(living.length);
-    if (this.count.textContent !== text) this.count.textContent = text;
     this.count.dataset.cleanup = String(cleanup !== undefined && living.length > 0);
 
     const onMap = cleanup ? living : living.filter((guard) => this.alerts.has(guard.id));
@@ -111,6 +109,8 @@ export class GuardFinder {
     const objects = view.objects ?? [];
     const next = level.goals ? goalPlace(level, nextGoal(level, objects, living.length, [own]), objects) : zone && { x: (zone.min[0] + zone.max[0]) / 2, y: zone.min[1], z: (zone.min[2] + zone.max[2]) / 2 };
     const guides = this.guides.map((guide) => guide({ level, own, yaw, objects: view.objects, guardsLeft: living.length, onMap: (point) => !mapPlace(own, yaw, point, feedback.miniMap.radiusMeters).outside, seconds }));
+    const text = guides.find(({ count }) => count !== undefined)?.count ?? guardCount(living.length);
+    if (this.count.textContent !== text) this.count.textContent = text;
     // The cross is the place of the goal. A module can send the player to another place first.
     const goal = guides.some(({ hideGoal }) => hideGoal) ? undefined : next;
     this.map.draw(level, own, yaw, goal, onMap, view.friends, guides.flatMap(({ signs }) => signs ?? []));
