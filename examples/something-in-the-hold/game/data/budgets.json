@@ -11,7 +11,8 @@
     "terrain": { "triangles": null, "texture": 512 },
     "terrain_props": { "triangles": 1000, "texture": 512 },
     "vehicles": { "triangles": 30000, "texture": 1024 },
-    "animals": { "triangles": 5000, "texture": 1024 }
+    "animals": { "triangles": 5000, "texture": 1024 },
+    "figures": { "triangles": 24000, "texture": 1024 }
   },
   "largerTextures": {},
   "level": {

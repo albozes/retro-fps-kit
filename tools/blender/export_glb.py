@@ -35,7 +35,7 @@ BUDGETS = os.path.join(GAME, "data", "budgets.json")
 RIG = os.path.join(GAME, "data", "view", "rig.json")
 OUT_ROOT = os.path.join(GAME, "assets", "models")
 
-TYPES = ("characters", "weapons", "props", "plants", "levels", "level_parts", "terrain", "terrain_props", "vehicles", "animals", "objects")
+TYPES = ("characters", "weapons", "props", "plants", "levels", "level_parts", "terrain", "terrain_props", "vehicles", "animals", "objects", "figures")
 # An animal: its own rig and clips, not the human rig. `animals` in rig.json gives, for each animal, the data file
 # of data/view/ whose `clips` list its clips.
 ANIMATED_TYPES = ("characters", "animals")
@@ -48,8 +48,11 @@ TILED_TYPES = ("vehicles", "objects")
 # The splat weights `_SPLAT0`, `_SPLAT1` are custom vertex attributes (ATTRIBUTE_TYPES).
 ATTRIBUTE_TYPES = ("terrain",)
 OUT_FOLDER = {"terrain_props": os.path.join("terrain", "props")}
-# terrain_props: one file holds a set of assets (one mesh each) that share a texture.
-PER_MESH_BUDGET = ("terrain_props",)
+# Posed bodies without a rig (ghosts, statues). Their shape keys go into the file as blend shapes, so the game can
+# move them. Apply all modifiers first: Blender writes no shape keys when the export applies modifiers.
+SHAPE_TYPES = ("figures",)
+# One file holds a set of assets (one mesh each) that share a texture.
+PER_MESH_BUDGET = ("terrain_props", "figures")
 # Largest side in m (default 500). A terrain chunk set covers the land around a whole stage.
 MAX_SIZE = {"terrain": 4000}
 # A level part is the art of one area, without collision. It stands in level coordinates, as a level does.
@@ -199,6 +202,10 @@ def check(asset_type, name):
     what = "location, rotation and scale" if with_loc else "rotation and scale"
     res.append((3, not bad, f"transforms applied ({what}): " + (", ".join(bad) or "all")))
 
+    if asset_type in SHAPE_TYPES:
+        bad = [o.name for o in meshes if o.modifiers]
+        res.append((3, not bad, "no modifiers left (they would not reach the file): " + (", ".join(bad) or "OK")))
+
     # 4. Names
     bad = [o.name for o in objs if not NAME_OK.match(o.name)]
     data_bad = [o.data.name for o in meshes if not NAME_OK.match(o.data.name)]
@@ -317,7 +324,9 @@ def export(asset_type, name):
         export_format="GLB",
         use_selection=True,
         export_extras=True,            # custom properties -> glTF extras
-        export_apply=True,             # apply modifiers
+        export_apply=(asset_type not in SHAPE_TYPES),  # apply modifiers
+        export_morph=(asset_type in SHAPE_TYPES),      # shape keys -> blend shapes
+        export_morph_normal=False,                     # they double the file. A game can compute them for soft cloth
         export_yup=True,
         export_texcoords=True,
         export_normals=True,

@@ -34,7 +34,7 @@ description: Make the art of the game - textures, props, weapon and tool models,
 | Finished model | `game/assets/models/<type>/<name>.glb`. Only the export writes here |
 | Picture that the data names (sky, skin) | `game/assets/textures/...` |
 
-`<type>`: `characters`, `weapons`, `props`, `plants`, `level_parts`, `levels`, `vehicles`, `animals`.
+`<type>`: `characters`, `weapons`, `props`, `plants`, `level_parts`, `levels`, `vehicles`, `animals`, `figures` (posed bodies without a rig, for example ghosts or statues: their shape keys go into the file as blend shapes).
 
 ## Blender
 
