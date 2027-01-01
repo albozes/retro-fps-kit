@@ -35,6 +35,11 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
+- `npm run look -- --built` takes the picture from the built game. A fault of the packed textures and models shows only there.
+- `npm run look -- --seen` shows the player as another player sees them: front, side and back, on a real game server. It needs `npm run cert` once.
+- `npm run look -- --press KeyW:400 --press KeyE`: the player presses keys before the picture.
+- The debug flags of a rule module (`GameModule.flags`) work in a room too: the address of the host counts.
+- Recipes for special features: `skills/make-game/recipes/`.
 - A rule module can give points to a player: `match.emit({ type: "points", player, points })`. Only a team mission (goal `mission` in `data/versus.json`) counts them. The score and the room total have them. The award field `bonus` in `awards` of `data/view/multiplayer.json` is their sum.
 - `holdsGoal(own)` of a `PlayPart`: the line "All clear" of a team mission waits while it gives `true`.
 - A player who falls into deep water sees it: a splash, the line of the water, bubbles, the lamps of the level from below, and the dark before the respawn. Each body that falls in makes a splash with the sound `steps.water`. Values: `under` and `splash` in `data/view/sea.json`. In a headset, only the color and the dark show.

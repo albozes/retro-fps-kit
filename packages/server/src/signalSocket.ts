@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import type { Server } from "node:https";
+import type { Server as WebServer } from "node:http";
+import type { Server as SafeServer } from "node:https";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
 import { CLOSE, Door, MAX_MESSAGE, newCode, readCode } from "../../signal/src/door.ts";
@@ -7,7 +8,7 @@ import type { DoorRole } from "../../signal/src/door.ts";
 import settings from "./data.json" with { type: "json" };
 
 /** The room codes on the local network: the same service as the Cloudflare Worker, for games without the internet. */
-export function attachSignal(server: Server, site?: () => string | undefined): () => void {
+export function attachSignal(server: WebServer | SafeServer, site?: () => string | undefined): () => void {
   const rooms = new Map<string, Map<WebSocket, DoorRole>>();
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE });
   server.on("upgrade", (request, socket, head) => {

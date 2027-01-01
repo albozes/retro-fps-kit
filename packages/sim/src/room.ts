@@ -4,7 +4,7 @@ import { hasCharacter, hasWeapon } from "./catalog.ts";
 import tuning from "@game/data/world.json" with { type: "json" };
 import { getLevel } from "./level.ts";
 import { createMatchHost } from "./matchHost.ts";
-import type { MatchHost } from "./matchHost.ts";
+import type { MatchFlags, MatchHost } from "./matchHost.ts";
 import { PROTOCOL_VERSION, parseClientMessage } from "./protocol.ts";
 import type { ClientMessage, RefuseReason, ServerMessage, Transport } from "./protocol.ts";
 import { DEFAULT_CHARACTER, getCharacter } from "./catalog.ts";
@@ -60,8 +60,8 @@ export interface Room {
   memberCount(): number;
 }
 
-/** `teamMode`: the mode of `modes.json` for a team mission. Tests give another one. */
-export function createRoom(teamMode = "coop"): Room {
+/** `teamMode`: the mode of `modes.json` for a team mission. Tests give another one. `flags`: the debug launch flags of the host. */
+export function createRoom(teamMode = "coop", flags: MatchFlags = {}): Room {
   /** In the order of their arrival. The first one leads. */
   const members: Member[] = [];
   let setup = versusDefaults;
@@ -174,7 +174,7 @@ export function createRoom(teamMode = "coop"): Room {
           return tell();
         }
         endMatch();
-        match = createMatchHost(getLevel(setup.level), isTeamMode(setup.mode) ? teamMode : "versus", setup.difficulty, { versus: setup });
+        match = createMatchHost(getLevel(setup.level), isTeamMode(setup.mode) ? teamMode : "versus", setup.difficulty, { ...flags, versus: setup });
         tell();
         for (const member of members) enterMatch(member);
         // The members have their ids in the match now.

@@ -161,6 +161,7 @@ function start(): void {
   const onServer = netParam === "server" && !PUBLIC_BUILD;
   // `camera=x,y,z,yaw,pitch` (meters, degrees) holds the view at one place: review screenshots of levels.
   let reviewCamera: ReviewCamera | undefined;
+  let bareView = false;
   try {
     reviewCamera = parseReviewCamera(params.get("camera"));
   } catch (error) {
@@ -535,7 +536,7 @@ function start(): void {
         if (document.pointerLockElement) document.exitPointerLock();
       },
     };
-    link = code === undefined ? hostRoom(connection, modeParam, addressHidden) : joinRoom(code, connection, addressHidden);
+    link = code === undefined ? hostRoom(connection, modeParam, addressHidden, flags) : joinRoom(code, connection, addressHidden);
   }
 
   /** A match of the room starts for this player. */
@@ -1371,7 +1372,10 @@ function start(): void {
     } else if (moment) {
       view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
       view.camera.rotation.z = moment.roll;
-    } else if (reviewCamera) view.placeCamera(reviewCamera.eye, reviewCamera.yaw, reviewCamera.pitch, 0, true);
+    } else if (reviewCamera) {
+      view.placeCamera(reviewCamera.eye, reviewCamera.yaw, reviewCamera.pitch, 0, true);
+      if (bareView) view.weapon.root.visible = false;
+    }
     else {
       view.placeCamera(new Vector3(...eye), look.yaw, look.pitch, kick, current.alive);
       // A strike moves the head. The aim stays.
@@ -1591,8 +1595,11 @@ function start(): void {
       // A photo of the 3D view without the weapon and the HUD, as a WebP data URL (the photos of the loading screen).
       gamePhoto: (aspect: number) => view.photo(aspect).toDataURL("image/webp", 0.82),
       // Moves the review camera (`camera=`) without a new page load.
-      gameReviewCamera: (place: string) => {
+      // `bare`: no HUD and no own hand, for a picture of another player.
+      gameReviewCamera: (place: string, bare = false) => {
         reviewCamera = parseReviewCamera(place);
+        bareView = bare;
+        if (bare) byId("hud").style.visibility = "hidden";
         // In a headset, the head turns the view. The camera gives the direction of the room.
         if (headset && reviewCamera) look = { yaw: reviewCamera.yaw, pitch: 0 };
       },

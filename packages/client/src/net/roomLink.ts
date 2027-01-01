@@ -1,12 +1,12 @@
 // The ways into a room: `hostRoom` runs it in this browser, `joinRoom` goes to the browser of the host.
-import type { ClientMessage, ServerMessage, Transport } from "@kit/sim";
+import type { ClientMessage, MatchFlags, ServerMessage, Transport } from "@kit/sim";
 import type { ToGuest, ToHost } from "../../../signal/src/door.ts";
 import network from "@game/data/view/network.json" with { type: "json" };
 import { openPeer } from "./peer.ts";
 import type { Peer } from "./peer.ts";
 import { relayPass } from "./relay.ts";
 import type { RelayPass } from "./relay.ts";
-import type { RoomReply, RoomRequest } from "./roomWorker.ts";
+import type { RoomReply, RoomRequest, RoomStart } from "./roomWorker.ts";
 import { openSignal } from "./signal.ts";
 import type { RoomEnd, SignalSocket } from "./signal.ts";
 
@@ -30,10 +30,11 @@ const RETRY_MILLISECONDS = 4000;
 /**
  * `teamMode`: the sim mode of a team mission, only for tests. `hidden`: the menu said that the address stays hidden, so
  * each connection goes through the relay or does not start. Without `hidden`, the relay still comes first: a player can
- * click before the menu knows the relay, and a direct side often cannot reach a side behind the relay.
+ * click before the menu knows the relay, and a direct side often cannot reach a side behind the relay. `flags`: the
+ * debug launch flags of the rules, as in a match without a room.
  */
-export function hostRoom(listener: LinkListener, teamMode = "", hidden = false): RoomLink {
-  const worker = new Worker(new URL("./roomWorker.ts", import.meta.url), { type: "module", name: teamMode });
+export function hostRoom(listener: LinkListener, teamMode?: string, hidden = false, flags: MatchFlags = {}): RoomLink {
+  const worker = new Worker(new URL("./roomWorker.ts", import.meta.url), { type: "module", name: JSON.stringify({ teamMode, flags } satisfies RoomStart) });
   const post = (request: RoomRequest) => worker.postMessage(request);
   const guests = new Map<string, Peer>();
   const listeners: ((message: ServerMessage) => void)[] = [];

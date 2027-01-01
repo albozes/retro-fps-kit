@@ -96,4 +96,15 @@ To look at such a state: read an own option of the address in the module, then `
    One more enemy during the match: `match.add({ name, position, yaw, character })`. It gives the id. Call `match.seats.get(id)!.bot!.alarm(...)` when it must know the player at once. Show its place a moment before (an own event), or it looks like a fault.
 3. Tell the client about a moment with `match.emit` and `ModuleEvents`, for example to play a sound.
 4. A thing that moves with people on it, like a lift or a train, needs `Carrier` in the rule and `Prediction` in `game/client/predict.ts`. This is the hardest kind of module. Make everything else first.
-5. Test with two players before you call it done: `npm run host`, and open the address on two devices.
+5. Test with two players before you call it done. First without devices: `npm run look -- --seen --level <id> --flag <name>=<value> --press KeyE`. Then `npm run host`, and open the address on two devices.
+6. Give the module a debug flag (`flags` and `options` of `GameModule`) that starts a match right before the new thing, with all that it needs. The flag of the host also works in a room. Without it, each test begins with a long walk.
+7. A thing that a player must be able to win needs a test that plays it: a small loop in the sim that aims, walks and ends the rule. It finds an enemy in a wall or a goal that never ends.
+
+## Recipes
+
+Finished special features, with what failed. The code is not in the kit, because few games need it.
+
+| Recipe | Read it for |
+|---|---|
+| `recipes/changed-enemies.md` | Enemies that panic, hide, or become something else. A tool that holds and drains. Points for it with more players |
+| `recipes/worn-gear.md` | A thing in the hands or on the back of another player, straps, a cable that hangs between them |

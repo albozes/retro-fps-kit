@@ -1,4 +1,5 @@
-import type { Server } from "node:https";
+import type { Server as WebServer } from "node:http";
+import type { Server as SafeServer } from "node:https";
 import { DEFAULT_DIFFICULTY, DEFAULT_LEVEL, DEFAULT_MODE, createMatchHost, getLevel, hasDifficulty, hasLevel, hasMode, launchFlags } from "@kit/sim";
 import type { MatchFlags, MatchHost, ServerMessage, Transport } from "@kit/sim";
 import { WebSocketServer } from "ws";
@@ -36,7 +37,7 @@ function toTransport(socket: WebSocket): Transport<ServerMessage, unknown> {
  * (`/ws?level=<id>&mode=<id>&difficulty=<id>`). Without them, the default level, the free mode (no enemies) and the
  * default difficulty. `site`: the address of the game for other devices.
  */
-export function attachGame(server: Server, site?: () => string | undefined): () => void {
+export function attachGame(server: WebServer | SafeServer, site?: () => string | undefined): () => void {
   const hosts = new Map<string, MatchHost>();
   const hostFor = (level: string, mode: string, difficulty = DEFAULT_DIFFICULTY, flags: MatchFlags = {}) => {
     const key = `${level} ${mode} ${difficulty} ${JSON.stringify(flags)}`;

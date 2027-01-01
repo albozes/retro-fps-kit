@@ -1,8 +1,13 @@
 // The room runs here, in a Web Worker in the browser of the host. It is the authority for the match: the page of the
 // host and the browsers of the guests only send inputs. A worker keeps its pace when the tab of the host is hidden.
 import { createRoom } from "@kit/sim";
+import type { MatchFlags } from "@kit/sim";
 import { packText } from "./packText.ts";
 
+export interface RoomStart {
+  readonly teamMode?: string | undefined;
+  readonly flags: MatchFlags;
+}
 /** `who`: "host" for the own page, or the id of a guest. */
 export type RoomRequest = { readonly kind: "enter" | "leave"; readonly who: string } | { readonly kind: "message"; readonly who: string; readonly data: unknown };
 /** `message` goes to the page of the host. `wire` is ready for the connection to a guest. */
@@ -10,8 +15,9 @@ export type RoomReply = { readonly kind: "message"; readonly who: string; readon
 
 const LOOP_MILLISECONDS = 4;
 const post = (reply: RoomReply) => self.postMessage(reply);
-/** The name of the worker is the mode of a team mission: a debug launch flag of the host (`mode=coop-ending-test`). */
-const room = createRoom(self.name || undefined);
+/** The name of the worker has the debug launch flags of the host: the mode of a team mission (`mode=`) and the flags of the rules. */
+const { teamMode, flags } = JSON.parse(self.name) as RoomStart;
+const room = createRoom(teamMode, flags);
 const people = new Map<string, { deliver(message: unknown): void; leave(): void }>();
 
 function guard(task: () => void): void {

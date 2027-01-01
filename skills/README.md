@@ -27,7 +27,7 @@ You are the agent. A person directs you. They do not program and do not read cod
 |---|---|
 | `npm run dev` | Starts the game and opens it. It prints the address. Each game has its own port, so several games can run at the same time. It shows each change at once. The person starts it. |
 | `npm run check` | Checks the data, the types and the build. Run it after each change. It names each fault with its file. |
-| `npm run look -- --title` | Takes a picture of the game, without a window. It also prints the errors of the page. The options are at the top of `kit/tools/look.ts`. |
+| `npm run look -- --title` | Takes a picture of the game, without a window. It also prints the errors of the page. The options are at the top of `kit/tools/look.ts`. Two are easy to forget: `--built` shows the game as it ships, `--seen` shows the player as another player sees them. |
 | `npm run host` | Opens the game to the devices in the same home network, for multiplayer. First: `npm run cert`. |
 | `npm run build` | Builds the game for the web. The folder `release/` is the whole game. |
 
@@ -57,7 +57,7 @@ A finished game to learn from is in the repo of the kit: https://github.com/albo
 3. Work in small steps. After each step, the person can try something. Say how: the address and what to do there.
 4. Grey first. Make it fun with plain boxes. Then make the art.
 5. Ask before you spend money or credits. Give the number.
-6. Run `npm run check` and take a picture before you say that something is done. Say what you did not check.
+6. Run `npm run check` and take a picture before you say that something is done. After a new model, texture or effect, take one picture with `--built` too: the build packs the files, so a fault can show only there. Say what you did not check.
 7. Save the work with git after each step that works. Publish only after a yes.
 
 ## Originality

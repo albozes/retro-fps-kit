@@ -17,7 +17,7 @@ Only the current state, next steps first. When a step is done, delete it here.
 1. **The example game** is finished and lies in `examples/something-in-the-hold/`, without its sound effects (license). The original has its own repo. Its script `tools/to_kit.py` writes the copy here. Do not edit the copy.
    - A fault or a gap of the kit is repaired here first, then the game gets the update.
    - A new project does not get the example: it keeps the one grey room.
-2. **Recipes:** how a special feature was built, what failed, how to check it. First: the train, the animal companion, the films, the newspaper. Their code stays in the first game.
+2. **Recipes** (`skills/make-game/recipes/`): how a special feature was built, what failed, how to check it. Done: changed enemies, worn gear. Next: the train, the animal companion, the films, the newspaper. Their code stays in the first game.
 3. **New project:** bring tests into a project.
 4. **Hosting skill:** a game goes online with the Cloudflare account of its maker. It names the costs before each step and asks before it publishes. Done when the ship runs online.
 5. **Publish check:** the release stops when it finds art, music, names, addresses or keys of another game.
