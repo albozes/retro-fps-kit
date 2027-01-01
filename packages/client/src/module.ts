@@ -127,6 +127,12 @@ export interface CarriedThing {
   readonly object: Object3D;
   /** The place before the body and the grips of both hands, as `thirdPerson.holds` in look.json. It needs `socket` and `leftHand`. */
   readonly hold: HoldData;
+  /**
+   * A thing on the back, for example a backpack. The engine calls it once when the thing shows, and hangs the answer on the
+   * chest. `torso`: the points of the torso in the rest pose, in meters from the chest bone (x right, y up, -z forward). The thing has the same space.
+   * A mesh in it with `userData.soft`, for example a strap, bends with the body (`view/torsoPoints.ts`).
+   */
+  readonly back?: (torso: readonly Vector3[]) => Object3D;
 }
 
 export interface ItemLook {

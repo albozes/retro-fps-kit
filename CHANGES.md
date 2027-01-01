@@ -37,7 +37,7 @@ New:
 
 - A player who falls into deep water sees it: a splash, the line of the water, bubbles, the lamps of the level from below, and the dark before the respawn. Each body that falls in makes a splash with the sound `steps.water`. Values: `under` and `splash` in `data/view/sea.json`. In a headset, only the color and the dark show.
 - Repaired: in a headset, the picture came back from black with a red tint.
-- A client module can put a thing in both hands of another player, in place of the weapon: `carries(player)` of a `ViewPart` gives the object and its hold. `hands` does the same for the own player.
+- A client module can put a thing in both hands of another player, in place of the weapon: `carries(player)` of a `ViewPart` gives the object, its hold and, with `back`, a thing on the back. `hands` does the same for the own player.
 - VR for a headset with a browser (Quest). It sleeps: a game wakes it up with `"vr": true` in `data/game.json`. Read `skills/make-game/SKILL.md`, "VR". The protocol has a new number, so a game server and its players need the same kit.
 - In VR, the title, the menus and the end screen show on a panel in the room. They show the real page, with the styles, fonts and art of the game. Its parts stand as solid things before the sky: give the parts of your own screens a `--vr-depth`, and put `data-vr-button` beside your Play button. Own screens: look at each one with a headset, and read the marks `data-vr` in the same place of the skill. The mark `data-vr="show"` is gone.
 - Multiplayer works in VR: the lobby, the match, the results. Nothing to do. A game that kept its button "Multiplayer" out of VR can show it now.

@@ -47,6 +47,7 @@ import type { ClipName } from "./rig.ts";
 import { showLoad } from "./weaponModel.ts";
 import type { WeaponModels } from "./weaponModel.ts";
 import { gripNode } from "./socketFit.ts";
+import { torsoPoints, wear } from "./torsoPoints.ts";
 import type { CarriedThing } from "../module.ts";
 
 const X_AXIS = new Vector3(1, 0, 0);
@@ -156,6 +157,8 @@ export class CharacterView {
   character: string | undefined;
   /** A thing of a module in both hands, in place of the weapon (`ViewPart.carries`). */
   carries: ((player: RemotePlayer) => CarriedThing | undefined) | undefined;
+  /** Takes off the thing of a module on the back (`CarriedThing.back`). */
+  private undress: (() => void) | undefined;
   /** The costume color that this view shows (GameView). */
   costume = 0;
   private readonly mixer: AnimationMixer;
@@ -403,9 +406,12 @@ export class CharacterView {
   }
 
   /** Puts the thing of a module in the hands. Its hold gives both grips. */
-  private showThing({ object }: CarriedThing): void {
+  private showThing({ object, back }: CarriedThing): void {
     if (this.shown === object.uuid) return;
     this.shown = object.uuid;
+    this.undress?.();
+    const chest = this.holdRig.chest as Bone;
+    this.undress = back && wear(this.skinned, chest, back(torsoPoints(this.skinned, chest)));
     this.held.clear();
     this.placeholder = false;
     this.held.add(object);
@@ -419,6 +425,8 @@ export class CharacterView {
     const key = found?.key ?? weapon;
     if (key === this.shown) return;
     this.shown = key;
+    this.undress?.();
+    this.undress = undefined;
     this.held.clear();
     this.placeholder = found === null && !isTool(weapon) && !isEmptyHands(weapon);
     if (found === null) {
