@@ -105,6 +105,8 @@ export class WeaponView {
   private kick = 0;
   /** The weapon hangs in the hand of a headset (vr/headset.ts), not in front of the camera. Only the hand holds it there. */
   inHand = false;
+  /** In a headset, the left hand holds the front of the weapon (vr/twoHands.ts). */
+  leftHolds = false;
   /** The head of the player in a headset. */
   head: Object3D | undefined;
   /** The barrel is this far above the grip of the weapon, in meters. A tool has none. */
@@ -243,6 +245,12 @@ export class WeaponView {
     return this.thing !== undefined && this.root.visible;
   }
 
+  /** Where the left palm holds the weapon or the thing of a module, from the grip of the right hand. Undefined: it is for one hand, or nothing shows. */
+  get front(): Vector3 | undefined {
+    const { leftGrip, stance } = this.thing ?? { leftGrip: this.leftGrip, stance: this.stance };
+    return this.root.visible && stance.bothHands ? this.arms?.leftPalm(leftGrip, stance) : undefined;
+  }
+
   /** The muzzle as an object: -z points along the barrel. It moves with the weapon. */
   muzzleObject(): Object3D {
     return this.muzzlePoint;
@@ -269,6 +277,7 @@ export class WeaponView {
   update(player: PlayerState, seconds: number, working = false): number {
     this.show(player.weapon, player.character);
     this.showArms(player.character, player.costume ?? 0);
+    if (this.arms) this.arms.leftHolds = this.inHand && this.leftHolds;
     this.kick = Math.max(0, this.kick - seconds / feedback.weaponKickSeconds);
     // A real hand moves the weapon already.
     const speed = player.onGround && !this.inHand ? Math.hypot(player.vx, player.vz) : 0;

@@ -35,6 +35,9 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
+- In VR, a two-hand weapon can have two real hands: the player holds the left grip at its front, and it points along both hands. It works for each weapon with `"hands": 2` and for a thing of a module (`hands`) whose stance has both hands. A short press of the left grip still reloads. Nothing to do. Values: `twoHands` in `packages/client/src/data/vr.json`.
+- A rule module that aims must use `aimOrigin(state, level)` and `aimAngles(state)`, not `eyePosition` and `state.yaw`. In VR, `yaw` and `pitch` are the head, so such a tool aims where the player looks and not where the hand points.
+- Repaired: on Windows, `npm run kit` said that each file of `kit/` was edited.
 - The built game leaves out the notes in the data files (each name that starts with `_`). Do not read such an entry in code.
 - `npm run look -- --built` takes the picture from the built game. A fault of the packed textures and models shows only there.
 - `npm run look -- --seen` shows the player as another player sees them: front, side and back, on a real game server. It needs `npm run cert` once.

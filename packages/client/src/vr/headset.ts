@@ -19,6 +19,7 @@ import { EmptyHand } from "./emptyHand.ts";
 import { MenuPanel } from "./menuPanel.ts";
 import { Rig, anglesOf } from "./rig.ts";
 import type { Place } from "./rig.ts";
+import { TwoHands } from "./twoHands.ts";
 
 export interface HeadsetFrame {
   readonly actions: Actions;
@@ -75,6 +76,7 @@ export class Headset {
   private head: Place | undefined;
   private right: Place | undefined;
   private left: Place | undefined;
+  private readonly twoHands = new TwoHands(data.twoHands);
   private readonly hands: Partial<Record<Side, EmptyHand>> = {};
   private readonly panels = new HudPanels();
   private hit = false;
@@ -129,7 +131,7 @@ export class Headset {
     space.addEventListener("reset", () => this.recenter());
     session.addEventListener("visibilitychange", () => (session.visibilityState === "visible" ? handlers.onResume() : handlers.onPause()));
     session.addEventListener("end", () => {
-      view.weapon.inHand = false;
+      view.weapon.inHand = view.weapon.leftHolds = false;
       view.weapon.head = undefined;
       view.camera.add(view.weapon.root);
       this.palm.removeFromParent();
@@ -201,6 +203,9 @@ export class Headset {
     const plays = (action: ButtonAction) => holds(left, "left", action, this.swallowed) || holds(right, "right", action, this.swallowed);
     const held = Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, plays(action)])) as Record<ButtonAction, boolean>;
     held[MENU_HOLD] = this.askMenu(left, held[MENU_HOLD]);
+    this.right = frame && this.palmOf(frame, right);
+    this.left = frame && this.palmOf(frame, left);
+    this.holdFront(holds(left, "left", "hold", this.swallowed), held);
     const drop = this.rig.drop(head);
     this.ducks = drop > (this.ducks ? data.standMeters : data.duckMeters);
     if (held.crouch && !this.crouchHeld) this.crouchOn = !this.crouchOn;
@@ -209,17 +214,30 @@ export class Headset {
     this.runOn = (this.runOn || held.run) && (move.x !== 0 || move.y !== 0);
     if (this.runOn || held.jump) this.crouchOn = false;
 
-    this.right = frame && this.palmOf(frame, right);
-    this.left = frame && this.palmOf(frame, left);
     const seen = anglesOf(this.rig.turned(head.turn));
     const view = { yaw: wrapAngle(seen.yaw + this.owed), pitch: seen.pitch };
     this.given = view.yaw;
     return {
       actions: { moveRight: move.x, moveForward: -move.y || 0, look: { yaw: 0, pitch: 0 }, held: { ...held, run: this.runOn, crouch: this.crouchOn || this.ducks } },
       look: view,
-      hand: this.right && this.rig.hand(this.right, this.lift, this.view.weapon.barrelHeight, HAND_REACH),
+      hand: this.right && this.rig.hand({ position: this.right.position, turn: this.weaponTurn(this.right) }, this.lift, this.view.weapon.barrelHeight, HAND_REACH),
       tool: { steps },
     };
+  }
+
+  /** The left hand takes the front of a two-hand weapon, or lets it go. At the front, a button with a second action does it only after a short press. */
+  private holdFront(down: boolean, held: Record<ButtonAction, boolean>): void {
+    const { weapon } = this.view;
+    const tapped = this.twoHands.update(down, this.right, this.left, weapon.front, performance.now() / 1000);
+    for (const action of HOLD_SHARES) if (this.twoHands.owns || tapped) held[action] = tapped;
+    const holding = this.twoHands.turn !== undefined;
+    if (holding && !weapon.leftHolds) this.pulse("left", 0.5, 35);
+    weapon.leftHolds = holding;
+  }
+
+  /** The turn of the weapon in the room: along both hands, or as the right hand turns it. */
+  private weaponTurn(right: Place): Quaternion {
+    return this.twoHands.turn ?? right.turn;
   }
 
   /**
@@ -340,10 +358,10 @@ export class Headset {
     this.panels.root.visible = shown !== undefined;
     this.hit = shown?.hit === true;
     const palm = this.left?.position.clone().applyMatrix4(this.rig.matrix);
-    this.showHand("left", character, shown !== undefined && !this.alone && !this.lies);
+    this.showHand("left", character, shown !== undefined && !this.alone && !this.lies && !this.view.weapon.leftHolds);
     // The weapon brings its own right hand.
     this.showHand("right", character, shown !== undefined && !this.alone && shown.health > 0 && !this.view.weapon.root.visible);
-    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, Math.max(this.dark, this.cover), this.alone, marks, this.rig.tip);
+    if (shown) this.panels.update(shown, seconds, this.view.camera, palm, this.view.weapon.leftHolds, Math.max(this.dark, this.cover), this.alone, marks, this.rig.tip);
   }
 
   private showHand(side: Side, character: string, visible: boolean): void {
@@ -371,7 +389,7 @@ export class Headset {
     this.view.placeHeadset(this.eyes);
     if (!this.right) return;
     this.palm.position.copy(this.right.position).applyMatrix4(this.rig.matrix);
-    this.palm.quaternion.copy(this.rig.turned(this.right.turn));
+    this.palm.quaternion.copy(this.rig.turned(this.weaponTurn(this.right)));
   }
 
   /** Shows the point where a shot goes. */
@@ -404,7 +422,7 @@ export class Headset {
   /** The state for the tests. */
   probe(): object {
     const at = new Vector3();
-    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, marks: this.panels.marks.names, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), menu: this.menuPanel.probe, leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
+    return { yaw: this.rig.yaw, lift: this.lift, ducks: this.ducks, dot: this.dot.visible ? this.dot.position.toArray() : undefined, palm: this.palm.getWorldPosition(at).toArray(), muzzle: this.view.weapon.muzzle().toArray(), far: this.eyes.far, text: this.panels.text, marks: this.panels.marks.names, lies: this.lies, eye: this.view.camera.position.toArray(), speed: this.speed(), menu: this.menuPanel.probe, front: this.view.weapon.front?.toArray(), leftHolds: this.view.weapon.leftHolds, leftHand: this.hands.left?.root.visible === true, rightHand: this.hands.right?.root.visible === true };
   }
 
   /** The buttons that are down now, as "left 1". */
@@ -420,6 +438,9 @@ export class Headset {
 /** The button of the left hand that opens the menu with a long press. */
 const MENU_HOLD = data.menu.holdButton as ButtonAction;
 
+/** The actions on the button that holds the front of a weapon. */
+const HOLD_SHARES = (Object.entries(data.bindings.left) as [string, number[]][]).flatMap(([action, buttons]) => ((BUTTON_ACTIONS as readonly string[]).includes(action) && buttons.some((button) => data.bindings.left.hold.includes(button)) ? [action as ButtonAction] : []));
+
 const NOTHING: Actions = { moveRight: 0, moveForward: 0, look: { yaw: 0, pitch: 0 }, held: Object.fromEntries(BUTTON_ACTIONS.map((action) => [action, false])) as Record<ButtonAction, boolean> };
 
 function placeOf({ matrix }: XRRigidTransform): Place {
@@ -433,7 +454,7 @@ function stickOf(source: XRInputSource | undefined): { x: number; y: number } {
   return { x: source?.gamepad?.axes[2] ?? 0, y: source?.gamepad?.axes[3] ?? 0 };
 }
 
-function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool" | "menu", without?: ReadonlySet<string>): boolean {
-  const indices = (data.bindings[side] as Partial<Record<ButtonAction | "tool" | "menu", number[]>>)[action] ?? [];
+function holds(source: XRInputSource | undefined, side: Side, action: ButtonAction | "tool" | "menu" | "hold", without?: ReadonlySet<string>): boolean {
+  const indices = (data.bindings[side] as Partial<Record<ButtonAction | "tool" | "menu" | "hold", number[]>>)[action] ?? [];
   return indices.some((index) => !without?.has(`${side} ${index}`) && (source?.gamepad?.buttons[index]?.value ?? 0) > data.triggerThreshold);
 }

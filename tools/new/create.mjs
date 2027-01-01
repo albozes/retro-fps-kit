@@ -27,7 +27,12 @@ function fail(message) {
 
 const posix = (path) => path.split(sep).join("/");
 const filesOf = (folder) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((file) => statSync(join(folder, file)).isFile()).map(posix);
-const hash = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 16);
+/** Git on Windows gives text files other line ends. That is no edit, and each computer must write the same sums. */
+function hash(file) {
+  const bytes = readFileSync(file);
+  const content = bytes.includes(0) ? bytes : Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+  return createHash("sha256").update(content).digest("hex").slice(0, 16);
+}
 
 /** The files of kit/ that are not as the kit delivered them. */
 function changedFiles(kit) {
@@ -49,7 +54,7 @@ function pointToSkills() {
   for (const name of readdirSync(join(kit, "skills"))) {
     const skill = join(kit, "skills", name, "SKILL.md");
     if (!existsSync(skill)) continue;
-    const head = /^---\n[\s\S]*?\n---\n/.exec(readFileSync(skill, "utf8"))?.[0];
+    const head = /^---\n[\s\S]*?\n---\n/.exec(readFileSync(skill, "utf8").replaceAll("\r\n", "\n"))?.[0];
     if (!head) fail(`${skill} has no head with a name and a description.`);
     const target = join(project, ".claude/skills", name);
     mkdirSync(target, { recursive: true });

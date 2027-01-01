@@ -191,7 +191,7 @@ The kit can show each game in a headset with a browser (made for the Quest 3). I
 2. Look at both eyes, without a headset: `npm run look -- --level <id> --vr`. Add `--weapon <id>` for a weapon in the hand. The left and the right picture must show the same things.
 3. On a real Quest with a USB cable: `node kit/tools/quest.ts --level <id>`.
 
-Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, a short press of Y heals, a long one opens or closes the menu, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. The button with the long press (`menu.holdButton` in `vr.json`) does its own action only when the finger goes up, so never take one that must be fast, such as a jump.
+Controls: the left stick walks where the head looks, the right stick turns in steps. Right hand: trigger fires, A uses a thing, B takes the next tool, grip strikes, a click of the stick crouches. Left hand: X jumps, a short press of Y heals, a long one opens or closes the menu, grip reloads, trigger is the special button, a click of the stick runs. A real duck crouches too. A weapon with `"hands": 2` has a second grip: the left grip button, held at its front, takes it, and the weapon points along both hands. A short press there still reloads. The button with the long press (`menu.holdButton` in `vr.json`) does its own action only when the finger goes up, so never take one that must be fast, such as a jump.
 
 The title, the missions, the settings, the loading screen, the pause and the end screen show on a panel in front of the player. The player points with a controller and presses the trigger or A. The panel shows a picture of the real page (`packages/client/src/vr/pagePicture.ts`), with your styles, fonts and art, so an own screen in `#front`, `#menu`, `#loading` or `#results` looks as in the browser. Its size is always 1280 x 800, without the window of the browser. A hand can press each visible `button`, `select` and `input` (checkbox, range). The styles for `:hover` count for the thing that the hand points at. Know these limits:
 
@@ -231,6 +231,8 @@ The arrival of the hero (`data/view/arrivals.json`) plays in VR too. The player 
 A level gets ready in small steps behind the loading screen (`warmSlowly` in `view/levelWarmup.ts`). Work of your own that takes longer than 5 ms, for example over all bytes of a picture or a sound, goes into a worker or into steps. Else the picture in the headset stops.
 
 A module of the game must not move or turn the camera in VR: that makes people sick. The engine does not call `feel` there. `view.worn` tells that a headset runs. A thing in the hands (`hands`) gets `inHand`: then it lies in the real hand, and the module must not move the weapon or hide the thing. In Three.js, the layers 1 and 2 belong to the left and the right eye. Never put an object on them.
+
+An own tool of a rule module aims with `aimOrigin(state, level)` and `aimAngles(state)` of the sim. `state.yaw` and `state.pitch` are the head in VR.
 
 ## Own rules
 

@@ -22,6 +22,7 @@ const ARM_BONE = /^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_/;
 /** The hand and the forearm, for a headset: the real shoulder is not where the model has it. */
 export const RIGHT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
 export const LEFT_HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?l$/;
+const HAND_BONE = /^(lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?[lr]$/;
 const RIGHT_ARM_BONE = /^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_(.*_)?r$/;
 
 
@@ -125,8 +126,9 @@ export class FirstPersonArms {
   private readonly leftShoulderRest: Vector3;
   /** The place of the right upper arm bone. `straightWrist` moves it. */
   private readonly upperHome: Vector3;
-  /** The turn of the right forearm in the upper arm, in the rest pose. */
-  private readonly elbowRest: Quaternion;
+  private readonly leftUpperHome: Vector3;
+  /** The turn of each forearm in the upper arm, in the rest pose. */
+  private readonly elbowRest: { readonly r: Quaternion; readonly l: Quaternion };
   private readonly socket: Bone;
   /** The clip pose of the arm and right-hand bones. Each frame starts from it, so the IK does not drift. */
   private readonly pose: { bone: Bone; turn: Quaternion }[] = [];
@@ -135,7 +137,7 @@ export class FirstPersonArms {
   /** The body position in camera space without a shift. */
   private readonly home = new Vector3();
   /** Each skinned mesh with its geometry for both arms and for the right arm only. */
-  private readonly meshes: { mesh: SkinnedMesh; both: BufferGeometry; right: BufferGeometry; hand?: BufferGeometry }[] = [];
+  private readonly meshes: { mesh: SkinnedMesh; both: BufferGeometry; right: BufferGeometry; hand?: BufferGeometry; hands?: BufferGeometry }[] = [];
   private bothHands = true;
   /** Only the right hand and its forearm show (a headset). */
   set handOnly(only: boolean) {
@@ -144,6 +146,13 @@ export class FirstPersonArms {
     this.chooseShape();
   }
   private onlyHand = false;
+  /** In a headset, the left hand holds the front of the weapon. Else it is free and does not show here. */
+  set leftHolds(holds: boolean) {
+    if (holds === this.leftHeld) return;
+    this.leftHeld = holds;
+    this.chooseShape();
+  }
+  private leftHeld = false;
   /** The head in a headset. The forearm goes to the elbow below it. */
   head: Object3D | undefined;
 
@@ -155,7 +164,12 @@ export class FirstPersonArms {
         entry.hand = armTriangles(entry.mesh, RIGHT_HAND_BONE);
         this.disposables.push(entry.hand);
       }
-      entry.mesh.geometry = this.onlyHand ? entry.hand! : this.bothHands ? entry.both : entry.right;
+      if (this.onlyHand && this.leftHeld && !entry.hands) {
+        entry.mesh.geometry = entry.both;
+        entry.hands = armTriangles(entry.mesh, HAND_BONE);
+        this.disposables.push(entry.hands);
+      }
+      entry.mesh.geometry = this.onlyHand ? (this.leftHeld && this.bothHands ? entry.hands! : entry.hand!) : this.bothHands ? entry.both : entry.right;
     }
   }
   private modelToSocket = weaponToSocket();
@@ -207,6 +221,7 @@ export class FirstPersonArms {
     this.right = armChain(body, "r");
     this.left = armChain(body, "l");
     this.upperHome = this.right.upper.position.clone();
+    this.leftUpperHome = this.left.upper.position.clone();
     this.leftShoulderRest = this.left.clavicle.position.clone();
     this.socket = findBone(body, "weapon");
     // The fingers and the socket are children of the hand bones, so they take the scale too.
@@ -221,7 +236,7 @@ export class FirstPersonArms {
     for (const bone of bones) this.pose.push({ bone, turn: bone.quaternion.clone() });
     const skeleton = this.meshes[0]?.mesh.skeleton;
     if (!skeleton) throw new Error("The character model has no skinned mesh.");
-    this.elbowRest = restTurn(skeleton, this.right.upper, this.right.lower);
+    this.elbowRest = { r: restTurn(skeleton, this.right.upper, this.right.lower), l: restTurn(skeleton, this.left.upper, this.left.lower) };
     for (const side of ["r", "l"] as const) this.wrist[side].rest.copy(wristRest(skeleton, side === "r" ? this.right : this.left));
   }
 
@@ -239,6 +254,7 @@ export class FirstPersonArms {
     }
     for (const { bone, turn: clipTurn } of this.pose) bone.quaternion.copy(clipTurn);
     this.right.upper.position.copy(this.upperHome);
+    this.left.upper.position.copy(this.leftUpperHome);
     weapon.updateWorldMatrix(true, false);
     this.root.updateWorldMatrix(true, true);
     this.moveLeftShoulder(stance.leftShoulderShift);
@@ -254,37 +270,47 @@ export class FirstPersonArms {
     handWorld.compose(position, this.socket.quaternion, ONE).invert().premultiply(socketWorld);
     handWorld.decompose(position, turn, scale);
     solveArm(this.right, position, turn, tuning.gun.twistShare, reach, this.wrist.r);
-    if (this.onlyHand) this.straightWrist();
+    if (this.onlyHand) this.straightWrist("r");
     turnFingers(this.body, this.socket, stance.triggerFinger);
     turnFingers(this.body, this.socket, stance.fingers, "_r");
-    if (!stance.bothHands || this.onlyHand) return;
+    if (!stance.bothHands || (this.onlyHand && !this.leftHeld)) return;
 
     socketWorld.decompose(position, turn, scale);
     turn.multiply(stance.leftTurn);
     position.copy(leftGrip).applyMatrix4(weapon.matrixWorld);
     this.leftLimits = stance.leftWristLimits;
     solveArm(this.left, position, turn, tuning.gun.twistShare, reach, { ...this.wrist.l, limits: this.leftLimits });
+    if (this.onlyHand) this.straightWrist("l");
     turnFingers(this.body, this.socket, stance.fingers, "_l");
+  }
+
+  /** Where the palm of the left hand is on a weapon, in the space of the weapon. */
+  leftPalm(leftGrip: Vector3, stance: Stance): Vector3 {
+    const handTurn = new Quaternion().setFromRotationMatrix(stance.modelToSocket).multiply(stance.leftTurn);
+    // Between the wrist and the knuckles, as in `vr/emptyHand.ts`.
+    const knuckle = findBone(this.body, "middle_01_l").position.clone().multiplyScalar(HAND_SCALE * 0.7);
+    return knuckle.applyQuaternion(handTurn).add(leftGrip);
   }
 
   /**
    * Only the hand and the forearm show, and the arm IK reaches from a shoulder that is not where the real one is. So the
    * hand keeps its place, and the forearm starts where a straight wrist puts it. Then it swings to the real elbow.
    */
-  private straightWrist(): void {
-    const { upper, lower, hand } = this.right;
+  private straightWrist(side: "r" | "l"): void {
+    const { upper, lower, hand } = side === "r" ? this.right : this.left;
+    const [wristRestTurn, elbowRest] = [this.wrist[side].rest, this.elbowRest[side]];
     hand.matrixWorld.decompose(position, turn, scale);
     // From the hand back to the shoulder, each bone in its rest turn. The upper arm goes along, else the sleeve tears.
-    const lowerTurn = turn.clone().multiply(this.wrist.r.rest.clone().invert());
-    const upperTurn = lowerTurn.clone().multiply(this.elbowRest.clone().invert());
+    const lowerTurn = turn.clone().multiply(wristRestTurn.clone().invert());
+    const upperTurn = lowerTurn.clone().multiply(elbowRest.clone().invert());
     position.sub(hand.position.clone().multiply(lower.getWorldScale(scale)).applyQuaternion(lowerTurn));
     position.sub(lower.position.clone().multiply(upper.getWorldScale(scale)).applyQuaternion(upperTurn));
     const parent = upper.parent!;
     upper.position.copy(parent.worldToLocal(position));
     upper.quaternion.copy(parent.getWorldQuaternion(turn).invert().multiply(upperTurn));
-    lower.quaternion.copy(this.elbowRest);
-    hand.quaternion.copy(this.wrist.r.rest);
-    if (this.head) hangForearm(upper, lower, hand, this.head, 1);
+    lower.quaternion.copy(elbowRest);
+    hand.quaternion.copy(wristRestTurn);
+    if (this.head) hangForearm(upper, lower, hand, this.head, side === "r" ? 1 : -1);
     else upper.updateWorldMatrix(false, true);
   }
 

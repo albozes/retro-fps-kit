@@ -134,8 +134,8 @@ void main() {
     this.root.add(this.shell, this.hand.mesh, this.view.mesh, this.marks.root);
   }
 
-  /** `tip`: how the room lies while the player is down. The messages lie with it, so the player can read them. `palm`: the left hand in the world. Undefined: the panel waits at the lower left of the view. */
-  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, black: number, alone: boolean, marks: readonly WorldMark[], tip?: Quaternion): void {
+  /** `tip`: how the room lies while the player is down. The messages lie with it, so the player can read them. `aside`: the hand holds a weapon, so the panel goes to the left, out of the sight line. `palm`: the left hand in the world. Undefined: the panel waits at the lower left of the view. */
+  update(shown: HudShown, seconds: number, camera: PerspectiveCamera, palm: Vector3 | undefined, aside: boolean, black: number, alone: boolean, marks: readonly WorldMark[], tip?: Quaternion): void {
     this.marks.update(alone ? [] : marks, camera);
     this.drawHand(shown, seconds);
     this.hand.mesh.visible = !alone && !tip;
@@ -156,7 +156,8 @@ void main() {
     this.shell.quaternion.copy(camera.quaternion);
 
     const { mesh } = this.hand;
-    if (palm) mesh.position.copy(palm).y += handSize.above;
+    if (palm && aside) mesh.position.set(-handSize.aside, 0, 0).applyQuaternion(camera.quaternion).add(palm);
+    else if (palm) mesh.position.copy(palm).y += handSize.above;
     else mesh.position.set(-0.3, -0.3, -0.7).applyQuaternion(camera.quaternion).add(camera.position);
     mesh.lookAt(camera.position);
 
