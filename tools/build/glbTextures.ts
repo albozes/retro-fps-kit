@@ -61,7 +61,7 @@ async function toKtx2(source: Buffer, settings: Ktx2Settings, normal: boolean, n
 
 /**
  * Gives a copy of a GLB file with its PNG and JPEG textures as WebP (glTF extension EXT_texture_webp), or with its
- * PNG textures as GPU texture files when `ktx2` is given.
+ * PNG textures as GPU texture files when `ktx2` is given (a JPEG becomes WebP then too).
  * A normal map is near-lossless: the usual lossy WebP shows as wrong light. A texture that does not get smaller
  * stays as it is.
  */
@@ -82,14 +82,15 @@ export async function withWebpTextures(glb: Buffer, settings: WebpSettings, norm
 
   /** The new data of a buffer view, by its index. */
   const replaced = new Map<number, Buffer>();
-  const converted = new Set<number>();
+  /** The new format of an image, by its index. With `ktx2`, a JPEG still becomes WebP, so one file can have both. */
+  const converted = new Map<number, typeof BASISU | typeof WEBP>();
   await Promise.all(
     images.map(async (image, index) => {
       if (image.bufferView === undefined || (image.mimeType !== "image/png" && image.mimeType !== "image/jpeg")) return;
       const source = dataOf(views[image.bufferView]!);
       if (ktx2 && image.mimeType === "image/png") {
         replaced.set(image.bufferView, await toKtx2(Buffer.from(source), ktx2, normalImages.has(index), name));
-        converted.add(index);
+        converted.set(index, BASISU);
         return;
       }
       const webp = await sharp(source)
@@ -97,21 +98,21 @@ export async function withWebpTextures(glb: Buffer, settings: WebpSettings, norm
         .toBuffer();
       if (webp.length >= source.length) return;
       replaced.set(image.bufferView, webp);
-      converted.add(index);
+      converted.set(index, WEBP);
     }),
   );
   if (converted.size === 0) return glb;
 
-  const EXTENSION = ktx2 ? BASISU : WEBP;
-  for (const index of converted) images[index]!.mimeType = ktx2 ? "image/ktx2" : "image/webp";
+  for (const [index, format] of converted) images[index]!.mimeType = format === BASISU ? "image/ktx2" : "image/webp";
   for (const texture of gltf.textures ?? []) {
-    if (texture.source === undefined || !converted.has(texture.source)) continue;
-    texture.extensions = { ...texture.extensions, [EXTENSION]: { source: texture.source } };
+    const format = texture.source === undefined ? undefined : converted.get(texture.source);
+    if (!format) continue;
+    texture.extensions = { ...texture.extensions, [format]: { source: texture.source } };
     delete texture.source;
   }
-  gltf.extensionsUsed = [...new Set([...(gltf.extensionsUsed ?? []), EXTENSION])];
+  gltf.extensionsUsed = [...new Set([...(gltf.extensionsUsed ?? []), ...converted.values()])];
   // The file has no PNG to fall back to, so a loader must know the extension.
-  gltf.extensionsRequired = [...new Set([...(gltf.extensionsRequired ?? []), EXTENSION])];
+  gltf.extensionsRequired = [...new Set([...(gltf.extensionsRequired ?? []), ...converted.values()])];
 
   const newBin = rebuildBin(gltf, bin, replaced, (view, _index, byteOffset, byteLength) => {
     view.byteOffset = byteOffset;
