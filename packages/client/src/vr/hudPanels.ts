@@ -122,7 +122,10 @@ void main() {
   float turn = atan(to.x, to.y) - side;
   float near = pow(max(0.0, cos(turn)), 6.0) * sideShare;
   float share = border * min(1.0, 1.3 * edge + near) * ${data.hurt.share.toFixed(3)};
-  gl_FragColor = vec4(mix(red.rgb, vec3(1.0), flash) * (1.0 - dark), max(max(share, flash), dark));
+  // The black lies over the colors. Half black alone is grey, not red.
+  float lit = max(share, flash) * (1.0 - dark);
+  float all = lit + dark;
+  gl_FragColor = vec4(mix(red.rgb, vec3(1.0), flash) * lit / max(all, 0.001), all);
 }`,
       }),
     );

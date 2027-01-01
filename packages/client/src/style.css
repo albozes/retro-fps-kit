@@ -128,8 +128,9 @@ body:not([data-touch]):has(#menu:not([hidden])):not(:has(#front:not([hidden]))) 
   font-family: var(--font-text);
 }
 
-/* All guards are down: the weapon is lowered (hud.ts). */
-#hud[data-lowered="true"] :is(#crosshair, #ammo-box) {
+/* All guards are down: the weapon is lowered (hud.ts). In deep water there is nothing to aim at. */
+#hud[data-lowered="true"] :is(#crosshair, #ammo-box),
+#hud[data-drowned] :is(#crosshair, #ammo-box) {
   visibility: hidden;
 }
 

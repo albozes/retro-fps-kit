@@ -7,7 +7,7 @@ import { goalWon, objectHint } from "./objectHints.ts";
 import { isTeamMode, versusLadderSteps } from "@kit/sim";
 import type { GameEvent, Level, ObjectState, PlayerState, RemotePlayer, Vec3, VersusState, WorldItem } from "@kit/sim";
 import { probeRoom, roomMix } from "./audio/acoustics.ts";
-import { Footsteps } from "./audio/footsteps.ts";
+import { Footsteps, surfaceSound } from "./audio/footsteps.ts";
 import { objectCues } from "./audio/objectSounds.ts";
 import type { ObjectSound } from "./audio/objectSounds.ts";
 import { Music } from "./audio/music.ts";
@@ -27,6 +27,7 @@ import cast from "@game/data/view/cast.json" with { type: "json" };
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import loadingData from "@game/data/view/loading.json" with { type: "json" };
 import network from "@game/data/view/network.json" with { type: "json" };
+import seaData from "@game/data/view/sea.json" with { type: "json" };
 import sfxData from "@game/data/view/sfx.json" with { type: "json" };
 import { PUBLIC_BUILD, levelWithheld } from "./build.ts";
 import { aimAssistRange, applyAimAssist, createTargetTracker } from "./input/aimAssist.ts";
@@ -335,6 +336,8 @@ function start(): void {
   /** The slot that the player asked for. The next tick sends it. */
   let toolSlot: number | undefined;
   let others: RemotePlayer[] = [];
+  /** The own player sinks in deep water. */
+  let drowns = false;
   let ready = false;
   /** The level that the view shows or loads. */
   let viewLevel: Level | undefined;
@@ -970,10 +973,8 @@ function start(): void {
       if (!front.open && !menu.open) sfx.weapon("burst", event.weapon, event.player === ownId ? undefined : heard({ x, y, z }));
       return;
     }
-    if (event.type === "drown") {
-      if (event.player === ownId) hud.hurt(undefined);
-      return;
-    }
+    // The water shows it (`view.drown`).
+    if (event.type === "drown") return;
     if (event.type === "melee") {
       // The own swing sounds with the swing view. A hit of each player sounds here.
       const other = others.find((candidate) => candidate.id === event.player);
@@ -1352,12 +1353,20 @@ function start(): void {
     view.shut = moments.shut;
     if (moment) view.weapon.root.visible = false;
     if (moment?.ended) look = { yaw: moment.yaw, pitch: moment.pitch };
+    const sinks = view.drown(moment || still || watch || reviewCamera || lobby.open ? undefined : current, eye, look.pitch, held ? 0 : seconds);
+    hud.drowned = sinks;
+    if (sinks) view.weapon.root.visible = false;
+    // In a headset the picture comes back from black. Without it, the new place would be there with a jump.
+    if (headset && drowns && !sinks) headset.reveal();
+    drowns = sinks;
     if (headset) {
       const place = watch?.place ?? (still?.ended ? undefined : still?.still?.place);
       if (place) view.weapon.root.visible = false;
       headset.dim(watch?.dark ?? (still?.ended ? 0 : (still?.dark ?? 0)), place !== undefined);
-      headset.fall(!current.alive && !place && !reviewCamera && !lobby.open, seconds);
-      headset.place(place ?? (reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : eye), place ? 0 : eyeHeight() - eyeHeight(current.crouch));
+      headset.fall(!current.alive && !sinks && !place && !reviewCamera && !lobby.open, seconds);
+      // The eye of a headset stays over the water: it must not fall with a body that it does not feel.
+      const own: Vec3 = sinks ? [eye[0], Math.max(eye[1], level.deepWater! + seaData.under.downOverMeters), eye[2]] : eye;
+      headset.place(place ?? (reviewCamera ? [reviewCamera.eye.x, reviewCamera.eye.y, reviewCamera.eye.z] : own), place ? 0 : eyeHeight() - eyeHeight(current.crouch));
       headset.aimAt(playing && current.alive && worn?.hand && !getWeapon(current.weapon).hold ? aimPoint({ ...current, ...feet, hand: worn.hand }, level) : undefined);
     } else if (moment) {
       view.placeCamera(new Vector3(...moment.eye), moment.yaw, moment.pitch, 0, true);
@@ -1380,6 +1389,9 @@ function start(): void {
     }
     // The drive ended, or the player left for the title. The next picture is the one of the player again.
     if (lookBeforeDrive && !(arriving() && watch)) [look, lookBeforeDrive] = [lookBeforeDrive, undefined];
+    for (const { id, ...place } of view.splash([{ id: current.id, ...feet }, ...others], held ? 0 : seconds)) {
+      if (!covered) sfx.cue(surfaceSound("water").group, seaData.splash.volume, id === current.id ? undefined : heard(place));
+    }
     for (const part of parts) part.update?.(scene());
     const said = view.people.update(shownLevel, current, view.camera.position.toArray(), playing && hud.quiet && speech.free, seconds);
     if (said) speech.say(said);

@@ -1,9 +1,10 @@
 import { Color, DirectionalLight, Fog, Frustum, HemisphereLight, Matrix4, PerspectiveCamera, Scene, Sphere, Vector3, Vector4, WebGLRenderer } from "three";
 import type { Object3D, PointLight } from "three";
 import { DEFAULT_CHARACTER, getCharacter, getWeapon, hash01 } from "@kit/sim";
-import type { Level, ObjectState, RemotePlayer, Vec3 } from "@kit/sim";
+import type { Level, ObjectState, PlayerState, RemotePlayer, Vec3 } from "@kit/sim";
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
 import look from "@game/data/view/look.json" with { type: "json" };
+import seaData from "@game/data/view/sea.json" with { type: "json" };
 import quality from "../data/quality.json" with { type: "json" };
 import { loadCharacterSkin, withCharacterSkin } from "./characterSkin.ts";
 import { People } from "./people.ts";
@@ -27,6 +28,8 @@ import { LightPool } from "./lightPool.ts";
 import { createMist } from "./mist.ts";
 import { fallFoot, stepWater, waterPreview, waterPreviewPlace } from "./water.ts";
 import { Sea } from "./sea.ts";
+import { Drowning, isDrowned } from "./drowning.ts";
+import { Splashes } from "./splash.ts";
 import { SkyView, levelExtent } from "./sky.ts";
 import "./lampReach.ts";
 import "./softShadows.ts";
@@ -100,6 +103,9 @@ export class GameView {
   private levelParts: LevelModelStatus[] = [];
   private readonly lights = new LightPool(quality.tiers[quality.default as QualityTier].levelLights, quality.levelLights.fadeMeters);
   private sea: Sea | undefined;
+  private mist: Object3D | undefined;
+  private drowning: Drowning | undefined;
+  private splashes: Splashes | undefined;
   private levelUpdate: ((seconds: number, view: LevelViewState) => void) | undefined;
   /** The effects of the level model and of its parts: actors, water, fire. */
   private levelEffects: LevelEffects[] = [];
@@ -588,10 +594,32 @@ export class GameView {
   }
 
   placeCamera(eye: Vector3, yaw: number, pitch: number, kick: number, alive: boolean): void {
+    if (this.drowning?.active) return this.drowning.placeCamera(this.camera, yaw);
     this.camera.position.copy(eye);
-    if (!alive) this.camera.position.y -= feedback.deathViewDrop;
+    if (!alive) this.camera.position.y = this.overWater(eye.y, eye.y - feedback.deathViewDrop);
     this.camera.rotation.set(pitch + kick * feedback.viewKickRadians, yaw, alive ? 0 : 0.35);
     if (alive) for (const part of this.modules.values()) part.feel?.(this.camera);
+  }
+
+  /** A player who was shot over deep water falls onto it with the view, not through it. From below, the water does not show. */
+  private overWater(from: number, to: number): number {
+    const surface = this.level?.deepWater;
+    return surface === undefined || from < surface ? to : Math.max(to, Math.min(from, surface + seaData.under.downOverMeters));
+  }
+
+  /**
+   * The own player went down in the deep water, or not (any more). Call it on each picture, before `placeCamera`.
+   * `own`: undefined while another camera shows the level. `seconds`: 0 while the match stands still.
+   */
+  drown(own: PlayerState | undefined, eye: Vec3, pitch: number, seconds: number): boolean {
+    const down = own && this.level && isDrowned(this.level, own) ? own : undefined;
+    this.drowning?.update(down, eye, pitch, seconds, !this.inHeadset, this.effects.maxParticles);
+    return this.drowning?.active === true;
+  }
+
+  /** The splashes of bodies that fall into the deep water. Gives the places of the new ones. `seconds`: 0 while the match stands still. */
+  splash(bodies: readonly { id: number; x: number; y: number; z: number }[], seconds: number): readonly { id: number; x: number; y: number; z: number }[] {
+    return this.splashes?.update(bodies, seconds, this.effects.maxParticles, this.inHeadset ? this.camera.position : undefined) ?? [];
   }
 
   /** The key of a character model in `models`: the model name, with `:<skin>` for a face and skin variant. */
@@ -729,7 +757,7 @@ export class GameView {
   /** The deep water with its mist, and the lanterns of a grey level. */
   private addGreyParts(level: Level, group: Object3D): void {
     const lamps = level.lamps ?? [];
-    this.sea = undefined;
+    this.sea = this.mist = this.drowning = this.splashes = undefined;
     if (level.deepWater !== undefined) {
       const { center, radius } = levelExtent(level);
       this.sea = new Sea(level.deepWater, center, radius, lamps.map(({ position, color, power }) => ({ position, color, power })));
@@ -737,6 +765,10 @@ export class GameView {
       group.add(this.sea.mesh);
       const mist = createMist(level);
       if (mist) group.add(mist);
+      this.mist = mist;
+      this.drowning = new Drowning(level, this.sea);
+      this.splashes = new Splashes(level);
+      group.add(this.drowning.group, this.splashes.group);
     }
     if (lamps.length > 0) {
       const { group: lanterns, lights } = createLamps(lamps);
@@ -841,12 +873,17 @@ export class GameView {
   render(): void {
     const { renderer } = this;
     renderer.autoClear = false;
-    renderer.clear();
-    if (renderer.xr.enabled) this.renderFarSky();
-    else this.sky.render(renderer, this.camera);
-    renderer.clearDepth();
     this.lights.update(this.camera);
-    renderer.render(this.scene, this.camera);
+    const under = this.drowning?.submerged === true;
+    if (this.mist) this.mist.visible = !under;
+    if (under) this.drowning!.render(renderer, this.fog, () => renderer.render(this.scene, this.camera));
+    else {
+      renderer.clear();
+      if (renderer.xr.enabled) this.renderFarSky();
+      else this.sky.render(renderer, this.camera);
+      renderer.clearDepth();
+      renderer.render(this.scene, this.camera);
+    }
     // `info.render` starts again at each render call. This one holds the level and its shadow pass, not the sky.
     this.draws = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
   }

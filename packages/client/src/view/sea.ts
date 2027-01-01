@@ -21,6 +21,24 @@ void main() {
   #include <fog_vertex>
 }`;
 
+/** The random surface of the water. The view from below (drowning.ts) and the foam (splash.ts) use it too. */
+export const WAVE_NOISE = /* glsl */ `
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+/** The slope of a smooth random surface: the derivative of value noise. */
+vec2 slope(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 du = 6.0 * f * (1.0 - f);
+  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+  float k = a - b - c + d;
+  return du * vec2(b - a + k * u.y, c - a + k * u.x);
+}`;
+
 /**
  * Dark water that mostly shows reflections: the sky mist, the far shore, the moon and the lanterns. There is no mirror pass.
  * Each reflection is computed from the direction of the mirrored ray, so it costs little on a phone.
@@ -45,21 +63,7 @@ uniform vec3 lampShape;   // wide, tall, far meters
 varying vec3 vPlace;
 #include <fog_pars_fragment>
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-/** The slope of a smooth random surface: the derivative of value noise. */
-vec2 slope(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  vec2 du = 6.0 * f * (1.0 - f);
-  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
-  float k = a - b - c + d;
-  return du * vec2(b - a + k * u.y, c - a + k * u.x);
-}
+${WAVE_NOISE}
 
 void main() {
   vec3 toEye = cameraPosition - vPlace;

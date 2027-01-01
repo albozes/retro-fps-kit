@@ -31,9 +31,12 @@ What an agent must do in a game after an update of the kit. The newest version i
     - Gone, because only one game used them: `--journal-fold`, `--photo-paper`, `--ink-fold`, `--stamp`, `--page-edge`, `--page-gap`, `--page-thickness`, `--cover-crease`, `--band-back`, `--lamp-shade`, `--lettering-top`, `--lettering-bottom`, `--duration-move`, `--duration-turn`, `--duration-curl`. Loading pictures keep their colors, and speech keeps its small letters.
     - Look at each menu: title, pause, all four tabs, multiplayer, loading, end. A color that you never set is grey now, not brown.
 18. The menus say "Leave mission", "Character" and "Awards" now. A game with other words sets `"words": { "leave": "...", "cast": "...", "awards": "..." }` in `data/game.json`.
+19. Copy `under` and `splash` of `data/view/sea.json` from the starter (`kit/starter/data/view/sea.json`). The game does not start without them. Does your game have a level with `deepWater`? Then give them the colors of your water, and look at a fall.
 
 New:
 
+- A player who falls into deep water sees it: a splash, the line of the water, bubbles, the lamps of the level from below, and the dark before the respawn. Each body that falls in makes a splash with the sound `steps.water`. Values: `under` and `splash` in `data/view/sea.json`. In a headset, only the color and the dark show.
+- Repaired: in a headset, the picture came back from black with a red tint.
 - A client module can put a thing in both hands of another player, in place of the weapon: `carries(player)` of a `ViewPart` gives the object and its hold. `hands` does the same for the own player.
 - VR for a headset with a browser (Quest). It sleeps: a game wakes it up with `"vr": true` in `data/game.json`. Read `skills/make-game/SKILL.md`, "VR". The protocol has a new number, so a game server and its players need the same kit.
 - In VR, the title, the menus and the end screen show on a panel in the room. They show the real page, with the styles, fonts and art of the game. Its parts stand as solid things before the sky: give the parts of your own screens a `--vr-depth`, and put `data-vr-button` beside your Play button. Own screens: look at each one with a headset, and read the marks `data-vr` in the same place of the skill. The mark `data-vr="show"` is gone.

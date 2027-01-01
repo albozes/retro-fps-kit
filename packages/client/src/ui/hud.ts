@@ -149,6 +149,11 @@ export class Hud {
     this.markerTime = killed ? feedback.killMarkerSeconds : feedback.hitMarkerSeconds;
   }
 
+  /** The own player sinks in deep water: nothing to aim at. */
+  set drowned(drowned: boolean) {
+    this.root.toggleAttribute("data-drowned", drowned);
+  }
+
   /** `bearing`: the screen angle to the shooter (see `hurtBearing`). Undefined when the shooter is not known. */
   hurt(bearing?: number): void {
     this.damageTime = feedback.damageFlashSeconds;
