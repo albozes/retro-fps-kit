@@ -35,6 +35,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
+- The built game leaves out the notes in the data files (each name that starts with `_`). Do not read such an entry in code.
 - `npm run look -- --built` takes the picture from the built game. A fault of the packed textures and models shows only there.
 - `npm run look -- --seen` shows the player as another player sees them: front, side and back, on a real game server. It needs `npm run cert` once.
 - `npm run look -- --press KeyW:400 --press KeyE`: the player presses keys before the picture.

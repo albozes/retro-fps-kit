@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import ports from "../../tools/ports.json" with { type: "json" };
 import { assetPlugin } from "../../tools/build/assetPlugin.ts";
+import { dataNotes } from "../../tools/build/dataNotes.ts";
 import { builtGame, gameAlias, gameFolder, projectFolder } from "../../tools/build/gameFolder.ts";
 import { gamePage } from "../../tools/build/gamePage.ts";
 import { devPort, serverPort } from "../../tools/gamePorts.ts";
@@ -21,7 +22,9 @@ export default defineConfig(({ command }) => ({
   resolve: { alias: gameAlias },
   // Vite looks for the libraries in this page before the start. A library that it finds later loads Three.js a second time, and the game stops.
   optimizeDeps: { entries: ["index.html"] },
-  plugins: [gamePage(), assetPlugin()],
+  plugins: [dataNotes(), gamePage(), assetPlugin()],
+  // The rules run in workers with the same data.
+  worker: { plugins: () => [dataNotes()] },
   // The legal panel shows the version (ui/legal.ts).
   define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(version) },
   // Three.js alone is larger than the default warning limit of 500 kB. With three.quarks the game is about 890 kB.
