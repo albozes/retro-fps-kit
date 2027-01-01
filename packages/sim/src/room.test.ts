@@ -101,6 +101,17 @@ describe("room", () => {
     expect(roomPoints(versus.state(), 2)).toEqual({ points: 100, won: false });
   });
 
+  it("counts the points of a rule module in a team mission only, also in the room total", () => {
+    const given: GameEvent[] = [{ type: "points", player: 1, points: 140 }, hit(1, 100), { type: "goal", player: 1 }];
+    const { versus } = versusOf({ mode: "team" });
+    versus.step(given);
+    expect(versus.state().scores[0]).toMatchObject({ id: 1, score: 440, bonus: 140, knockouts: 1 });
+    expect(roomPoints(versus.state(), 1).points).toBe(440);
+    const other = versusOf({ mode: "deathmatch" }).versus;
+    other.step(given.slice(0, 1));
+    expect(other.state().scores.map(({ score }) => score)).toEqual([0, 0]);
+  });
+
   it("refuses a fifth player and bad rules", () => {
     const room = createRoom();
     for (const name of ["a", "b", "c", "d"]) enter(room, name);

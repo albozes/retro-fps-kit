@@ -35,6 +35,8 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
+- A rule module can give points to a player: `match.emit({ type: "points", player, points })`. Only a team mission (goal `mission` in `data/versus.json`) counts them. The score and the room total have them. The award field `bonus` in `awards` of `data/view/multiplayer.json` is their sum.
+- `holdsGoal(own)` of a `PlayPart`: the line "All clear" of a team mission waits while it gives `true`.
 - A player who falls into deep water sees it: a splash, the line of the water, bubbles, the lamps of the level from below, and the dark before the respawn. Each body that falls in makes a splash with the sound `steps.water`. Values: `under` and `splash` in `data/view/sea.json`. In a headset, only the color and the dark show.
 - Repaired: in a headset, the picture came back from black with a red tint.
 - A client module can put a thing in both hands of another player, in place of the weapon: `carries(player)` of a `ViewPart` gives the object, its hold and, with `back`, a thing on the back. `hands` does the same for the own player.

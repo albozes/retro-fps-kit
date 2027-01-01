@@ -11,7 +11,7 @@ export interface Award {
 export function awardsOf(scores: readonly Readonly<VersusScore>[]): Award[] {
   const given = new Set<number>();
   return text.awards.flatMap((award) => {
-    const field = award.field as "drowned" | "melees" | "heads" | "downs" | "shots" | "knockouts" | "goals";
+    const field = award.field as "drowned" | "melees" | "heads" | "downs" | "shots" | "knockouts" | "goals" | "bonus";
     const best = Math.max(...scores.map((entry) => entry[field]));
     const holders = scores.filter((entry) => entry[field] === best);
     const [holder] = holders;

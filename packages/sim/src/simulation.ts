@@ -60,6 +60,8 @@ export type GameEvent =
   | { readonly type: "restore"; readonly player: number; readonly item: string; readonly health: number; readonly kept?: true }
   /** A player finished the work on an object (`object`: the index in `levelObjects`), for example opened a door. */
   | { readonly type: "object"; readonly player: number; readonly object: number }
+  /** A rule module gives points to a player. Only a match with the goal `mission` counts them (`versus.ts`). */
+  | { readonly type: "points"; readonly player: number; readonly points: number }
   /** The mission is won. `player` did the last part. The match host adds the result. */
   | { readonly type: "goal"; readonly player: number }
   /** The result of a won mission: the time since the first player joined, and the restarts after all players were down. */

@@ -45,6 +45,8 @@ export interface VersusScore {
   drowned: number;
   /** The mission goals that this player finished. */
   goals: number;
+  /** The points that the rule modules gave (event `points`). They are part of `score`. */
+  bonus: number;
 }
 
 export interface VersusState {
@@ -117,8 +119,8 @@ export function roomPoints(versus: VersusState, id: number): { readonly points: 
   const entry = versus.scores.find((score) => score.id === id);
   const won = versus.winners?.includes(id) ?? false;
   if (!entry) return { points: 0, won };
-  const bonus = versus.team ? entry.goals : won ? 1 : 0;
-  return { points: entry.knockouts * missionPoints.guard + bonus * missionPoints.goal, won };
+  // The score of a team mission is in points already.
+  return { points: versus.team ? entry.score : entry.knockouts * missionPoints.guard + (won ? missionPoints.goal : 0), won };
 }
 
 /** A player name: printable, without extra spaces, cut to the length limit. Undefined: not a text. */
@@ -183,13 +185,18 @@ export function createVersus(setup: VersusSetup, simulation: Simulation): Versus
     }
   }
 
-  /** The points of a mission: a guard counts for the player who took it down, and the goal ends the mission. */
+  /** The points of a mission: a guard counts for the player who took it down, a rule module can give more, and the goal ends the mission. */
   function scoreMission(event: GameEvent): void {
     if (event.type === "hit" && event.killed && !scores.has(event.victim)) {
       const by = scores.get(event.attacker);
       if (!by) return;
       by.knockouts += 1;
       by.score += missionPoints.guard;
+    } else if (event.type === "points") {
+      const by = scores.get(event.player);
+      if (!by) return;
+      by.bonus += event.points;
+      by.score += event.points;
     } else if (event.type === "goal") {
       const by = scores.get(event.player);
       if (by) {
@@ -236,7 +243,7 @@ export function createVersus(setup: VersusSetup, simulation: Simulation): Versus
       // A late player starts with the lives of the weakest player, so waiting outside is no advantage.
       const lives = Math.min(rules.lives ?? 0, ...[...scores.values()].map(({ score }) => Math.max(1, score)));
       const score = rules.goal === "lives" ? lives : 0;
-      scores.set(id, { id, name: name || `Player ${id}`, score, knockouts: 0, downs: 0, heads: 0, melees: 0, shots: 0, drowned: 0, goals: 0 });
+      scores.set(id, { id, name: name || `Player ${id}`, score, knockouts: 0, downs: 0, heads: 0, melees: 0, shots: 0, drowned: 0, goals: 0, bonus: 0 });
       if (rules.goal === "ladder") return ladder[0];
       if (!team && setup.weapons !== "own") return setup.weapons;
       return weapon !== undefined && hasWeapon(weapon) && getWeapon(weapon).ladderOnly ? undefined : weapon;

@@ -584,7 +584,7 @@ function start(): void {
     const texts: Partial<Record<string, string>> = {
       exclusive: holder === undefined ? line.freeFilm : holder === own.id ? line.ownFilm : line.film.replace("{name}", versus.scores.find(({ id }) => id === holder)?.name ?? ""),
       ladder: line.ladder.replace("{n}", String(Math.min(versusLadderSteps, (entry?.score ?? 0) + 1))).replace("{steps}", String(versusLadderSteps)),
-      "press-corps": !own.alive ? line.back.replace("{n}", String(Math.ceil(own.respawnTicks / TICK_RATE))) : own.lowered ? line.race : undefined,
+      "press-corps": !own.alive ? line.back.replace("{n}", String(Math.ceil(own.respawnTicks / TICK_RATE))) : own.lowered && !parts.some((part) => part.holdsGoal?.(own)) ? line.race : undefined,
       last: entry?.score === 0 ? line.out : line.lives.replace("{n}", String(entry?.score ?? 0)),
     };
     const shown = texts[versus.mode];

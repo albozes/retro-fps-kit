@@ -232,6 +232,8 @@ export interface PlayPart {
   prompt?(frame: PlayFrame): Prompt | undefined;
   /** The objective line. It comes before the goals of the level. */
   objective?(frame: PlayFrame): { readonly text: string; readonly won: boolean } | undefined;
+  /** True: something else comes before the goal now. A team match does not send its players to the goal. */
+  holdsGoal?(own: PlayerState): boolean;
   /** The special button (`special` in the input) while the hero can fight. */
   special?(own: PlayerState): Special | undefined;
   /** More fields for `gameDebug`, for the tests. */
