@@ -29,7 +29,8 @@ function toRemote(player: PlayerState, bot: boolean, calm: boolean, act: BodyAct
   const { yaw, pitch } = shownAngles(player);
   // The client plays the animations from the speed, the ground contact, the crouch and the reload time.
   const remote = { id, character, weapon, x, y, z, vx, vz, onGround, yaw, pitch, crouch, alive, health, reloadTicks };
-  if (!bot) return player.costume ? { ...remote, costume: player.costume } : remote;
+  const { costume, reload } = player;
+  if (!bot) return { ...remote, ...(costume && { costume }), ...(reload !== undefined && { reload }) };
   const shown = act ? { ...remote, act } : remote;
   return calm ? { ...shown, bot: true, calm: true } : { ...shown, bot: true };
 }

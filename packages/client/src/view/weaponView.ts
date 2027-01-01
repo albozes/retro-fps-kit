@@ -1,5 +1,5 @@
 import { BoxGeometry, Euler, Group, Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3 } from "three";
-import { getWeapon, isEmptyHands, secondsToTicks } from "@kit/sim";
+import { isEmptyHands, reloadTicksOf } from "@kit/sim";
 import type { PlayerState } from "@kit/sim";
 import tuning from "../data/animation.json" with { type: "json" };
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
@@ -273,7 +273,7 @@ export class WeaponView {
     // A real hand moves the weapon already.
     const speed = player.onGround && !this.inHand ? Math.hypot(player.vx, player.vz) : 0;
     this.walk += speed * seconds * 1.6;
-    const reloadTicks = secondsToTicks(getWeapon(player.weapon).reloadSeconds);
+    const reloadTicks = reloadTicksOf(player);
     // The weapon goes down and comes back during the reload.
     const reload = DEBUG.phase === "reload" ? 1 : Math.sin((Math.PI * player.reloadTicks) / reloadTicks);
     if (this.model) showLoad(this.model, player.reloadTicks / reloadTicks);

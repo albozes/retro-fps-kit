@@ -23,7 +23,7 @@ export type RemotePlayer = Pick<
   PlayerState,
   "id" | "character" | "weapon" | "x" | "y" | "z" | "vx" | "vz" | "onGround" | "yaw" | "pitch" | "alive" | "health" | "reloadTicks"
 > &
-  Partial<Pick<PlayerState, "crouch" | "costume">> & { readonly bot?: true; readonly calm?: true; readonly act?: BodyAct };
+  Partial<Pick<PlayerState, "crouch" | "costume" | "reload">> & { readonly bot?: true; readonly calm?: true; readonly act?: BodyAct };
 
 export type ClientMessage =
   | {

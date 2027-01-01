@@ -18,7 +18,7 @@ import {
 } from "three";
 import type { AnimationAction, Bone } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { approach, getCharacter, getWeapon, hash01, isEmptyHands, secondsToTicks } from "@kit/sim";
+import { TICK_SECONDS, approach, getCharacter, getWeapon, hash01, isEmptyHands, reloadTicksOf } from "@kit/sim";
 import type { BodyAct, Defeat, HitZone, RemotePlayer } from "@kit/sim";
 import tuning from "../data/animation.json" with { type: "json" };
 import feedback from "@game/data/view/feedback.json" with { type: "json" };
@@ -525,7 +525,7 @@ export class CharacterView {
   private start(name: ClipName, player: RemotePlayer): void {
     const action = this.action(name);
     // The reload clip fits the reload time of the weapon.
-    action.timeScale = name === "reload" ? action.getClip().duration / getWeapon(player.weapon).reloadSeconds : 1;
+    action.timeScale = name === "reload" ? action.getClip().duration / (reloadTicksOf(player) * TICK_SECONDS) : 1;
     action.reset().play();
   }
 
@@ -702,7 +702,7 @@ export class CharacterView {
     const seconds = frameSeconds + this.waiting;
     this.waiting = 0;
     this.showWeapon(player.weapon, player.character);
-    showLoad(this.held, player.reloadTicks / secondsToTicks(getWeapon(player.weapon).reloadSeconds));
+    showLoad(this.held, player.reloadTicks / reloadTicksOf(player));
     this.twoHands = getWeapon(player.weapon).hands === 2;
     this.holdData = DEBUG_HOLD ?? holdData(player.weapon);
     // The weapon in the hand: the grip of the hold, or the default grip (one-hand weapons, no hold data).

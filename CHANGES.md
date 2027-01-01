@@ -116,6 +116,7 @@ New:
 - `carried` in `data/view/objects.json`: the line when the right tool is in another slot, for example "Switch to: Wrench".
 - The line for a tool looks at the object that is ready first, and leaves out objects that start by themselves.
 - A client module can change the even light of the level: `light` in `ViewFrame`.
+- A rule module can give a player a bonus or a burden: `speed` (moves faster), `reload` (reloads faster) and `spread` (the factor of the spread of each shot) in the state of the player.
 - `npm run look -- --flag <name>=<value>` gives the address one more option, for example of an own rule.
 - `tools/bots/mission.ts` counts the leftovers right when a rule module removes beaten enemies.
 

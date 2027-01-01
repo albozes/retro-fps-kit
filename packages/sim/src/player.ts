@@ -123,6 +123,10 @@ export interface PlayerState {
   lowered?: boolean;
   /** The player moves this many times faster (a bonus or a burden of a rule module). Undefined: 1. */
   speed?: number;
+  /** The player reloads this many times faster. Undefined: 1. */
+  reload?: number;
+  /** The factor of the spread of each shot: 0.5 is twice as exact. Undefined: 1. */
+  spread?: number;
   /** Players against players: the people of the level (`npcs.ts`) are not there. */
   versus?: boolean;
 }
@@ -233,9 +237,14 @@ function heated(weapon: WeaponData, bloom: number): number {
   return weapon.bloom ? Math.min(weapon.bloom.maxDegrees + weapon.bloom.degreesPerShot, bloom + weapon.bloom.degreesPerShot) : 0;
 }
 
+/** The ticks that a full reload of this player takes. */
+export function reloadTicksOf(player: Pick<PlayerState, "weapon" | "reload">): number {
+  return Math.max(1, secondsToTicks(getWeapon(player.weapon).reloadSeconds / (player.reload ?? 1)));
+}
+
 /** Gives the direction of the newest shot. The client and the server get the same result. */
 export function shotDirection(player: PlayerState): Vec3 {
-  const spread = (shotSpread(getWeapon(player.weapon), player.bloom) * Math.PI) / 180;
+  const spread = (shotSpread(getWeapon(player.weapon), player.bloom) * (player.spread ?? 1) * Math.PI) / 180;
   const radius = spread * Math.sqrt(hash01(player.id, player.shotCount * 2));
   const angle = Math.PI * 2 * hash01(player.id, player.shotCount * 2 + 1);
   const { yaw, pitch } = aimAngles(player);
@@ -318,7 +327,7 @@ function stepWeapon(player: PlayerState, input: PlayerInput, level: Level, aimsA
     if (reserveOf(player, player.weapon) === 0) {
       if (player.ammo === 0) return false;
     } else {
-      player.reloadTicks = secondsToTicks(weapon.reloadSeconds);
+      player.reloadTicks = reloadTicksOf(player);
       return false;
     }
   }
