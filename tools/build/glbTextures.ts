@@ -105,7 +105,8 @@ export async function withWebpTextures(glb: Buffer, settings: WebpSettings, norm
 
   for (const [index, format] of converted) images[index]!.mimeType = format === BASISU ? "image/ktx2" : "image/webp";
   for (const texture of gltf.textures ?? []) {
-    const format = texture.source === undefined ? undefined : converted.get(texture.source);
+    if (texture.source === undefined) continue;
+    const format = converted.get(texture.source);
     if (!format) continue;
     texture.extensions = { ...texture.extensions, [format]: { source: texture.source } };
     delete texture.source;
