@@ -5,7 +5,7 @@ export { ease as filmEase } from "./cinema/camera.ts";
 export type { CardMaker, CardView } from "./cinema/cards.ts";
 export { pictureUrl, textureUrl } from "./gameFiles.ts";
 export type {
-  ClientModule, FilmHost, FilmPart, GameHost, Guide, GuideNote, GuideView, HandsFrame, HeldThing, ItemLook, LevelScene, Look, MapPen, MapSign, PlayFrame, PlayPart, Prompt, ViewFrame, ViewHost, ViewPart,
+  CarriedThing, ClientModule, FilmHost, FilmPart, GameHost, Guide, GuideNote, GuideView, HandsFrame, HeldThing, ItemLook, LevelScene, Look, MapPen, MapSign, PlayFrame, PlayPart, Prompt, ViewFrame, ViewHost, ViewPart,
 } from "./module.ts";
 export type { License } from "./legal/license.ts";
 export { loopVolume } from "./audio/sfxRules.ts";
@@ -28,4 +28,5 @@ export { skyImageUrl, skySpec, skyTurn } from "./view/sky.ts";
 export { heldStance } from "./view/stance.ts";
 export { createWaterMaterial, waterKind, waterTime } from "./view/water.ts";
 export { modelPoint, toWeaponModel } from "./view/weaponModel.ts";
+export type { HoldData } from "./view/twoHandHold.ts";
 export type { WeaponModel } from "./view/weaponModel.ts";

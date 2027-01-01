@@ -34,6 +34,7 @@ What an agent must do in a game after an update of the kit. The newest version i
 
 New:
 
+- A client module can put a thing in both hands of another player, in place of the weapon: `carries(player)` of a `ViewPart` gives the object and its hold. `hands` does the same for the own player.
 - VR for a headset with a browser (Quest). It sleeps: a game wakes it up with `"vr": true` in `data/game.json`. Read `skills/make-game/SKILL.md`, "VR". The protocol has a new number, so a game server and its players need the same kit.
 - In VR, the title, the menus and the end screen show on a panel in the room. They show the real page, with the styles, fonts and art of the game. Its parts stand as solid things before the sky: give the parts of your own screens a `--vr-depth`, and put `data-vr-button` beside your Play button. Own screens: look at each one with a headset, and read the marks `data-vr` in the same place of the skill. The mark `data-vr="show"` is gone.
 - Multiplayer works in VR: the lobby, the match, the results. Nothing to do. A game that kept its button "Multiplayer" out of VR can show it now.

@@ -13,6 +13,7 @@ import type { Hud, Special } from "./ui/hud.ts";
 import type { BailPose } from "./view/bail.ts";
 import type { GameView, QualityTier } from "./view/gameView.ts";
 import type { Stance } from "./view/firstPersonArms.ts";
+import type { HoldData } from "./view/twoHandHold.ts";
 
 /**
  * A client module shows what a rule module of the game does (`GameModule` in the sim), for example a train or a pet.
@@ -75,6 +76,8 @@ export interface ViewPart {
   actorCharacter?(level: Level, action: string, position: Vec3, character: string): string | undefined;
   /** A thing in the hands of the own player, in place of the weapon. It can also move the weapon away. */
   hands?(frame: HandsFrame): HeldThing | undefined;
+  /** A thing in both hands of another player, in place of the weapon. Give each player an own object, and the same one in each frame. */
+  carries?(player: RemotePlayer): CarriedThing | undefined;
   /** The look of an item of the world that the module owns (`WorldItem.kind`). */
   item?(item: WorldItem): ItemLook | undefined;
   /** The pose of a beaten person who leaves the place where he fell. */
@@ -116,6 +119,14 @@ export interface HeldThing {
   readonly stance: Stance;
   /** The thing and the arms do not show, for example because it is in front of the eye. */
   readonly hidden?: boolean;
+}
+
+/** A thing in both hands of another player. */
+export interface CarriedThing {
+  /** The origin is the grip of the right hand, -z points forward. */
+  readonly object: Object3D;
+  /** The place before the body and the grips of both hands, as `thirdPerson.holds` in look.json. It needs `socket` and `leftHand`. */
+  readonly hold: HoldData;
 }
 
 export interface ItemLook {

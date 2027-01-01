@@ -659,6 +659,7 @@ export class GameView {
       const costume = player.costume ?? 0;
       const tint = costume === 0 && character.faction === "villain" && character.spawnEvery === undefined ? tints[Math.floor(hash01(player.id, 31) * tints.length)] : undefined;
       const view = new CharacterView(model, (weapon, character) => this.weaponModel(weapon, character), player.id, tint, { character: player.character, costume }, (act) => this.first((part) => part.leave?.(act)));
+      view.carries = (one) => this.first((part) => part.carries?.(one));
       view.character = player.character;
       view.costume = costume;
       this.characters.set(player.id, view);

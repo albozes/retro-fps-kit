@@ -47,6 +47,7 @@ import type { ClipName } from "./rig.ts";
 import { showLoad } from "./weaponModel.ts";
 import type { WeaponModels } from "./weaponModel.ts";
 import { gripNode } from "./socketFit.ts";
+import type { CarriedThing } from "../module.ts";
 
 const X_AXIS = new Vector3(1, 0, 0);
 const Y_AXIS = new Vector3(0, 1, 0);
@@ -153,6 +154,8 @@ export class CharacterView {
   readonly root = new Group();
   /** The character id that this view shows (GameView). */
   character: string | undefined;
+  /** A thing of a module in both hands, in place of the weapon (`ViewPart.carries`). */
+  carries: ((player: RemotePlayer) => CarriedThing | undefined) | undefined;
   /** The costume color that this view shows (GameView). */
   costume = 0;
   private readonly mixer: AnimationMixer;
@@ -397,6 +400,16 @@ export class CharacterView {
   /** The weapon id of the model that shows now, with `:<skin>` for a texture variant and without the tint of the group. Tests read it. */
   get weapon(): string | undefined {
     return this.shown?.split("~")[0];
+  }
+
+  /** Puts the thing of a module in the hands. Its hold gives both grips. */
+  private showThing({ object }: CarriedThing): void {
+    if (this.shown === object.uuid) return;
+    this.shown = object.uuid;
+    this.held.clear();
+    this.placeholder = false;
+    this.held.add(object);
+    this.placeMuzzleAnchor(undefined);
   }
 
   /** Puts the model of a weapon in the right hand. While the model loads, the old picture stays. */
@@ -701,10 +714,12 @@ export class CharacterView {
   update(player: RemotePlayer, frameSeconds: number): void {
     const seconds = frameSeconds + this.waiting;
     this.waiting = 0;
-    this.showWeapon(player.weapon, player.character);
+    const thing = player.alive ? this.carries?.(player) : undefined;
+    if (thing) this.showThing(thing);
+    else this.showWeapon(player.weapon, player.character);
     showLoad(this.held, player.reloadTicks / reloadTicksOf(player));
-    this.twoHands = getWeapon(player.weapon).hands === 2;
-    this.holdData = DEBUG_HOLD ?? holdData(player.weapon);
+    this.twoHands = thing !== undefined || getWeapon(player.weapon).hands === 2;
+    this.holdData = thing?.hold ?? DEBUG_HOLD ?? holdData(player.weapon);
     // The weapon in the hand: the grip of the hold, or the default grip (one-hand weapons, no hold data).
     applyGrip(this.held, this.holdData ?? {});
     this.pitch = player.alive ? player.pitch : 0;
@@ -744,14 +759,14 @@ export class CharacterView {
       this.root.updateWorldMatrix(true, true);
     }
     // The left hand lets go of its target for the reload clip and when the character is down.
-    const holds = player.alive && player.reloadTicks === 0 && !choice.handsFree ? 1 : 0;
+    const holds = player.alive && (player.reloadTicks === 0 || thing) && !choice.handsFree ? 1 : 0;
     this.hold = approach(this.hold, holds, seconds / tuning.gun.holdFadeSeconds);
     const calmTarget = player.alive && player.calm ? 1 : 0;
     const calmSeconds = calmTarget > this.calmness ? calm.lowerSeconds : calm.raiseSeconds;
     // The cast page shows the hold at once: its figures do not lower the weapon.
     this.calmness = this.castHold && this.twoHands ? 1 : approach(this.calmness, calmTarget, seconds / calmSeconds);
     this.holdWeapon(this.calmness >= 1);
-    if (isTool(player.weapon) && this.hold > 0) this.holdTool();
+    if (isTool(player.weapon) && !thing && this.hold > 0) this.holdTool();
     this.aimPose(player);
     this.calmPose(this.calmness, seconds);
     if (bail) poseBail(this.root, bail);
