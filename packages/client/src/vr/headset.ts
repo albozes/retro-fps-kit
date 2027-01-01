@@ -2,6 +2,7 @@
 // It reads the head and the controllers, and gives the same abstract actions as the other devices. The sim gets the view
 // from the head and the aim from the right hand.
 import { Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, SphereGeometry, Vector3 } from "three";
+import type { Object3D } from "three";
 import { HAND_REACH, eyeHeight, wrapAngle } from "@kit/sim";
 import type { Hand } from "@kit/sim";
 import data from "../data/vr.json" with { type: "json" };
@@ -77,7 +78,9 @@ export class Headset {
   private right: Place | undefined;
   private left: Place | undefined;
   private readonly twoHands = new TwoHands(data.twoHands);
-  private readonly hands: Partial<Record<Side, EmptyHand>> = {};
+  private readonly hands: { [side in Side]?: EmptyHand | undefined } = {};
+  /** The hands that point at a menu. */
+  private readonly pointers: { [side in Side]?: EmptyHand | undefined } = {};
   private readonly panels = new HudPanels();
   private hit = false;
   private started = false;
@@ -131,7 +134,7 @@ export class Headset {
     space.addEventListener("reset", () => this.recenter());
     session.addEventListener("visibilitychange", () => (session.visibilityState === "visible" ? handlers.onResume() : handlers.onPause()));
     session.addEventListener("end", () => {
-      view.weapon.inHand = view.weapon.leftHolds = false;
+      view.weapon.inHand = view.weapon.leftHolds = view.weapon.stowed = false;
       view.weapon.head = undefined;
       view.camera.add(view.weapon.root);
       this.palm.removeFromParent();
@@ -140,7 +143,7 @@ export class Headset {
       view.headsetOnly = undefined;
       this.panels.dispose();
       this.menuPanel.dispose();
-      for (const hand of Object.values(this.hands)) hand.dispose();
+      for (const hand of [...Object.values(this.hands), ...Object.values(this.pointers)]) hand?.dispose();
       view.leaveHeadset();
       handlers.onEnd();
     });
@@ -257,18 +260,18 @@ export class Headset {
 
   /**
    * Draws the open screen of the page. Call it after each picture of the game, without a screen too.
-   * `overLevel`: the game drew the stopped level already. Else the sky is around the player.
+   * `overLevel`: the game drew the stopped level already. Else the sky is around the player. `character`: whose hands point.
    */
-  menu(screen: HTMLElement | undefined, seconds: number, overLevel: boolean): void {
+  menu(screen: HTMLElement | undefined, seconds: number, overLevel: boolean, character: string): void {
     const wasPlaced = this.placed;
     this.placed = false;
     if (!screen) {
       if (this.inMenu) for (const key of this.downKeys()) this.swallowed.add(key);
-      this.inMenu = false;
+      this.inMenu = this.view.weapon.stowed = false;
       this.menuPanel.close();
       return;
     }
-    this.inMenu = true;
+    this.inMenu = this.view.weapon.stowed = true;
     if (!wasPlaced) this.stay();
     const { head } = this;
     if (!head) return;
@@ -276,10 +279,31 @@ export class Headset {
     if (!wasPlaced) this.askMenu(left, holds(left, "left", MENU_HOLD));
     const pressed = (source: XRInputSource | undefined, side: Side) => holds(source, side, side === "right" ? "fire" : "special") || (source?.gamepad?.buttons[4]?.value ?? 0) > data.triggerThreshold && side === "right";
     // The right hand is the first one: it points until the left one presses.
-    const touched = this.menuPanel.update(screen, seconds, head, this.rig.matrix, [{ place: this.right, pressed: pressed(right, "right") }, { place: this.left, pressed: pressed(left, "left") }], overLevel, this.view.haze);
+    const touched = this.menuPanel.update(screen, seconds, head, this.rig.matrix, [{ place: this.right, pressed: pressed(right, "right"), tip: this.pointing("right", character) }, { place: this.left, pressed: pressed(left, "left"), tip: this.pointing("left", character) }], overLevel, this.view.haze);
     this.pressing = pressed(right, "right") || pressed(left, "left");
     if (touched !== undefined) this.pulse(touched === 0 ? "right" : "left", 0.25, 18);
     this.view.renderMenu(this.menuPanel.scene, overLevel);
+  }
+
+  /** The hand that points at a menu. Gives the end of its finger, when its model is there. */
+  private pointing(side: Side, character: string): Vector3 | undefined {
+    this.pointers[side] = this.handOf(this.pointers[side], character, side, this.menuPanel.scene, true);
+    const [hand, place] = [this.pointers[side], this[side]];
+    if (!hand) return undefined;
+    hand.root.visible = place !== undefined;
+    if (place) hand.place(place.position.clone().applyMatrix4(this.rig.matrix), this.rig.turned(place.turn), this.view.camera);
+    return hand.tip;
+  }
+
+  /** The hand model of a character, or the old one while the new one loads. */
+  private handOf(old: EmptyHand | undefined, character: string, side: Side, home: Object3D, points: boolean): EmptyHand | undefined {
+    if (old?.character === character) return old;
+    const model = this.view.handModel(character);
+    if (!model) return old;
+    old?.dispose();
+    const hand = new EmptyHand(model, character, look.firstPerson.handScale, side === "left" ? "l" : "r", points);
+    home.add(hand.root);
+    return hand;
   }
 
   /** The player presses the trigger on a screen of the page. */
@@ -365,14 +389,9 @@ export class Headset {
   }
 
   private showHand(side: Side, character: string, visible: boolean): void {
-    if (this.hands[side]?.character !== character) {
-      const model = this.view.handModel(character);
-      if (!model) return;
-      this.hands[side]?.dispose();
-      const hand = (this.hands[side] = new EmptyHand(model, character, look.firstPerson.handScale, side === "left" ? "l" : "r"));
-      this.loose.add(hand.root);
-    }
-    const [hand, place] = [this.hands[side]!, this[side]];
+    this.hands[side] = this.handOf(this.hands[side], character, side, this.loose, false);
+    const [hand, place] = [this.hands[side], this[side]];
+    if (!hand) return;
     hand.root.visible = visible && place !== undefined;
     if (place) hand.place(place.position.clone().applyMatrix4(this.rig.matrix), this.rig.turned(place.turn), this.view.camera);
   }

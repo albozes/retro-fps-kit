@@ -2,23 +2,27 @@
 // the picture of the open screen (pagePicture.ts) as solid things before the player (menuLayers.ts), or on one panel when
 // the page names none. Without a level, the sky is around the player. A controller points at it, and its trigger
 // presses the real element of the page. So the page stays the one place with the look, the texts and the rules.
-import { BackSide, CanvasTexture, CircleGeometry, Color, CylinderGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
+import { BackSide, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import data from "../data/vr.json" with { type: "json" };
 import { token } from "./hudPanels.ts";
 import { PagePicture, askPicture } from "./pagePicture.ts";
 import type { Box, Layer, Spot, Taken } from "./pagePicture.ts";
 import { METERS, MenuLayers } from "./menuLayers.ts";
+import { MenuPointer } from "./menuPointer.ts";
 import type { Object3D } from "three";
 import type { Place } from "./rig.ts";
 
 export interface Pointer {
   readonly place: Place | undefined;
   readonly pressed: boolean;
+  /** The end of the finger that points, from the palm. Without it, the hand has no model yet. */
+  readonly tip?: Vector3 | undefined;
 }
 
-const { meters, pixels, page: PAGE, away, readSeconds, liveSeconds, turnBackDegrees, floorMeters } = data.menu;
+const { meters, pixels, page: PAGE, away, readSeconds, liveSeconds, strollMeters, forwardDegrees, floorMeters } = data.menu;
 const [WIDTH, HEIGHT] = pixels as [number, number];
 const RAY_METERS = 6;
+const SETTLE_SECONDS = 0.25;
 
 /** The part of a canvas that fills a box, from its middle (`cover` in CSS). */
 function covering(from: { width: number; height: number }, width: number, height: number): [number, number, number, number] {
@@ -43,7 +47,7 @@ export class MenuPanel {
   private readonly floor: Mesh<CircleGeometry, ShaderMaterial>;
   /** The haze under the horizon: the sky pictures end there, because a level always covers them. */
   private readonly ground: Mesh<SphereGeometry, ShaderMaterial>;
-  private readonly rays: readonly { readonly root: Group; readonly dot: Mesh }[];
+  private readonly rays: readonly MenuPointer[];
   private readonly parts: { dispose(): void }[] = [];
   private readonly page = new PagePicture();
   private readonly layers: MenuLayers;
@@ -55,8 +59,10 @@ export class MenuPanel {
   /** The bright part of a bar that fills, for example the loading bar. The picture of the page has only its ground. */
   private readonly bar: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private barWidth = 0;
-  /** The things stand before the head again for so many seconds. */
-  private again = 0;
+  /** The place of the head and the forward direction of the room for which the things stand. */
+  private stood: { readonly at: Vector3; readonly ahead: Vector3 } | undefined;
+  /** The things get a new forward direction for so many seconds: the first pictures can still have an old middle. */
+  private again = SETTLE_SECONDS;
   private hovered: HTMLElement | undefined;
   private taken: Taken | undefined;
   /** The screen, its text and the pointed thing of the last picture. */
@@ -68,7 +74,6 @@ export class MenuPanel {
   private failures = 0;
   private wait = 0;
   private open = false;
-  private aside = 0;
   /** The hand that points: the one that pressed last. */
   private hand = 0;
   private readonly down = [true, true];
@@ -146,21 +151,11 @@ void main() {
     this.ground.renderOrder = -2;
     // Below the hands. All of them are transparent, so the order decides.
     this.floor.renderOrder = -1;
-    const accent = token("--accent");
-    this.rays = [0, 1].map(() => {
-      const root = new Group();
-      const light = new MeshBasicMaterial({ ...flat, color: accent, opacity: 0.75, depthWrite: false });
-      const ray = new Mesh(new CylinderGeometry(0.0012, 0.003, 1, 8).translate(0, 0.5, 0).rotateX(-Math.PI / 2), light);
-      const grip = new Mesh(new CylinderGeometry(0.014, 0.018, 0.11, 10).rotateX(-Math.PI / 2), new MeshBasicMaterial({ ...flat, color: 0x3a3a3a }));
-      const dot = new Mesh(new SphereGeometry(0.009, 12, 8), new MeshBasicMaterial({ ...flat, color: accent, depthTest: false }));
-      ray.name = "ray";
-      ray.renderOrder = 3;
-      dot.renderOrder = 4;
-      root.add(ray, grip);
-      this.room.add(root, dot);
-      for (const mesh of [ray, grip, dot]) this.parts.push(mesh.geometry, mesh.material);
-      return { root, dot };
-    });
+    this.rays = [0, 1].map(() => new MenuPointer(this.room, token("--accent")));
+    // For the hands. All other things here have their own light.
+    const sun = new DirectionalLight(0xffffff, 1.6);
+    sun.position.set(-0.4, 1, 0.6);
+    this.scene.add(new HemisphereLight(0xffffff, 0x8a8078, 1.5), sun);
     this.room.matrixAutoUpdate = false;
     this.front.add(this.panel);
     this.room.add(this.ground, this.shade, this.floor, this.front);
@@ -169,7 +164,7 @@ void main() {
     this.parts.push(this.texture);
   }
 
-  /** The screen closed. The next one stands in front of the player again. */
+  /** The screen closed. The next one stands at the same place. */
   close(): void {
     if (!this.open) return;
     this.open = false;
@@ -185,7 +180,7 @@ void main() {
 
   /** The headset has a new middle. Its first pictures can still have the old one. */
   recenter(): void {
-    this.again = 0.25;
+    this.again = SETTLE_SECONDS;
   }
 
   /** One picture. `room`: the room in the world. `overLevel`: the stopped level is behind the panel. Tells the hand that moved to another button. */
@@ -201,26 +196,33 @@ void main() {
     this.wait -= seconds;
     if (this.wait <= 0 && !this.busy) this.read(root);
     this.lay();
-    const touched = this.point(pointers);
+    const touched = this.point(pointers, seconds);
     this.move(seconds);
     this.fill(seconds);
     this.layers.move(seconds, this.hovered);
     return touched;
   }
 
-  /** The panel stands still in the room. It comes along only when the player looks away for a while. */
+  /**
+   * The things stand in the forward direction of the room, always at one place. The player chooses this direction in the
+   * headset (a long press of the system button). A look to the side never moves them, and the next screen stands where the
+   * last one stood. Only a player who walked away, sat down or stood up gets the next screen at the new place.
+   */
   private stand(head: Place, seconds: number): void {
-    const ahead = new Vector3(0, 0, -1).applyQuaternion(head.turn).setY(0);
-    if (ahead.lengthSq() < 0.01) return;
-    ahead.normalize();
-    const to = this.front.position.clone().sub(head.position).setY(0);
-    const off = this.open && (ahead.angleTo(to) > (turnBackDegrees * Math.PI) / 180 || to.length() > away * 1.8 || to.length() < away * 0.4);
-    this.aside = off ? this.aside + seconds : 0;
-    this.again -= seconds;
-    if (this.open && this.aside < 0.8 && this.again <= 0) return;
+    const fresh = !this.open;
     this.open = true;
-    this.aside = 0;
-    this.front.position.copy(head.position).addScaledVector(ahead, away);
+    const settles = this.again > 0 || !this.stood;
+    this.again -= seconds;
+    if (!settles && !(fresh && head.position.distanceTo(this.stood!.at) > strollMeters)) return;
+    let ahead = this.stood?.ahead;
+    if (settles) {
+      ahead = new Vector3(0, 0, -1);
+      // The player started with the back to the forward direction: then forward is where they look at the start.
+      const look = new Vector3(0, 0, -1).applyQuaternion(head.turn).setY(0);
+      if (look.lengthSq() > 0.01 && look.angleTo(ahead) > (forwardDegrees * Math.PI) / 180) ahead = look.normalize();
+    }
+    this.stood = { at: head.position.clone(), ahead: ahead! };
+    this.front.position.copy(head.position).addScaledVector(ahead!, away);
     // In the axes of the room. `Object3D.lookAt` counts in the world, and the room can be turned there.
     this.front.quaternion.setFromRotationMatrix(new Matrix4().lookAt(head.position, this.front.position, new Vector3(0, 1, 0)));
   }
@@ -354,21 +356,21 @@ void main() {
     } else old.needsUpdate = true;
   }
 
-  private point(pointers: readonly [Pointer, Pointer]): number | undefined {
+  private point(pointers: readonly [Pointer, Pointer], seconds: number): number | undefined {
     this.room.updateMatrixWorld(true);
     // The things, or the one panel.
     const fronts: { readonly layer: Layer | undefined; readonly front: Object3D }[] = this.panel.visible ? [{ layer: undefined, front: this.panel }] : [...this.layers.fronts()];
     const whole: Box = { x: 0, y: 0, width: PAGE[0]!, height: PAGE[1]! };
-    const spots = pointers.map(({ place }, index) => {
-      const { root, dot } = this.rays[index]!;
-      root.visible = place !== undefined;
-      dot.visible = false;
-      if (!place) return undefined;
-      root.position.copy(place.position);
-      root.quaternion.copy(place.turn);
+    const unturned = this.room.getWorldQuaternion(new Quaternion()).invert();
+    const spots = pointers.map(({ place, pressed, tip }, index) => {
+      const ray = this.rays[index]!;
+      if (!place) {
+        ray.hide();
+        return undefined;
+      }
       const start = place.position.clone().applyMatrix4(this.room.matrixWorld);
       const ahead = new Vector3(0, 0, -1).applyQuaternion(place.turn).transformDirection(this.room.matrixWorld);
-      let best: { long: number; x: number; y: number; layer: Layer | undefined } | undefined;
+      let best: { long: number; x: number; y: number; layer: Layer | undefined; front: Object3D } | undefined;
       for (const { layer, front } of fronts) {
         const back = front.matrixWorld.clone().invert();
         const from = start.clone().applyMatrix4(back);
@@ -380,12 +382,10 @@ void main() {
         const [dx, dy] = [(from.x + way.x * long) / METERS, -(from.y + way.y * long) / METERS];
         if (Math.abs(dx) > width / 2 || Math.abs(dy) > height / 2) continue;
         const angle = layer?.angle ?? 0;
-        best = { long, layer, x: x + width / 2 + dx * Math.cos(angle) - dy * Math.sin(angle), y: y + height / 2 + dx * Math.sin(angle) + dy * Math.cos(angle) };
+        best = { long, layer, front, x: x + width / 2 + dx * Math.cos(angle) - dy * Math.sin(angle), y: y + height / 2 + dx * Math.sin(angle) + dy * Math.cos(angle) };
       }
-      root.getObjectByName("ray")!.scale.z = best?.long ?? 0.6;
-      if (!best) return undefined;
-      dot.visible = true;
-      dot.position.copy(place.position).addScaledVector(new Vector3(0, 0, -1).applyQuaternion(place.turn), best.long);
+      const hit = best && { long: best.long, turn: best.front.getWorldQuaternion(new Quaternion()).premultiply(unturned) };
+      ray.show(place, tip, hit, pressed, index === this.hand, seconds);
       return best;
     });
     let touched: number | undefined;
@@ -441,7 +441,7 @@ void main() {
     this.layers.dispose();
     this.floorTexture?.dispose();
     this.liveTexture?.dispose();
-    for (const part of this.parts) part.dispose();
+    for (const part of [...this.parts, ...this.rays]) part.dispose();
   }
 }
 

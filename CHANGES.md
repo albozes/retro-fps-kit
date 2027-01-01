@@ -37,6 +37,10 @@ New:
 
 - In VR, a two-hand weapon can have two real hands: the player holds the left grip at its front, and it points along both hands. It works for each weapon with `"hands": 2` and for a thing of a module (`hands`) whose stance has both hands. A short press of the left grip still reloads. Nothing to do. Values: `twoHands` in `packages/client/src/data/vr.json`.
 - A rule module that aims must use `aimOrigin(state, level)` and `aimAngles(state)`, not `eyePosition` and `state.yaw`. In VR, `yaw` and `pitch` are the head, so such a tool aims where the player looks and not where the hand points.
+- In VR, the hands of the character point at a menu with the finger, with a thin ray and a ring. Before, they were grey cylinders. Nothing to do. Values: `pointing` and `menu.pointer` in `packages/client/src/data/vr.json`.
+- In VR, a menu stands in the forward direction of the headset and never follows the view. A long press of the system button sets a new forward direction. `menu.turnBackDegrees` is gone.
+- A thing of a module in the hands can move in VR for a moment, for example from the belt into the hand: `away` in the answer of `hands`.
+- Repaired: in the development mode on Windows, a screen of the game showed no picture in VR.
 - Repaired: on Windows, `npm run kit` said that each file of `kit/` was edited.
 - The built game leaves out the notes in the data files (each name that starts with `_`). Do not read such an entry in code.
 - `npm run look -- --built` takes the picture from the built game. A fault of the packed textures and models shows only there.

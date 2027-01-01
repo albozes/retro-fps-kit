@@ -105,6 +105,8 @@ export class WeaponView {
   private kick = 0;
   /** The weapon hangs in the hand of a headset (vr/headset.ts), not in front of the camera. Only the hand holds it there. */
   inHand = false;
+  /** A menu of the headset is open: the hand points, and holds no weapon. */
+  stowed = false;
   /** In a headset, the left hand holds the front of the weapon (vr/twoHands.ts). */
   leftHolds = false;
   /** The head of the player in a headset. */
@@ -290,7 +292,7 @@ export class WeaponView {
     const kick = (DEBUG.phase === "kick" ? 1 : this.kick ** 2) * Number(scales[player.weapon] ?? 1);
     const swing = this.melee.update(player.weapon, seconds);
     this.viewTurn = swing?.view ?? [0, 0, 0];
-    this.root.visible = player.alive && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined);
+    this.root.visible = player.alive && !this.stowed && DEBUG.phase !== "hidden" && (!isEmptyHands(player.weapon) || swing !== undefined);
     this.gun.position.set(
       HOME.x + Math.sin(this.walk) * 0.0016 * speed,
       HOME.y + Math.abs(Math.cos(this.walk)) * 0.0018 * speed - reload * 0.22,
@@ -332,6 +334,10 @@ export class WeaponView {
         for (const held of [this.root, thing.object]) {
           held.position.set(0, 0, 0);
           held.quaternion.identity();
+        }
+        if (thing.away) {
+          thing.object.position.copy(thing.away.position);
+          thing.object.quaternion.copy(thing.away.turn);
         }
         if (this.arms) this.arms.handOnly = true;
         this.wasInHand = true;

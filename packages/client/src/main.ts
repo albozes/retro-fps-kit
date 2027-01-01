@@ -1552,7 +1552,7 @@ function start(): void {
               const before = lastTime ?? time;
               draw(time);
               const screen = results.open ? "results" : lobby.open ? lobby.screen : menu.open ? "menu" : front.open ? "front" : loadingScreen.visible ? "loading" : undefined;
-              headset?.menu(screen && byId(screen), Math.min(0.25, Math.max(0, (time - before) / 1000)), (screen === "menu" || lobby.open) && !front.open && view.levelShown && session !== undefined);
+              headset?.menu(screen && byId(screen), Math.min(0.25, Math.max(0, (time - before) / 1000)), (screen === "menu" || lobby.open) && !front.open && view.levelShown && session !== undefined, session?.player()?.character ?? front.choice.character);
               // The player has read the card of the mission.
               if (screen === "loading" && headset?.pressing) loadingScreen.skip();
             },

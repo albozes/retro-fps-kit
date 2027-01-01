@@ -1,5 +1,5 @@
 import { modules } from "@game/data/client/modules.ts";
-import type { DirectionalLight, Fog, HemisphereLight, Object3D, PerspectiveCamera, Vector3 } from "three";
+import type { DirectionalLight, Fog, HemisphereLight, Object3D, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import type { BodyAct, GameEvent, Level, LevelBox, ObjectState, PlayerState, Pose, RemotePlayer, SceneRun, Vec3, WorldItem } from "@kit/sim";
 import type { Music } from "./audio/music.ts";
 import type { Heard, Sfx } from "./audio/sfx.ts";
@@ -117,6 +117,11 @@ export interface HeldThing {
   /** The place of the left hand, in the space of the object. */
   readonly leftGrip: Vector3;
   readonly stance: Stance;
+  /**
+   * Only in a headset: the thing and the hand are this far from the real hand, along its axes (x right, y up, -z forward).
+   * For a short move, for example from the belt into the hand.
+   */
+  readonly away?: { readonly position: Vector3; readonly turn: Quaternion };
   /** The thing and the arms do not show, for example because it is in front of the eye. */
   readonly hidden?: boolean;
 }

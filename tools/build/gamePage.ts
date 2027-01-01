@@ -69,7 +69,7 @@ export function gamePage(): Plugin {
           .replace(/(src|href)="game:([^"]+)/g, (_, name: string, path: string) => {
             // The build leaves an address of a missing file as it is, and the page then shows a hole.
             if (!existsSync(resolve(game, path))) throw new Error(`A page part of the game names "game:${path}". This file does not exist.`);
-            return `${name}="${serve ? `/@fs${game}` : fromPage}/${path}`;
+            return `${name}="${serve ? `/@fs/${game.replaceAll("\\", "/").replace(/^\//, "")}` : fromPage}/${path}`;
           }),
     },
   };
