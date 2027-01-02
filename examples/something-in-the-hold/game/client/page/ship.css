@@ -1404,3 +1404,19 @@ body[data-headset] {
     background: var(--surface-back);
   }
 }
+
+/* Thanks and credits, in the free top right corner of the title screen. */
+.thanks-label {
+  position: absolute;
+  top: max(1.6rem, env(safe-area-inset-top));
+  right: max(2.6rem, env(safe-area-inset-right));
+  max-width: min(34rem, 45vw);
+  margin: 0;
+  color: var(--ship-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: right;
+  text-wrap: balance;
+  text-shadow: 0 0.1rem 0.25rem #000;
+}
