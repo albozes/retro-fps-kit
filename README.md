@@ -73,6 +73,12 @@ This is an early version, and only tested on a Meta Quest 3.
 
 To change the kit itself, read [AGENTS.md](AGENTS.md).
 
+## Thanks and credits
+
+Kit and demo games created by Albert Bozesan.
+
+Generative credits for image and 3D assets graciously provided by the Magnific Creative Partners Program.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). You can sell the games that you make with it. Keep the license text with the kit. Parts of others: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
